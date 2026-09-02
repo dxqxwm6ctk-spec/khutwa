@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#EFEAE1;font-family:'IBM Plex Sans Arabic','Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:#0E5F55;text-decoration:none}
+  a:hover{color:#C7622F}
+  button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  input,select{font-family:inherit}
+  @keyframes scIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes sheetIn{from{opacity:0;transform:translateY(20px) scale(.98)}to{opacity:1;transform:none}}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:#D8D0C2;border-radius:9px}
+</style>
+</helmet>
+
+<div dir="{{ dir }}" style="width:1440px;min-height:1024px;display:flex;background:#F6F2EC;color:#14312C;font-family:{{ fontStack }}">
+
+  <div style="width:250px;flex:0 0 auto;background:#14312C;color:#F6F2EC;display:flex;flex-direction:column;padding:24px 16px 20px">
+    <div style="display:flex;align-items:center;gap:11px;padding:0 8px 26px">
+      <div style="width:38px;height:38px;border-radius:12px;background:rgba(246,242,236,.16);border:1px solid rgba(246,242,236,.2);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;flex:0 0 auto">خ</div>
+      <div style="display:flex;flex-direction:column;gap:1px;min-width:0">
+        <div style="font-size:16px;font-weight:600;letter-spacing:-.2px">{{ t.brand }}</div>
+        <div style="font-size:10px;font-weight:600;letter-spacing:1.4px;color:#E7A87C">{{ t.console }}</div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:3px">
+      <sc-for list="{{ nav }}" as="n" hint-placeholder-count="6">
+        <button onClick="{{ n.tap }}" style="width:100%;text-align:start;padding:11px 12px;border-radius:12px;background:{{ n.bg }};color:{{ n.fg }};display:flex;align-items:center;gap:11px;font-size:14px;font-weight:{{ n.fw }}" style-hover="background:rgba(246,242,236,.09)">
+          <div style="width:18px;height:18px;flex:0 0 auto;opacity:{{ n.op }}">{{ n.icon }}</div>
+          <span style="flex:1">{{ n.label }}</span>
+          <div style="padding:3px 8px;border-radius:99px;background:#C7622F;color:#F8E7DB;font-size:10.5px;font-weight:600;display:{{ n.badgeShow }}">{{ n.badge }}</div>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="flex:1"></div>
+
+    <div style="padding:14px;border-radius:16px;background:rgba(246,242,236,.07);border:1px solid rgba(246,242,236,.13);display:flex;flex-direction:column;gap:11px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="font-size:11.5px;font-weight:500;color:rgba(246,242,236,.7)">{{ t.systemStatus }}</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:7px;height:7px;border-radius:99px;background:#7FD1B9"></div>
+          <span style="font-size:11px;font-weight:600;color:#7FD1B9">{{ t.healthy }}</span>
+        </div>
+      </div>
+      <div style="height:1px;background:rgba(246,242,236,.13)"></div>
+      <div style="display:flex;padding:3px;border-radius:11px;background:rgba(246,242,236,.1);gap:3px">
+        <sc-for list="{{ langs }}" as="l" hint-placeholder-count="2">
+          <button onClick="{{ l.tap }}" style="flex:1;padding:7px 0;border-radius:9px;background:{{ l.bg }};color:{{ l.fg }};font-size:12px;font-weight:600">{{ l.short }}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="padding:14px 8px 0;display:flex;align-items:center;gap:10px">
+      <div style="width:34px;height:34px;border-radius:11px;background:#C7622F;color:#F8E7DB;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:0 0 auto">{{ t.ownerInitials }}</div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:1px;min-width:0">
+        <div style="font-size:12.5px;font-weight:600">{{ t.ownerName }}</div>
+        <div style="font-size:10.5px;font-weight:300;color:rgba(246,242,236,.55)">{{ t.ownerRole }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+
+    <div style="flex:0 0 auto;padding:20px 30px;border-bottom:1px solid #E8E0D5;background:#F6F2EC;display:flex;align-items:center;gap:16px">
+      <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0">
+        <div style="font-size:24px;font-weight:600;letter-spacing:-.4px">{{ pageTitle }}</div>
+        <div style="font-size:13.5px;font-weight:300;color:#6B807C">{{ pageSub }}</div>
+      </div>
+      <div style="display:flex;padding:4px;border-radius:13px;background:#fff;border:1px solid #E8E0D5;gap:3px;flex:0 0 auto">
+        <sc-for list="{{ ranges }}" as="r" hint-placeholder-count="3">
+          <button onClick="{{ r.tap }}" style="padding:8px 15px;border-radius:10px;background:{{ r.bg }};color:{{ r.fg }};font-size:12.5px;font-weight:{{ r.fw }}">{{ r.label }}</button>
+        </sc-for>
+      </div>
+      <button onClick="{{ toastExport }}" style="padding:11px 17px;border-radius:13px;background:#14312C;color:#F6F2EC;font-size:13px;font-weight:600;flex:0 0 auto;display:flex;align-items:center;gap:8px" style-active="transform:scale(.98)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 11l5 5 5-5M4 21h16"/></svg>
+        <span>{{ t.export }}</span>
+      </button>
+    </div>
+
+    <div style="flex:1;min-height:0;overflow-y:auto;padding:26px 30px 40px">
+
+      <sc-if value="{{ isOverview }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;gap:22px;animation:scIn .3s ease both">
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+            <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="4">
+              <div style="padding:19px;border-radius:20px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:13px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                  <div style="font-size:12.5px;font-weight:400;color:#6B807C">{{ k.label }}</div>
+                  <div style="padding:4px 9px;border-radius:99px;background:{{ k.trendBg }};color:{{ k.trendFg }};font-size:11px;font-weight:600">{{ k.trend }}</div>
+                </div>
+                <div style="font-size:29px;font-weight:600;letter-spacing:-.8px;line-height:1">{{ k.value }}</div>
+                <div style="display:flex;align-items:flex-end;gap:3px;height:34px">
+                  <sc-for list="{{ k.spark }}" as="b" hint-placeholder-count="10">
+                    <div style="flex:1;height:{{ b.h }};border-radius:3px;background:{{ b.bg }}"></div>
+                  </sc-for>
+                </div>
+                <div style="font-size:11.5px;font-weight:300;color:#93A29F">{{ k.foot }}</div>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1.55fr 1fr;gap:18px">
+
+            <div style="padding:21px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:19px">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px">
+                <div style="display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:16.5px;font-weight:600">{{ t.bookingsChart }}</div>
+                  <div style="font-size:12.5px;font-weight:300;color:#6B807C">{{ t.bookingsChartSub }}</div>
+                </div>
+                <div style="display:flex;gap:14px">
+                  <sc-for list="{{ legend }}" as="lg" hint-placeholder-count="2">
+                    <div style="display:flex;align-items:center;gap:7px">
+                      <div style="width:9px;height:9px;border-radius:3px;background:{{ lg.color }}"></div>
+                      <span style="font-size:11.5px;font-weight:400;color:#6B807C">{{ lg.label }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display:flex;align-items:flex-end;gap:10px;height:190px;padding-top:4px">
+                <sc-for list="{{ chart }}" as="c" hint-placeholder-count="12">
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%">
+                    <div style="flex:1;width:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:3px">
+                      <div style="width:100%;height:{{ c.hDone }};border-radius:5px 5px 0 0;background:#0E5F55" title="{{ c.tip }}"></div>
+                      <div style="width:100%;height:{{ c.hCancel }};border-radius:0 0 5px 5px;background:#EFD3C0"></div>
+                    </div>
+                    <div style="font-size:10.5px;font-weight:400;color:#93A29F">{{ c.label }}</div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="padding:21px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:16px">
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:16.5px;font-weight:600">{{ t.districts }}</div>
+                <div style="font-size:12.5px;font-weight:300;color:#6B807C">{{ t.districtsSub }}</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:13px">
+                <sc-for list="{{ districts }}" as="d" hint-placeholder-count="6">
+                  <div style="display:flex;flex-direction:column;gap:7px">
+                    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
+                      <span style="font-size:13.5px;font-weight:500">{{ d.name }}</span>
+                      <span style="font-size:12px;font-weight:400;color:#93A29F">{{ d.meta }}</span>
+                    </div>
+                    <div style="height:7px;border-radius:99px;background:#F1EBE1;overflow:hidden">
+                      <div style="width:{{ d.pct }};height:100%;border-radius:99px;background:{{ d.color }}"></div>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="padding:13px;border-radius:16px;background:#F8E7DB;border:1px solid #EFD3C0;display:flex;gap:10px">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C7622F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style="flex:0 0 auto;margin-top:1px"><path d="M12 3l9 16H3l9-16z"/><path d="M12 9v5M12 17v.01"/></svg>
+                <div style="font-size:12px;font-weight:300;color:#7A3A17;line-height:1.65">{{ t.gapAlert }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+            <div style="padding:21px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:16px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                <div style="font-size:16.5px;font-weight:600">{{ t.needsAction }}</div>
+                <button onClick="{{ goOps }}" style="font-size:12.5px;font-weight:600;color:#0E5F55">{{ t.viewAll }}</button>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <sc-for list="{{ alerts }}" as="a" hint-placeholder-count="4">
+                  <div style="padding:14px;border-radius:17px;background:{{ a.bg }};border:1px solid {{ a.bd }};display:flex;align-items:center;gap:12px">
+                    <div style="width:34px;height:34px;border-radius:11px;background:{{ a.iconBg }};color:{{ a.iconFg }};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex:0 0 auto">{{ a.glyph }}</div>
+                    <div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0">
+                      <div style="font-size:13.5px;font-weight:600">{{ a.title }}</div>
+                      <div style="font-size:12px;font-weight:300;color:#6B807C;line-height:1.5">{{ a.body }}</div>
+                    </div>
+                    <button onClick="{{ a.tap }}" style="padding:8px 13px;border-radius:11px;background:{{ a.btnBg }};color:{{ a.btnFg }};font-size:12px;font-weight:600;flex:0 0 auto" style-active="transform:scale(.97)">{{ a.action }}</button>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="padding:21px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:16px">
+              <div style="font-size:16.5px;font-weight:600">{{ t.topTherapists }}</div>
+              <div style="display:flex;flex-direction:column;gap:2px">
+                <sc-for list="{{ leaders }}" as="p" hint-placeholder-count="5">
+                  <div style="padding:11px 0;display:flex;align-items:center;gap:12px;border-bottom:1px solid #F0EAE0">
+                    <div style="width:22px;font-size:12.5px;font-weight:600;color:#C4B9A8;flex:0 0 auto">{{ p.rank }}</div>
+                    <div style="width:36px;height:36px;border-radius:12px;background:#E3EDE9;color:#0E5F55;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:0 0 auto">{{ p.initials }}</div>
+                    <div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+                      <div style="font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</div>
+                      <div style="font-size:11.5px;font-weight:300;color:#93A29F">{{ p.meta }}</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:4px;color:#C9A227;font-size:12.5px;font-weight:600;flex:0 0 auto">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
+                      <span>{{ p.rating }}</span>
+                    </div>
+                    <div style="width:74px;text-align:end;font-size:13.5px;font-weight:600;flex:0 0 auto">{{ p.gmv }}</div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isOps }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:18px;animation:scIn .3s ease both">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="flex:1;height:44px;border-radius:14px;background:#fff;border:1px solid #E8E0D5;display:flex;align-items:center;gap:10px;padding:0 15px">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#93A29F" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+              <input value="{{ query }}" onChange="{{ setQuery }}" placeholder="{{ t.opsSearchPh }}" style="flex:1;border:0;outline:none;background:transparent;font-size:14px;color:#14312C" />
+            </div>
+            <div style="display:flex;padding:4px;border-radius:13px;background:#fff;border:1px solid #E8E0D5;gap:3px">
+              <sc-for list="{{ opsTabs }}" as="o" hint-placeholder-count="5">
+                <button onClick="{{ o.tap }}" style="padding:8px 14px;border-radius:10px;background:{{ o.bg }};color:{{ o.fg }};font-size:12.5px;font-weight:{{ o.fw }};display:flex;align-items:center;gap:7px">
+                  <span>{{ o.label }}</span>
+                  <span style="padding:2px 7px;border-radius:99px;background:{{ o.cBg }};color:{{ o.cFg }};font-size:10.5px;font-weight:600">{{ o.count }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="border-radius:22px;background:#fff;border:1px solid #E8E0D5;overflow:hidden">
+            <div style="display:grid;grid-template-columns:104px 1.45fr 1.25fr 1fr 108px 118px;background:#FBF8F3;border-bottom:1px solid #E8E0D5">
+              <sc-for list="{{ opsCols }}" as="c" hint-placeholder-count="6">
+                <div style="padding:13px 16px;font-size:11.5px;font-weight:600;color:#93A29F;letter-spacing:.4px;text-align:{{ c.align }}">{{ c.label }}</div>
+              </sc-for>
+            </div>
+            <sc-for list="{{ opsRows }}" as="r" hint-placeholder-count="8">
+              <div style="display:grid;grid-template-columns:104px 1.45fr 1.25fr 1fr 108px 118px;border-bottom:1px solid #F0EAE0;align-items:center" style-hover="background:#FBF8F3">
+                <div style="padding:14px 16px;font-size:12.5px;font-weight:600;color:#6B807C">{{ r.ref }}</div>
+                <div style="padding:14px 16px;display:flex;align-items:center;gap:11px;min-width:0">
+                  <div style="width:34px;height:34px;border-radius:11px;background:#F8E7DB;color:#C7622F;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;flex:0 0 auto">{{ r.pInitials }}</div>
+                  <div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+                    <div style="font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.patient }}</div>
+                    <div style="font-size:11.5px;font-weight:300;color:#93A29F">{{ r.area }}</div>
+                  </div>
+                </div>
+                <div style="padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0">
+                  <div style="font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.therapist }}</div>
+                  <div style="font-size:11.5px;font-weight:300;color:#93A29F">{{ r.spec }}</div>
+                </div>
+                <div style="padding:14px 16px;display:flex;flex-direction:column;gap:2px">
+                  <div style="font-size:13px;font-weight:500">{{ r.when }}</div>
+                  <div style="font-size:11.5px;font-weight:300;color:#93A29F">{{ r.pay }}</div>
+                </div>
+                <div style="padding:14px 16px;text-align:end;font-size:13.5px;font-weight:600">{{ r.amount }}</div>
+                <div style="padding:14px 16px;display:flex;justify-content:flex-end">
+                  <div style="padding:6px 11px;border-radius:99px;background:{{ r.tagBg }};color:{{ r.tagFg }};font-size:11.5px;font-weight:600;white-space:nowrap">{{ r.status }}</div>
+                </div>
+              </div>
+            </sc-for>
+            <sc-if value="{{ opsEmpty }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:64px 20px;display:flex;flex-direction:column;align-items:center;gap:11px;text-align:center;animation:fadeIn .3s ease both">
+                <div style="width:56px;height:56px;border-radius:18px;background:#EFE9DE;color:#93A29F;display:flex;align-items:center;justify-content:center">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+                </div>
+                <div style="font-size:15.5px;font-weight:600">{{ t.opsEmptyTitle }}</div>
+                <div style="font-size:13px;font-weight:300;color:#6B807C;max-width:300px;line-height:1.6">{{ t.opsEmptyBody }}</div>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isVerify }}" hint-placeholder-val="{{ false }}">
+        <div style="display:grid;grid-template-columns:1fr 400px;gap:18px;animation:scIn .3s ease both;align-items:start">
+          <div style="display:flex;flex-direction:column;gap:13px">
+            <sc-for list="{{ queue }}" as="q" hint-placeholder-count="4">
+              <button onClick="{{ q.tap }}" style="text-align:start;padding:19px;border-radius:22px;background:#fff;border:1.5px solid {{ q.bd }};display:flex;align-items:center;gap:15px" style-hover="border-color:#0E5F55">
+                <div style="width:52px;height:52px;border-radius:17px;background:{{ q.avBg }};color:{{ q.avFg }};display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex:0 0 auto">{{ q.initials }}</div>
+                <div style="flex:1;display:flex;flex-direction:column;gap:5px;min-width:0">
+                  <div style="display:flex;align-items:center;gap:9px">
+                    <span style="font-size:15.5px;font-weight:600">{{ q.name }}</span>
+                    <div style="padding:4px 9px;border-radius:99px;background:{{ q.tagBg }};color:{{ q.tagFg }};font-size:11px;font-weight:600">{{ q.stage }}</div>
+                  </div>
+                  <div style="font-size:13px;font-weight:300;color:#6B807C">{{ q.spec }}</div>
+                  <div style="display:flex;align-items:center;gap:14px;font-size:11.5px;color:#93A29F;padding-top:1px">
+                    <span>{{ q.applied }}</span>
+                    <span>{{ q.docs }}</span>
+                    <span>{{ q.area }}</span>
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:7px;flex:0 0 auto">
+                  <div style="font-size:11.5px;font-weight:400;color:#93A29F;text-align:end">{{ q.checkLabel }}</div>
+                  <div style="display:flex;gap:5px">
+                    <sc-for list="{{ q.checks }}" as="ck" hint-placeholder-count="4">
+                      <div style="width:26px;height:26px;border-radius:9px;background:{{ ck.bg }};color:{{ ck.fg }};display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:600" title="{{ ck.tip }}">{{ ck.glyph }}</div>
+                    </sc-for>
+                  </div>
+                </div>
+              </button>
+            </sc-for>
+          </div>
+
+          <div style="padding:21px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:18px;animation:sheetIn .3s ease both">
+            <div style="display:flex;align-items:center;gap:13px">
+              <div style="width:56px;height:56px;border-radius:18px;background:#E3EDE9;color:#0E5F55;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;flex:0 0 auto">{{ sel.initials }}</div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0">
+                <div style="font-size:17px;font-weight:600">{{ sel.name }}</div>
+                <div style="font-size:12.5px;font-weight:300;color:#6B807C;line-height:1.5">{{ sel.spec }}</div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:11px">
+              <sc-for list="{{ selRows }}" as="row" hint-placeholder-count="5">
+                <div style="display:flex;align-items:flex-start;gap:10px">
+                  <div style="width:104px;flex:0 0 auto;font-size:12px;font-weight:300;color:#93A29F">{{ row.label }}</div>
+                  <div style="flex:1;font-size:13px;font-weight:{{ row.fw }};color:{{ row.color }};line-height:1.6">{{ row.value }}</div>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="height:1px;background:#F0EAE0"></div>
+
+            <div style="display:flex;flex-direction:column;gap:11px">
+              <div style="font-size:14px;font-weight:600">{{ t.checklist }}</div>
+              <sc-for list="{{ checklist }}" as="c" hint-placeholder-count="4">
+                <button onClick="{{ c.tap }}" style="text-align:start;padding:12px 13px;border-radius:14px;background:{{ c.bg }};border:1.5px solid {{ c.bd }};display:flex;align-items:center;gap:11px">
+                  <div style="width:21px;height:21px;border-radius:7px;background:{{ c.boxBg }};border:2px solid {{ c.boxBd }};display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" style="opacity:{{ c.checkOp }}"><path d="M20 6L9 17l-5-5"/></svg>
+                  </div>
+                  <div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+                    <div style="font-size:13px;font-weight:500">{{ c.label }}</div>
+                    <div style="font-size:11px;font-weight:300;color:#93A29F">{{ c.meta }}</div>
+                  </div>
+                </button>
+              </sc-for>
+            </div>
+
+            <div style="padding:13px;border-radius:16px;background:{{ readyBg }};border:1px solid {{ readyBd }};font-size:12px;font-weight:300;color:{{ readyFg }};line-height:1.65">{{ readyMsg }}</div>
+
+            <div style="display:flex;gap:10px">
+              <button onClick="{{ approve }}" style="flex:2;height:48px;border-radius:15px;background:{{ approveBg }};color:#F6F2EC;font-size:14.5px;font-weight:600" style-active="transform:scale(.985)">{{ t.approve }}</button>
+              <button onClick="{{ reject }}" style="flex:1;height:48px;border-radius:15px;background:#fff;border:1px solid #E8D3CF;color:#B3392F;font-size:14px;font-weight:500" style-hover="background:#FDF4F3">{{ t.reject }}</button>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isFinance }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:18px;animation:scIn .3s ease both">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+            <sc-for list="{{ finCards }}" as="f" hint-placeholder-count="3">
+              <div style="padding:20px;border-radius:20px;background:{{ f.bg }};border:1px solid {{ f.bd }};color:{{ f.fg }};display:flex;flex-direction:column;gap:11px">
+                <div style="font-size:12.5px;font-weight:400;color:{{ f.labelFg }}">{{ f.label }}</div>
+                <div style="font-size:28px;font-weight:600;letter-spacing:-.7px;line-height:1">{{ f.value }}</div>
+                <div style="font-size:11.5px;font-weight:300;color:{{ f.metaFg }};line-height:1.55">{{ f.meta }}</div>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:start">
+            <div style="border-radius:22px;background:#fff;border:1px solid #E8E0D5;overflow:hidden">
+              <div style="padding:18px 20px;border-bottom:1px solid #E8E0D5;display:flex;align-items:center;justify-content:space-between;gap:12px">
+                <div style="display:flex;flex-direction:column;gap:3px">
+                  <div style="font-size:16px;font-weight:600">{{ t.payoutQueue }}</div>
+                  <div style="font-size:12.5px;font-weight:300;color:#6B807C">{{ t.payoutQueueSub }}</div>
+                </div>
+                <button onClick="{{ runPayouts }}" style="padding:11px 16px;border-radius:13px;background:#0E5F55;color:#F6F2EC;font-size:13px;font-weight:600;flex:0 0 auto" style-active="transform:scale(.98)">{{ payoutBtn }}</button>
+              </div>
+              <sc-for list="{{ payouts }}" as="p" hint-placeholder-count="5">
+                <div style="padding:15px 20px;display:flex;align-items:center;gap:13px;border-bottom:1px solid #F0EAE0">
+                  <div style="width:38px;height:38px;border-radius:12px;background:#E3EDE9;color:#0E5F55;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:0 0 auto">{{ p.initials }}</div>
+                  <div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0">
+                    <div style="font-size:13.5px;font-weight:600">{{ p.name }}</div>
+                    <div style="font-size:11.5px;font-weight:300;color:#93A29F">{{ p.meta }}</div>
+                  </div>
+                  <div style="text-align:end;flex:0 0 auto;display:flex;flex-direction:column;gap:3px">
+                    <div style="font-size:14px;font-weight:600">{{ p.amount }}</div>
+                    <div style="font-size:11px;font-weight:500;color:{{ p.statusFg }}">{{ p.status }}</div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:18px">
+              <div style="padding:21px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:16px">
+                <div style="font-size:16px;font-weight:600">{{ t.paySplit }}</div>
+                <div style="display:flex;flex-direction:column;gap:13px">
+                  <sc-for list="{{ paySplit }}" as="ps" hint-placeholder-count="3">
+                    <div style="display:flex;flex-direction:column;gap:7px">
+                      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
+                        <span style="font-size:13.5px;font-weight:500">{{ ps.label }}</span>
+                        <span style="font-size:13px;font-weight:600;color:#14312C">{{ ps.value }}</span>
+                      </div>
+                      <div style="height:7px;border-radius:99px;background:#F1EBE1;overflow:hidden">
+                        <div style="width:{{ ps.pct }};height:100%;border-radius:99px;background:{{ ps.color }}"></div>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+
+              <div style="padding:21px;border-radius:22px;background:#14312C;color:#F6F2EC;display:flex;flex-direction:column;gap:14px">
+                <div style="font-size:15.5px;font-weight:600">{{ t.takeRate }}</div>
+                <div style="display:flex;align-items:baseline;gap:9px">
+                  <div style="font-size:36px;font-weight:600;letter-spacing:-1px;line-height:1">{{ t.takeRateValue }}</div>
+                  <div style="font-size:13px;font-weight:300;color:rgba(246,242,236,.6)">{{ t.takeRateOf }}</div>
+                </div>
+                <div style="font-size:12px;font-weight:300;color:rgba(246,242,236,.66);line-height:1.7">{{ t.takeRateNote }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isQuality }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:18px;animation:scIn .3s ease both">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+            <sc-for list="{{ qualityKpis }}" as="q" hint-placeholder-count="4">
+              <div style="padding:19px;border-radius:20px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:9px">
+                <div style="font-size:12.5px;font-weight:400;color:#6B807C">{{ q.label }}</div>
+                <div style="font-size:27px;font-weight:600;letter-spacing:-.7px;line-height:1;color:{{ q.color }}">{{ q.value }}</div>
+                <div style="font-size:11.5px;font-weight:300;color:#93A29F;line-height:1.55">{{ q.meta }}</div>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start">
+            <div style="padding:21px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:17px">
+              <div style="font-size:16.5px;font-weight:600">{{ t.ratingDist }}</div>
+              <div style="display:flex;flex-direction:column;gap:11px">
+                <sc-for list="{{ ratingDist }}" as="rd" hint-placeholder-count="5">
+                  <div style="display:flex;align-items:center;gap:12px">
+                    <div style="width:38px;display:flex;align-items:center;gap:4px;color:#C9A227;flex:0 0 auto">
+                      <span style="font-size:12.5px;font-weight:600">{{ rd.stars }}</span>
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
+                    </div>
+                    <div style="flex:1;height:9px;border-radius:99px;background:#F1EBE1;overflow:hidden">
+                      <div style="width:{{ rd.pct }};height:100%;border-radius:99px;background:{{ rd.color }}"></div>
+                    </div>
+                    <div style="width:46px;text-align:end;font-size:12px;font-weight:500;color:#6B807C;flex:0 0 auto">{{ rd.count }}</div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="padding:21px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:16px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                <div style="font-size:16.5px;font-weight:600">{{ t.complaints }}</div>
+                <div style="padding:4px 10px;border-radius:99px;background:#F8E7DB;color:#C7622F;font-size:11.5px;font-weight:600">{{ complaintCount }}</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <sc-for list="{{ complaints }}" as="c" hint-placeholder-count="3">
+                  <div style="padding:15px;border-radius:18px;background:{{ c.bg }};border:1px solid {{ c.bd }};display:flex;flex-direction:column;gap:9px">
+                    <div style="display:flex;align-items:flex-start;gap:11px">
+                      <div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0">
+                        <div style="font-size:13.5px;font-weight:600">{{ c.title }}</div>
+                        <div style="font-size:11.5px;font-weight:300;color:#93A29F">{{ c.meta }}</div>
+                      </div>
+                      <div style="padding:5px 10px;border-radius:99px;background:{{ c.tagBg }};color:{{ c.tagFg }};font-size:11px;font-weight:600;flex:0 0 auto">{{ c.severity }}</div>
+                    </div>
+                    <div style="font-size:12.5px;font-weight:300;color:#4F6663;line-height:1.7">{{ c.body }}</div>
+                    <div style="display:flex;gap:8px;padding-top:9px;border-top:1px solid #F0EAE0">
+                      <button onClick="{{ c.resolve }}" style="flex:1;height:38px;border-radius:12px;background:#0E5F55;color:#F6F2EC;font-size:12.5px;font-weight:600" style-active="transform:scale(.98)">{{ t.resolve }}</button>
+                      <button onClick="{{ c.escalate }}" style="flex:1;height:38px;border-radius:12px;background:#fff;border:1px solid #E8E0D5;color:#4F6663;font-size:12.5px;font-weight:500" style-hover="background:#F1EBE1">{{ t.escalate }}</button>
+                    </div>
+                  </div>
+                </sc-for>
+                <sc-if value="{{ complaintsEmpty }}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:48px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:fadeIn .3s ease both">
+                    <div style="width:52px;height:52px;border-radius:17px;background:#E3EDE9;color:#0E5F55;display:flex;align-items:center;justify-content:center">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                    </div>
+                    <div style="font-size:14.5px;font-weight:600">{{ t.noComplaints }}</div>
+                    <div style="font-size:12.5px;font-weight:300;color:#6B807C;max-width:250px;line-height:1.6">{{ t.noComplaintsBody }}</div>
+                  </div>
+                </sc-if>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;animation:scIn .3s ease both;align-items:start">
+          <div style="display:flex;flex-direction:column;gap:18px">
+            <div style="padding:21px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:17px">
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:16.5px;font-weight:600">{{ t.pricing }}</div>
+                <div style="font-size:12.5px;font-weight:300;color:#6B807C">{{ t.pricingSub }}</div>
+              </div>
+              <sc-for list="{{ priceRows }}" as="p" hint-placeholder-count="4">
+                <div style="display:flex;align-items:center;gap:13px;padding:13px 0;border-top:1px solid #F0EAE0">
+                  <div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0">
+                    <div style="font-size:13.5px;font-weight:500">{{ p.label }}</div>
+                    <div style="font-size:11.5px;font-weight:300;color:#93A29F;line-height:1.5">{{ p.meta }}</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:9px;flex:0 0 auto">
+                    <button onClick="{{ p.dec }}" style="width:32px;height:32px;border-radius:10px;background:#F6F2EC;border:1px solid #E8E0D5;display:flex;align-items:center;justify-content:center;color:#4F6663" style-hover="background:#EFE9DE">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M5 12h14"/></svg>
+                    </button>
+                    <div style="min-width:64px;text-align:center;font-size:14.5px;font-weight:600">{{ p.value }}</div>
+                    <button onClick="{{ p.inc }}" style="width:32px;height:32px;border-radius:10px;background:#F6F2EC;border:1px solid #E8E0D5;display:flex;align-items:center;justify-content:center;color:#4F6663" style-hover="background:#EFE9DE">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="padding:21px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:15px">
+              <div style="font-size:16.5px;font-weight:600">{{ t.coverage }}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <sc-for list="{{ zones }}" as="z" hint-placeholder-count="8">
+                  <button onClick="{{ z.tap }}" style="padding:10px 14px;border-radius:99px;background:{{ z.bg }};color:{{ z.fg }};border:1.5px solid {{ z.bd }};font-size:13px;font-weight:500">{{ z.label }}</button>
+                </sc-for>
+              </div>
+              <div style="font-size:12px;font-weight:300;color:#93A29F;line-height:1.6">{{ zonesMeta }}</div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:18px">
+            <div style="padding:21px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:6px">
+              <div style="font-size:16.5px;font-weight:600;padding-bottom:9px">{{ t.policies }}</div>
+              <sc-for list="{{ toggles }}" as="tg" hint-placeholder-count="5">
+                <div style="display:flex;align-items:center;gap:13px;padding:13px 0;border-top:1px solid #F0EAE0">
+                  <div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0">
+                    <div style="font-size:13.5px;font-weight:500">{{ tg.label }}</div>
+                    <div style="font-size:11.5px;font-weight:300;color:#93A29F;line-height:1.55">{{ tg.meta }}</div>
+                  </div>
+                  <button onClick="{{ tg.tap }}" style="width:48px;height:29px;border-radius:99px;background:{{ tg.bg }};padding:3px;display:flex;justify-content:{{ tg.justify }};transition:all .2s;flex:0 0 auto">
+                    <div style="width:23px;height:23px;border-radius:99px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
+                  </button>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="padding:21px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:15px">
+              <div style="font-size:16.5px;font-weight:600">{{ t.team }}</div>
+              <div style="display:flex;flex-direction:column;gap:2px">
+                <sc-for list="{{ team }}" as="m" hint-placeholder-count="4">
+                  <div style="padding:12px 0;display:flex;align-items:center;gap:12px;border-bottom:1px solid #F0EAE0">
+                    <div style="width:36px;height:36px;border-radius:12px;background:{{ m.avBg }};color:{{ m.avFg }};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:0 0 auto">{{ m.initials }}</div>
+                    <div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+                      <div style="font-size:13.5px;font-weight:600">{{ m.name }}</div>
+                      <div style="font-size:11.5px;font-weight:300;color:#93A29F">{{ m.email }}</div>
+                    </div>
+                    <div style="padding:5px 11px;border-radius:99px;background:{{ m.roleBg }};color:{{ m.roleFg }};font-size:11px;font-weight:600;flex:0 0 auto">{{ m.role }}</div>
+                  </div>
+                </sc-for>
+              </div>
+              <button onClick="{{ toastInvite }}" style="align-self:flex-start;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#0E5F55">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                <span>{{ t.invite }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+    </div>
+  </div>
+
+  <sc-if value="{{ toastShow }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;bottom:28px;inset-inline-start:280px;z-index:40;padding:14px 18px;border-radius:16px;background:#14312C;color:#F6F2EC;font-size:13.5px;font-weight:400;display:flex;align-items:center;gap:11px;box-shadow:0 18px 34px -18px rgba(0,0,0,.55);animation:scIn .24s ease both">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7FD1B9" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style="flex:0 0 auto"><path d="M20 6L9 17l-5-5"/></svg>
+      <span>{{ toast }}</span>
+    </div>
+  </sc-if>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1024},&quot;defaultLang&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ar&quot;,&quot;en&quot;],&quot;default&quot;:&quot;ar&quot;,&quot;tsType&quot;:&quot;'ar' | 'en'&quot;,&quot;section&quot;:&quot;Language&quot;}}">
+class Component extends DCLogic {
+  S = {
+    brand:['خِطوة','Khutwa'],
+    console:['لوحة المالك','OWNER CONSOLE'],
+    ownerName:['رامي الخطيب','Rami Al-Khatib'],
+    ownerInitials:['ر.خ','RK'],
+    ownerRole:['المالك — صلاحية كاملة','Owner — full access'],
+    systemStatus:['حالة المنصة','Platform status'],
+    healthy:['سليمة','Healthy'],
+    navOverview:['نظرة عامة','Overview'],
+    navOps:['الحجوزات','Bookings'],
+    navVerify:['توثيق الأخصائيين','Verification'],
+    navFinance:['المالية','Finance'],
+    navQuality:['الجودة','Quality'],
+    navSettings:['الإعدادات','Settings'],
+    export:['تصدير','Export'],
+    rangeWeek:['أسبوع','Week'],
+    rangeMonth:['شهر','Month'],
+    rangeQuarter:['ربع سنة','Quarter'],
+    titleOverview:['نظرة عامة','Overview'],
+    subOverview:['أداء المنصة في عمّان — آخر تحديث قبل ٤ دقائق','Platform performance across Amman — updated 4 minutes ago'],
+    titleOps:['الحجوزات والتشغيل','Bookings & operations'],
+    subOps:['كل الحجوزات مع حالتها الحيّة','Every booking with its live status'],
+    titleVerify:['توثيق الأخصائيين','Therapist verification'],
+    subVerify:['طلبات الانضمام بانتظار مراجعة الترخيص','Applications awaiting licence review'],
+    titleFinance:['المالية والتحويلات','Finance & payouts'],
+    subFinance:['العمولة، التحصيل، وتحويلات الأخصائيين','Commission, collection and therapist payouts'],
+    titleQuality:['الجودة والشكاوى','Quality & complaints'],
+    subQuality:['التقييمات ومؤشرات الخدمة','Ratings and service indicators'],
+    titleSettings:['إعدادات المنصة','Platform settings'],
+    subSettings:['الأسعار، التغطية، السياسات، والفريق','Pricing, coverage, policies and team'],
+    kpiGmv:['إجمالي المبيعات','Gross bookings value'],
+    kpiGmvFoot:['٧٤٢ جلسة مكتملة','742 completed sessions'],
+    kpiRevenue:['صافي العمولة','Net commission'],
+    kpiRevenueFoot:['متوسط العمولة ٢٢٪','22% average take rate'],
+    kpiActive:['أخصائيون نشطون','Active therapists'],
+    kpiActiveFoot:['من أصل ٦١ موثّقاً','of 61 verified'],
+    kpiFill:['نسبة تلبية الطلبات','Request fill rate'],
+    kpiFillFoot:['٢٩ طلباً بدون تلبية','29 requests went unfilled'],
+    bookingsChart:['الحجوزات اليومية','Daily bookings'],
+    bookingsChartSub:['آخر ١٢ يوماً','Last 12 days'],
+    legendDone:['مكتملة','Completed'],
+    legendCancel:['ملغاة','Cancelled'],
+    districts:['التغطية حسب المنطقة','Coverage by district'],
+    districtsSub:['نسبة الطلبات الملبّاة','Share of requests filled'],
+    gapAlert:['تلاع العلي وماركا أقل من ٦٠٪ تلبية — تحتاج ٤ أخصائيين إضافيين لتغطية الطلب.','Tla\u2019 Al-Ali and Marka are under 60% fill — roughly 4 more therapists would cover demand.'],
+    needsAction:['يحتاج تدخّلاً','Needs action'],
+    viewAll:['عرض الكل','View all'],
+    topTherapists:['الأعلى أداءً','Top performers'],
+    a1:['٣ طلبات بدون تلبية','3 requests unfilled'],
+    a1b:['ماركا وطبربور — منذ ٤٠ دقيقة','Marka and Tabarbour — 40 minutes ago'],
+    a1c:['وزّع','Assign'],
+    a2:['ترخيص منتهٍ','Expired licence'],
+    a2b:['د. هيثم الرواشدة — انتهى قبل ٣ أيام','Dr. Haitham Al-Rawashdeh — expired 3 days ago'],
+    a2c:['أوقف','Suspend'],
+    a3:['شكوى بدرجة عالية','High-severity complaint'],
+    a3b:['حجز KH-٤٧٩٢ — تأخر ٥٥ دقيقة','Booking KH-4792 — 55 minutes late'],
+    a3c:['راجع','Review'],
+    a4:['٥ تحويلات معلّقة','5 payouts pending'],
+    a4b:['بقيمة ٤١٢ د.أ — مستحقة اليوم','Worth 412 JOD — due today'],
+    a4c:['نفّذ','Run'],
+    opsSearchPh:['ابحث برقم الحجز، المريض، أو الأخصائي','Search by booking ref, patient or therapist'],
+    opsAll:['الكل','All'],
+    opsLive:['جارية','Live'],
+    opsUpcoming:['قادمة','Upcoming'],
+    opsDone:['مكتملة','Completed'],
+    opsIssue:['مشاكل','Issues'],
+    colRef:['رقم الحجز','REF'],
+    colPatient:['المريض','PATIENT'],
+    colTherapist:['الأخصائي','THERAPIST'],
+    colWhen:['الموعد والدفع','TIME & PAYMENT'],
+    colAmount:['المبلغ','AMOUNT'],
+    colStatus:['الحالة','STATUS'],
+    opsEmptyTitle:['ما في حجوزات بهذا الفلتر','No bookings match this filter'],
+    opsEmptyBody:['جرّب تبويباً آخر أو امسح كلمة البحث.','Try another tab or clear the search term.'],
+    stLive:['جارية الآن','In session'],
+    stEnRoute:['في الطريق','En route'],
+    stConfirmed:['مؤكدة','Confirmed'],
+    stDone:['مكتملة','Completed'],
+    stCancel:['ملغاة','Cancelled'],
+    stUnfilled:['بدون تلبية','Unfilled'],
+    stDispute:['شكوى','Disputed'],
+    payCash:['كاش','Cash'],
+    payCard:['بطاقة','Card'],
+    payCliq:['CliQ','CliQ'],
+    stageNew:['جديد','New'],
+    stageReview:['قيد المراجعة','In review'],
+    stageDocs:['ناقص وثائق','Docs missing'],
+    checkLabel:['الفحوصات','Checks'],
+    approve:['وثّق واعتمد','Approve & onboard'],
+    reject:['ارفض','Reject'],
+    checklist:['قائمة التحقّق','Verification checklist'],
+    ck1:['شهادة نقابة المهن الطبية المساندة','Allied-health syndicate certificate'],
+    ck1m:['سارية حتى ٢٠٢٨','Valid to 2028'],
+    ck2:['الهوية الوطنية','National ID'],
+    ck2m:['مطابقة للاسم','Matches applicant name'],
+    ck3:['شهادة الخبرة','Experience letter'],
+    ck3m:['مستشفى الأردن — ٦ سنوات','Jordan Hospital — 6 years'],
+    ck4:['فحص السجل العدلي','Criminal record check'],
+    ck4m:['صادر قبل ٣٠ يوماً','Issued within 30 days'],
+    readyOk:['كل الفحوصات مكتملة — جاهز للاعتماد والنشر في نتائج البحث.','All checks complete — ready to approve and publish in search results.'],
+    readyNo:['بعض الفحوصات ناقصة. الاعتماد ممكن، لكن الملف بيظهر بعلامة «توثيق جزئي».','Some checks are missing. You can still approve, but the profile will carry a “partially verified” mark.'],
+    rowApplicant:['المتقدّم','Applicant'],
+    rowLicence:['رقم الترخيص','Licence no.'],
+    rowExp:['الخبرة','Experience'],
+    rowZone:['نطاق العمل','Service area'],
+    rowRate:['السعر المطلوب','Requested rate'],
+    applied:['تقدّم قبل يومين','Applied 2 days ago'],
+    applied2:['تقدّم قبل ٥ أيام','Applied 5 days ago'],
+    applied3:['تقدّم أمس','Applied yesterday'],
+    applied4:['تقدّم قبل أسبوع','Applied a week ago'],
+    docs4:['٤ من ٤ وثائق','4 of 4 docs'],
+    docs3:['٣ من ٤ وثائق','3 of 4 docs'],
+    docs2:['٢ من ٤ وثائق','2 of 4 docs'],
+    finGmv:['التحصيل هذا الشهر','Collected this month'],
+    finGmvMeta:['٦٨٪ كاش عند الوصول، ٣٢٪ بطاقة وCliQ','68% cash on arrival, 32% card and CliQ'],
+    finOwed:['مستحق للأخصائيين','Owed to therapists'],
+    finOwedMeta:['٥ تحويلات مجدولة اليوم','5 payouts scheduled today'],
+    finNet:['صافي المنصة','Platform net'],
+    finNetMeta:['بعد العمولة ومصاريف الدفع','After commission and payment fees'],
+    payoutQueue:['طابور التحويلات','Payout queue'],
+    payoutQueueSub:['تحويلات أسبوعية للحساب البنكي','Weekly transfers to bank accounts'],
+    runPayouts:['نفّذ التحويلات','Run payouts'],
+    payoutsDone:['نُفّذت اليوم','Sent today'],
+    pStatusReady:['جاهز','Ready'],
+    pStatusHold:['موقوف','On hold'],
+    pStatusSent:['محوّل','Sent'],
+    paySplit:['توزيع طرق الدفع','Payment method split'],
+    takeRate:['نسبة عمولة المنصة','Platform take rate'],
+    takeRateValue:['٢٢٪','22%'],
+    takeRateOf:['من قيمة الجلسة','of session value'],
+    takeRateNote:['العمولة ٢٢٪ على الزيارات المنزلية و١٥٪ على المتابعات الأونلاين. التعديل من الإعدادات ينطبق على الحجوزات الجديدة فقط.','22% on home visits, 15% on online follow-ups. Changing it in Settings applies to new bookings only.'],
+    qAvgRating:['متوسط التقييم','Average rating'],
+    qAvgRatingM:['من ١٤٨٢ تقييماً','from 1,482 reviews'],
+    qOnTime:['الالتزام بالوقت','On-time rate'],
+    qOnTimeM:['وصول خلال ١٠ دقائق من الموعد','arrival within 10 min of slot'],
+    qRepeat:['نسبة التكرار','Repeat rate'],
+    qRepeatM:['مرضى حجزوا أكثر من جلسة','patients booking more than once'],
+    qCancel:['نسبة الإلغاء','Cancellation rate'],
+    qCancelM:['٥٨٪ منها بمبادرة المريض','58% patient-initiated'],
+    ratingDist:['توزيع التقييمات','Rating distribution'],
+    complaints:['شكاوى مفتوحة','Open complaints'],
+    resolve:['حُلّت','Resolve'],
+    escalate:['رفّع','Escalate'],
+    noComplaints:['ما في شكاوى مفتوحة','No open complaints'],
+    noComplaintsBody:['كل الشكاوى مغلقة. المتوسط الشهري ٤ شكاوى.','Everything is closed. The monthly average is 4 complaints.'],
+    sevHigh:['عالية','High'],
+    sevMed:['متوسطة','Medium'],
+    sevLow:['منخفضة','Low'],
+    c1:['تأخر ٥٥ دقيقة بدون إشعار','55 minutes late, no notice'],
+    c1m:['حجز KH-٤٧٩٢ — د. هيثم الرواشدة','Booking KH-4792 — Dr. Haitham Al-Rawashdeh'],
+    c1b:['المريض انتظر بدون تحديث على التطبيق، وألغى الجلسة بعد ساعة. طلب استرجاع كامل.','The patient waited with no in-app update and cancelled after an hour. Full refund requested.'],
+    c2:['خلاف على مبلغ الكاش','Cash amount dispute'],
+    c2m:['حجز KH-٤٧٦٠ — د. عمر النسور','Booking KH-4760 — Dr. Omar Al-Nsour'],
+    c2b:['المريض يقول إنه دفع ٣٠ د.أ بدل ٢٥. الإيصال يظهر ٢٥ فقط.','Patient says he paid 30 JOD instead of 25. The receipt shows 25.'],
+    c3:['الخطة المنزلية ما وصلت','Home plan never arrived'],
+    c3m:['حجز KH-٤٧٣١ — د. رند مصطفى','Booking KH-4731 — Dr. Rand Mustafa'],
+    c3b:['الجلسة انتهت بدون إرسال خطة التمارين على واتساب.','Session closed without the exercise plan being sent on WhatsApp.'],
+    pricing:['الأسعار والعمولة','Pricing & commission'],
+    pricingSub:['ينطبق على الحجوزات الجديدة فقط','Applies to new bookings only'],
+    prHome:['عمولة الزيارة المنزلية','Home-visit commission'],
+    prHomeM:['نسبة من قيمة الجلسة','Percentage of session value'],
+    prOnline:['عمولة المتابعة الأونلاين','Online follow-up commission'],
+    prOnlineM:['نسبة من قيمة الجلسة','Percentage of session value'],
+    prTravel:['بدل مواصلات الأخصائي','Therapist travel allowance'],
+    prTravelM:['يُضاف على فاتورة المريض','Added to the patient invoice'],
+    prCancel:['رسم الإلغاء المتأخر','Late-cancellation fee'],
+    prCancelM:['إلغاء أقل من ٣ ساعات','Cancelling under 3 hours'],
+    coverage:['مناطق التغطية','Service coverage'],
+    zonesMeta:['المناطق المفعّلة تظهر للمرضى في البحث. إلغاء التفعيل يوقف الحجوزات الجديدة فيها فوراً.','Active districts appear to patients in search. Deactivating stops new bookings there immediately.'],
+    policies:['السياسات التشغيلية','Operating policies'],
+    tg1:['السماح بالدفع كاش','Allow cash payment'],
+    tg1m:['طريقة الدفع الأكثر استخداماً في عمّان','The most-used method in Amman'],
+    tg2:['قبول تلقائي للطلبات المطابقة','Auto-assign matching requests'],
+    tg2m:['يوزّع الطلب على أقرب أخصائي متاح','Routes the request to the nearest available therapist'],
+    tg3:['إلزام الخطة المنزلية','Require a home plan'],
+    tg3m:['ما تنغلق الزيارة بدون خطة مكتوبة','A visit cannot close without a written plan'],
+    tg4:['السماح بحجز أفراد العائلة','Allow family bookings'],
+    tg4m:['حجز لشخص آخر من نفس الحساب','Booking for someone else on the same account'],
+    tg5:['التحقق من التأمين قبل الحجز','Insurance check before booking'],
+    tg5m:['يعرض التغطية المتوقّعة للمريض','Shows the patient their expected coverage'],
+    team:['فريق التشغيل','Operations team'],
+    invite:['أضف عضواً','Invite a member'],
+    roleOwner:['مالك','Owner'],
+    roleOps:['تشغيل','Ops'],
+    roleFinance:['مالية','Finance'],
+    roleSupport:['دعم','Support'],
+    tm1:['رامي الخطيب','Rami Al-Khatib'],
+    tm2:['دانا العزة','Dana Al-Azza'],
+    tm3:['يوسف بني هاني','Yousef Bani Hani'],
+    tm4:['لينا صوالحة','Lina Sawalha'],
+    tExport:['جارٍ تجهيز ملف CSV للفترة المحددة','Preparing a CSV for the selected range'],
+    tAssign:['تم توزيع الطلبات على أقرب أخصائيين متاحين','Requests routed to the nearest available therapists'],
+    tSuspend:['تم إيقاف الحساب حتى تجديد الترخيص','Account suspended pending licence renewal'],
+    tReview:['فتح ملف الشكوى','Opening the complaint file'],
+    tRun:['جارٍ تنفيذ ٥ تحويلات بقيمة ٤١٢ د.أ','Running 5 payouts worth 412 JOD'],
+    tApprove:['تم اعتماد الأخصائي ونشر ملفه في نتائج البحث','Therapist approved and published in search'],
+    tReject:['تم رفض الطلب وإبلاغ المتقدّم','Application rejected and the applicant notified'],
+    tResolve:['تم إغلاق الشكوى','Complaint closed'],
+    tEscalate:['رُفّعت الشكوى للمراجعة القانونية','Escalated to legal review'],
+    tInvite:['أُرسلت دعوة الانضمام','Invitation sent'],
+    tZone:['تم تحديث مناطق التغطية','Coverage districts updated']
+  };
+
+  state = {
+    lang:null, page:'overview', range:'month', query:'', opsTab:'all',
+    selApp:0, checks:[0, 1, 2], complaintsOpen:[0, 1, 2], payoutsRun:false,
+    prices:{ home:22, online:15, travel:3, cancel:5 },
+    zones:[0, 1, 2, 3, 4, 5],
+    toggles:{ cash:true, auto:false, plan:true, family:true, insurance:false },
+    toast:null
+  };
+
+  componentWillUnmount() { clearTimeout(this.tt); }
+
+  get lang() { return this.state.lang || this.props.defaultLang || 'ar'; }
+  get i() { return this.lang === 'ar' ? 0 : 1; }
+  pick = (v) => Array.isArray(v) ? v[this.i] : v;
+  num = (n) => this.lang === 'ar' ? String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n);
+
+  toastMsg = (v) => { clearTimeout(this.tt); this.setState({ toast:v }); this.tt = setTimeout(() => this.setState({ toast:null }), 2600); };
+  toggleIn = (key, i) => this.setState(s => ({ [key]: s[key].indexOf(i) > -1 ? s[key].filter(x => x !== i) : [...s[key], i] }));
+
+  bump(key, delta, min, max) {
+    this.setState(s => {
+      const v = Math.min(max, Math.max(min, s.prices[key] + delta));
+      return { prices:{ ...s.prices, [key]:v } };
+    });
+  }
+
+  renderVals() {
+    const s = this.state, ar = this.lang === 'ar', N = this.num, P = this.pick;
+    const t = {};
+    for (const k in this.S) t[k] = this.S[k][this.i];
+
+    const T = '#0E5F55', INK = '#14312C', LINE = '#E8E0D5', TINT = '#E3EDE9', ORANGE = '#C7622F', SAND = '#F8E7DB';
+    const money = (v) => ar ? N(v) + ' د.أ' : v + ' JOD';
+    const kmoney = (v) => ar ? N(v) + ' ألف د.أ' : v + 'k JOD';
+    const pct = (v) => ar ? N(v) + '٪' : v + '%';
+    const pill = (a) => a ? { bg:T, fg:'#F6F2EC', bd:T } : { bg:'#fff', fg:'#4F6663', bd:LINE };
+    const check = (a) => a
+      ? { boxBg:T, boxBd:T, checkOp:'1', bg:TINT, bd:'#CFE1DB' }
+      : { boxBg:'transparent', boxBd:'#C4B9A8', checkOp:'0', bg:'#fff', bd:LINE };
+
+    const icon = (d, on) => React.createElement('svg', { width:18, height:18, viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:on ? 2.2 : 1.8, strokeLinecap:'round', strokeLinejoin:'round' }, React.createElement('path', { d }));
+    const navDefs = [
+      ['overview', t.navOverview, 'M4 13h7V4H4v9zM13 20h7v-9h-7v9zM4 20h7v-4H4v4zM13 8h7V4h-7v4z', 0],
+      ['ops', t.navOps, 'M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM8 3v4M16 3v4M3 11h18', 0],
+      ['verify', t.navVerify, 'M12 3l7 3v6c0 4.3-3 7.6-7 8.8C8 19.6 5 16.3 5 12V6l7-3zM9 12l2.2 2.2L15.5 10', 4],
+      ['finance', t.navFinance, 'M4 19V9M10 19V5M16 19v-7M22 19H2', 0],
+      ['quality', t.navQuality, 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', 3],
+      ['settings', t.navSettings, 'M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM19.4 15a7.9 7.9 0 000-6l2-1.2-2-3.4-2 1.2a8 8 0 00-5.2-3L12 .4 8.8 2.6a8 8 0 00-5.2 3l-2-1.2-2 3.4 2 1.2a7.9 7.9 0 000 6l-2 1.2 2 3.4 2-1.2a8 8 0 005.2 3l3.2 2.2 3.2-2.2a8 8 0 005.2-3l2 1.2 2-3.4-2-1.2z', 0]
+    ];
+
+    const sparkOf = (vals, color) => vals.map((v, i) => ({ h:v + '%', bg: i === vals.length - 1 ? color : '#EFE9DE' }));
+    const kpis = [
+      { label:t.kpiGmv, value:kmoney(ar ? '١٨٫٤' : 18.4), trend:'+14%', up:true, foot:t.kpiGmvFoot, spark:sparkOf([48, 62, 55, 70, 66, 78, 74, 82, 79, 92], T) },
+      { label:t.kpiRevenue, value:kmoney(ar ? '٤٫١' : 4.1), trend:'+11%', up:true, foot:t.kpiRevenueFoot, spark:sparkOf([44, 52, 60, 56, 68, 64, 76, 72, 80, 86], T) },
+      { label:t.kpiActive, value:N(47), trend:'+6', up:true, foot:t.kpiActiveFoot, spark:sparkOf([60, 58, 64, 68, 66, 72, 74, 78, 82, 88], T) },
+      { label:t.kpiFill, value:pct(ar ? '٨٦' : 86), trend:'−3%', up:false, foot:t.kpiFillFoot, spark:sparkOf([88, 92, 86, 90, 84, 88, 82, 86, 80, 78], ORANGE) }
+    ].map(k => ({ ...k,
+      trend: ar ? k.trend.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]).replace('%', '٪') : k.trend,
+      trendBg: k.up ? '#EDF3EF' : SAND, trendFg: k.up ? '#2F7D5D' : ORANGE }));
+
+    const chartVals = [[62, 6], [70, 4], [58, 9], [74, 5], [80, 3], [66, 7], [48, 4], [72, 6], [86, 5], [78, 8], [90, 4], [84, 6]];
+    const chartLabels = ar
+      ? ['٢١','٢٢','٢٣','٢٤','٢٥','٢٦','٢٧','٢٨','٢٩','٣٠','٣١','١']
+      : ['21','22','23','24','25','26','27','28','29','30','31','1'];
+
+    const districtDefs = [
+      [['خلدا','Khalda'], 94], [['عبدون','Abdoun'], 91], [['الجبيهة','Jubeiha'], 86],
+      [['الرابية','Rabieh'], 78], [['تلاع العلي','Tla\u2019 Al-Ali'], 58], [['ماركا','Marka'], 44]
+    ];
+
+    const alertDefs = [
+      { glyph: ar ? 'ط' : '!', title:t.a1, body:t.a1b, action:t.a1c, hot:true, msg:t.tAssign },
+      { glyph: ar ? 'ر' : 'L', title:t.a2, body:t.a2b, action:t.a2c, hot:true, msg:t.tSuspend },
+      { glyph: ar ? 'ش' : 'C', title:t.a3, body:t.a3b, action:t.a3c, hot:false, msg:t.tReview },
+      { glyph: ar ? 'د' : '$', title:t.a4, body:t.a4b, action:t.a4c, hot:false, msg:t.tRun }
+    ];
+
+    const leaderDefs = [
+      { initials:['م.ز','MZ'], name:['د. محمود الزعبي','Dr. Mahmoud Al-Zoubi'], sessions:118, rating:4.7, gmv:2360 },
+      { initials:['ل.ح','LH'], name:['د. ليان الحداد','Dr. Lian Al-Haddad'], sessions:96, rating:4.9, gmv:2400 },
+      { initials:['ع.ن','ON'], name:['د. عمر النسور','Dr. Omar Al-Nsour'], sessions:91, rating:4.8, gmv:2002 },
+      { initials:['س.ع','SA'], name:['د. سارة العموش','Dr. Sara Al-Amoush'], sessions:64, rating:5.0, gmv:1920 },
+      { initials:['ر.م','RM'], name:['د. رند مصطفى','Dr. Rand Mustafa'], sessions:52, rating:4.9, gmv:1456 }
+    ];
+
+    const opsDefs = [
+      { ref:4821, tab:'live', pInit:['م.ع','MA'], patient:['محمد العدوان','Mohammad Al-Adwan'], area:['خلدا','Khalda'],
+        ther:['د. ليان الحداد','Dr. Lian Al-Haddad'], spec:['تأهيل الرُكبة','Knee rehab'], when:['اليوم ٥:٣٠م','Today 5:30 PM'], pay:t.payCash, amount:28, status:t.stLive },
+      { ref:4820, tab:'live', pInit:['ف.ح','FH'], patient:['فادي حدادين','Fadi Haddadin'], area:['الرابية','Rabieh'],
+        ther:['د. عمر النسور','Dr. Omar Al-Nsour'], spec:['ما بعد الجراحة','Post-surgery'], when:['اليوم ٥:٠٠م','Today 5:00 PM'], pay:t.payCard, amount:25, status:t.stEnRoute },
+      { ref:4819, tab:'upcoming', pInit:['ن.ش','NS'], patient:['نور الشوابكة','Noor Al-Shawabkeh'], area:['عبدون','Abdoun'],
+        ther:['د. سارة العموش','Dr. Sara Al-Amoush'], spec:['تأهيل عصبي','Neuro rehab'], when:['غداً ١١:٠٠ص','Tomorrow 11:00 AM'], pay:t.payCliq, amount:33, status:t.stConfirmed },
+      { ref:4818, tab:'upcoming', pInit:['س.ق','SQ'], patient:['سميرة القاسم','Samira Al-Qasem'], area:['الجبيهة','Jubeiha'],
+        ther:['د. محمود الزعبي','Dr. Mahmoud Al-Zoubi'], spec:['آلام الظهر','Back pain'], when:['الخميس ٤:٠٠م','Thursday 4:00 PM'], pay:t.payCash, amount:23, status:t.stConfirmed },
+      { ref:4817, tab:'issue', pInit:['أ.خ','UK'], patient:['أم خالد','Um Khaled'], area:['ماركا','Marka'],
+        ther:['—','—'], spec:['تأهيل ما بعد السكتة','Post-stroke rehab'], when:['اليوم ٣:٠٠م','Today 3:00 PM'], pay:t.payCash, amount:33, status:t.stUnfilled },
+      { ref:4792, tab:'issue', pInit:['ه.ق','HQ'], patient:['هبة القضاة','Heba Al-Qudah'], area:['طبربور','Tabarbour'],
+        ther:['د. هيثم الرواشدة','Dr. Haitham Al-Rawashdeh'], spec:['إصابات رياضية','Sports injuries'], when:['أمس ٦:٠٠م','Yesterday 6:00 PM'], pay:t.payCard, amount:28, status:t.stDispute },
+      { ref:4791, tab:'done', pInit:['ط.ص','TS'], patient:['طارق صبيح','Tareq Sabeeh'], area:['خلدا','Khalda'],
+        ther:['د. ليان الحداد','Dr. Lian Al-Haddad'], spec:['تأهيل الرُكبة','Knee rehab'], when:['أمس ٥:٣٠م','Yesterday 5:30 PM'], pay:t.payCash, amount:28, status:t.stDone },
+      { ref:4790, tab:'done', pInit:['أ.م','AM'], patient:['أمل مرعي','Amal Marei'], area:['دير غبار','Deir Ghbar'],
+        ther:['د. رند مصطفى','Dr. Rand Mustafa'], spec:['أطفال','Paediatrics'], when:['أمس ١١:٠٠ص','Yesterday 11:00 AM'], pay:t.payCard, amount:31, status:t.stDone },
+      { ref:4789, tab:'done', pInit:['خ.ع','KA'], patient:['خالد العمري','Khaled Al-Omari'], area:['الرابية','Rabieh'],
+        ther:['د. عمر النسور','Dr. Omar Al-Nsour'], spec:['كسور','Fractures'], when:['قبل يومين','2 days ago'], pay:t.payCash, amount:25, status:t.stDone }
+    ];
+    const tagFor = (st) =>
+      st === t.stLive ? { tagBg:SAND, tagFg:ORANGE } :
+      st === t.stEnRoute ? { tagBg:SAND, tagFg:ORANGE } :
+      st === t.stDone ? { tagBg:'#EDF3EF', tagFg:'#2F7D5D' } :
+      st === t.stUnfilled || st === t.stDispute ? { tagBg:'#FBEEEC', tagFg:'#B3392F' } :
+      { tagBg:TINT, tagFg:T };
+    const q = s.query.trim().toLowerCase();
+    const opsFiltered = opsDefs.filter(r =>
+      (s.opsTab === 'all' || r.tab === s.opsTab) &&
+      (!q || (N(r.ref) + String(r.ref) + P(r.patient) + P(r.ther)).toLowerCase().indexOf(q) > -1));
+
+    const appDefs = [
+      { initials:['ح.ط','HT'], name:['د. حنين الطراونة','Dr. Haneen Al-Tarawneh'], spec:['تأهيل عصبي وتوازن','Neuro rehab & balance'],
+        stage:t.stageNew, applied:t.applied3, docs:t.docs4, area:['خلدا وعبدون','Khalda & Abdoun'], licence:['PT-٢٠١٩-٤٤٨٢','PT-2019-4482'], exp:['٦ سنوات — مستشفى الأردن','6 years — Jordan Hospital'], rate:26, done:4 },
+      { initials:['ب.ق','BQ'], name:['د. باسل القضاة','Dr. Basel Al-Qudah'], spec:['إصابات رياضية وكتف','Sports injuries & shoulder'],
+        stage:t.stageReview, applied:t.applied, docs:t.docs3, area:['الجبيهة وتلاع العلي','Jubeiha & Tla\u2019 Al-Ali'], licence:['PT-٢٠٢١-١١٧٦','PT-2021-1176'], exp:['٤ سنوات — عيادة خاصة','4 years — private clinic'], rate:24, done:3 },
+      { initials:['ز.ه','ZH'], name:['د. زين الهزايمة','Dr. Zain Al-Hazaymeh'], spec:['أطفال وتأخر النمو الحركي','Paediatrics & motor delay'],
+        stage:t.stageDocs, applied:t.applied2, docs:t.docs2, area:['ماركا وطبربور','Marka & Tabarbour'], licence:['PT-٢٠٢٢-٠٩٣٤','PT-2022-0934'], exp:['٣ سنوات — مركز تأهيل','3 years — rehab centre'], rate:22, done:2 },
+      { initials:['و.ش','WS'], name:['د. وسام الشرع','Dr. Wesam Al-Shara'], spec:['ما بعد الجراحة والمفاصل','Post-surgical & joints'],
+        stage:t.stageReview, applied:t.applied4, docs:t.docs3, area:['عبدون ودير غبار','Abdoun & Deir Ghbar'], licence:['PT-٢٠١٨-٧٧٢٣','PT-2018-7723'], exp:['٩ سنوات — مستشفى الاستقلال','9 years — Istiklal Hospital'], rate:28, done:3 }
+    ];
+    const app = appDefs[s.selApp];
+    const ckDefs = [[t.ck1, t.ck1m], [t.ck2, t.ck2m], [t.ck3, t.ck3m], [t.ck4, t.ck4m]];
+    const allChecked = s.checks.length === 4;
+
+    const payoutDefs = [
+      { initials:['ل.ح','LH'], name:['د. ليان الحداد','Dr. Lian Al-Haddad'], meta:['٨ جلسات — البنك العربي ••٧٧٢٣','8 sessions — Arab Bank ••7723'], amount:185, hold:false },
+      { initials:['م.ز','MZ'], name:['د. محمود الزعبي','Dr. Mahmoud Al-Zoubi'], meta:['١١ جلسة — بنك الإسكان ••٤١٩٠','11 sessions — Housing Bank ••4190'], amount:214, hold:false },
+      { initials:['ع.ن','ON'], name:['د. عمر النسور','Dr. Omar Al-Nsour'], meta:['٧ جلسات — كابيتال بنك ••٢٢٦٥','7 sessions — Capital Bank ••2265'], amount:143, hold:false },
+      { initials:['ه.ر','HR'], name:['د. هيثم الرواشدة','Dr. Haitham Al-Rawashdeh'], meta:['موقوف — شكوى مفتوحة','On hold — open complaint'], amount:56, hold:true },
+      { initials:['ر.م','RM'], name:['د. رند مصطفى','Dr. Rand Mustafa'], meta:['٤ جلسات — البنك الأهلي ••٨٨٠١','4 sessions — Ahli Bank ••8801'], amount:112, hold:false }
+    ];
+
+    const complaintDefs = [
+      { title:t.c1, meta:t.c1m, body:t.c1b, severity:t.sevHigh, sev:'high' },
+      { title:t.c2, meta:t.c2m, body:t.c2b, severity:t.sevMed, sev:'med' },
+      { title:t.c3, meta:t.c3m, body:t.c3b, severity:t.sevLow, sev:'low' }
+    ];
+
+    const zoneDefs = [
+      ['خلدا','Khalda'], ['عبدون','Abdoun'], ['الجبيهة','Jubeiha'], ['الرابية','Rabieh'],
+      ['تلاع العلي','Tla\u2019 Al-Ali'], ['ماركا','Marka'], ['طبربور','Tabarbour'], ['سحاب','Sahab']
+    ];
+
+    const titles = { overview:[t.titleOverview, t.subOverview], ops:[t.titleOps, t.subOps], verify:[t.titleVerify, t.subVerify], finance:[t.titleFinance, t.subFinance], quality:[t.titleQuality, t.subQuality], settings:[t.titleSettings, t.subSettings] };
+
+    return {
+      t, dir: ar ? 'rtl' : 'ltr',
+      fontStack: ar ? "'IBM Plex Sans Arabic', sans-serif" : "'Inter', 'IBM Plex Sans Arabic', sans-serif",
+      langs: [['ar','عربي','ع'],['en','English','EN']].map(l => ({
+        label:l[1], short:l[2],
+        bg: this.lang === l[0] ? T : 'transparent',
+        fg: this.lang === l[0] ? '#F6F2EC' : 'rgba(246,242,236,.62)',
+        tap:() => this.setState({ lang:l[0] })
+      })),
+
+      nav: navDefs.map(d => {
+        const on = s.page === d[0];
+        return { label:d[1], icon:icon(d[2], on),
+          bg: on ? 'rgba(246,242,236,.13)' : 'transparent',
+          fg: on ? '#F6F2EC' : 'rgba(246,242,236,.68)',
+          fw: on ? '600' : '400', op: on ? '1' : '.75',
+          badge: d[3] ? N(d[3]) : '', badgeShow: d[3] ? 'block' : 'none',
+          tap:() => this.setState({ page:d[0] }) };
+      }),
+
+      pageTitle:titles[s.page][0], pageSub:titles[s.page][1],
+      isOverview:s.page === 'overview', isOps:s.page === 'ops', isVerify:s.page === 'verify',
+      isFinance:s.page === 'finance', isQuality:s.page === 'quality', isSettings:s.page === 'settings',
+      goOps:() => this.setState({ page:'ops', opsTab:'issue' }),
+
+      ranges: [['week', t.rangeWeek], ['month', t.rangeMonth], ['quarter', t.rangeQuarter]].map(r => ({
+        label:r[1], bg: s.range === r[0] ? '#14312C' : 'transparent',
+        fg: s.range === r[0] ? '#F6F2EC' : '#6B807C', fw: s.range === r[0] ? '600' : '400',
+        tap:() => this.setState({ range:r[0] })
+      })),
+      toastExport:() => this.toastMsg(t.tExport),
+
+      kpis,
+      legend: [{ label:t.legendDone, color:T }, { label:t.legendCancel, color:'#EFD3C0' }],
+      chart: chartVals.map((c, i) => ({
+        hDone: c[0] + '%', hCancel: c[1] + '%', label:chartLabels[i],
+        tip: (ar ? 'مكتملة ' : 'Completed ') + N(c[0])
+      })),
+      districts: districtDefs.map(d => ({
+        name:P(d[0]), meta:pct(ar ? N(d[1]) : d[1]), pct:d[1] + '%',
+        color: d[1] >= 80 ? T : d[1] >= 60 ? '#9A7B1F' : ORANGE
+      })),
+      alerts: alertDefs.map(a => ({ ...a,
+        bg: a.hot ? '#fff' : '#FBF8F3', bd: a.hot ? '#EFD3C0' : LINE,
+        iconBg: a.hot ? SAND : '#EFE9DE', iconFg: a.hot ? ORANGE : '#93A29F',
+        btnBg: a.hot ? ORANGE : '#F6F2EC', btnFg: a.hot ? '#F8E7DB' : '#4F6663',
+        tap:() => this.toastMsg(a.msg) })),
+      leaders: leaderDefs.map((l, i) => ({
+        rank:N(i + 1), initials:P(l.initials), name:P(l.name),
+        meta: ar ? N(l.sessions) + ' جلسة' : l.sessions + ' sessions',
+        rating: ar ? N(l.rating.toFixed(1)) : l.rating.toFixed(1), gmv:money(l.gmv)
+      })),
+
+      query:s.query, setQuery:(e) => this.setState({ query:e.target.value }),
+      opsTabs: [['all', t.opsAll], ['live', t.opsLive], ['upcoming', t.opsUpcoming], ['done', t.opsDone], ['issue', t.opsIssue]].map(o => {
+        const on = s.opsTab === o[0];
+        const count = o[0] === 'all' ? opsDefs.length : opsDefs.filter(r => r.tab === o[0]).length;
+        return { label:o[1], count:N(count),
+          bg: on ? '#14312C' : 'transparent', fg: on ? '#F6F2EC' : '#6B807C', fw: on ? '600' : '400',
+          cBg: on ? 'rgba(246,242,236,.18)' : '#F1EBE1', cFg: on ? '#F6F2EC' : '#93A29F',
+          tap:() => this.setState({ opsTab:o[0] }) };
+      }),
+      opsCols: [
+        { label:t.colRef, align:'start' }, { label:t.colPatient, align:'start' }, { label:t.colTherapist, align:'start' },
+        { label:t.colWhen, align:'start' }, { label:t.colAmount, align:'end' }, { label:t.colStatus, align:'end' }
+      ],
+      opsRows: opsFiltered.map(r => ({
+        ref:'KH-' + N(r.ref), pInitials:P(r.pInit), patient:P(r.patient), area:P(r.area),
+        therapist:P(r.ther), spec:P(r.spec), when:P(r.when), pay:r.pay,
+        amount:money(r.amount), status:r.status, ...tagFor(r.status)
+      })),
+      opsEmpty: opsFiltered.length === 0,
+
+      queue: appDefs.map((a, i) => ({
+        initials:P(a.initials), name:P(a.name), spec:P(a.spec), stage:a.stage,
+        applied:a.applied, docs:a.docs, area:P(a.area), checkLabel:t.checkLabel,
+        bd: s.selApp === i ? T : LINE,
+        avBg: s.selApp === i ? TINT : '#F1EBE1', avFg: s.selApp === i ? T : '#93A29F',
+        tagBg: a.stage === t.stageDocs ? '#FBEEEC' : a.stage === t.stageNew ? TINT : SAND,
+        tagFg: a.stage === t.stageDocs ? '#B3392F' : a.stage === t.stageNew ? T : ORANGE,
+        checks: [0,1,2,3].map(ci => ({
+          glyph: ar ? ['ش','ه','خ','ع'][ci] : ['C','I','E','R'][ci],
+          tip: ckDefs[ci][0],
+          bg: ci < a.done ? TINT : '#F1EBE1',
+          fg: ci < a.done ? T : '#C4B9A8'
+        })),
+        tap:() => this.setState({ selApp:i, checks:[0, 1, 2, 3].slice(0, a.done) })
+      })),
+      sel: { initials:P(app.initials), name:P(app.name), spec:P(app.spec) },
+      selRows: [
+        { label:t.rowApplicant, value:P(app.name), fw:'600', color:INK },
+        { label:t.rowLicence, value:P(app.licence), fw:'500', color:'#4F6663' },
+        { label:t.rowExp, value:P(app.exp), fw:'400', color:'#4F6663' },
+        { label:t.rowZone, value:P(app.area), fw:'400', color:'#4F6663' },
+        { label:t.rowRate, value:money(app.rate), fw:'600', color:T }
+      ],
+      checklist: ckDefs.map((c, i) => ({ label:c[0], meta:c[1], ...check(s.checks.indexOf(i) > -1), tap:() => this.toggleIn('checks', i) })),
+      readyMsg: allChecked ? t.readyOk : t.readyNo,
+      readyBg: allChecked ? TINT : SAND,
+      readyBd: allChecked ? '#CFE1DB' : '#EFD3C0',
+      readyFg: allChecked ? '#3D5B56' : '#7A3A17',
+      approveBg: allChecked ? T : '#7FA39C',
+      approve:() => this.toastMsg(t.tApprove),
+      reject:() => this.toastMsg(t.tReject),
+
+      finCards: [
+        { label:t.finGmv, value:kmoney(ar ? '١٨٫٤' : 18.4), meta:t.finGmvMeta, bg:'#fff', bd:LINE, fg:INK, labelFg:'#6B807C', metaFg:'#93A29F' },
+        { label:t.finOwed, value:money(710), meta:t.finOwedMeta, bg:SAND, bd:'#EFD3C0', fg:'#7A3A17', labelFg:'#9A5A33', metaFg:'#9A5A33' },
+        { label:t.finNet, value:kmoney(ar ? '٣٫٨' : 3.8), meta:t.finNetMeta, bg:'#14312C', bd:'#14312C', fg:'#F6F2EC', labelFg:'rgba(246,242,236,.62)', metaFg:'rgba(246,242,236,.55)' }
+      ],
+      payoutQueue:t.payoutQueue,
+      payoutBtn: s.payoutsRun ? t.payoutsDone : t.runPayouts,
+      runPayouts:() => this.setState({ payoutsRun:true }, () => this.toastMsg(t.tRun)),
+      payouts: payoutDefs.map(p => ({
+        initials:P(p.initials), name:P(p.name), meta:P(p.meta), amount:money(p.amount),
+        status: p.hold ? t.pStatusHold : s.payoutsRun ? t.pStatusSent : t.pStatusReady,
+        statusFg: p.hold ? '#B3392F' : s.payoutsRun ? '#2F7D5D' : T
+      })),
+      paySplit: [
+        { label:t.payCash, value:pct(ar ? '٦٨' : 68), pct:'68%', color:T },
+        { label:t.payCard, value:pct(ar ? '٢٤' : 24), pct:'24%', color:'#9A7B1F' },
+        { label:t.payCliq, value:pct(ar ? '٨' : 8), pct:'8%', color:ORANGE }
+      ],
+
+      qualityKpis: [
+        { label:t.qAvgRating, value: ar ? '٤٫٨' : '4.8', meta:t.qAvgRatingM, color:INK },
+        { label:t.qOnTime, value:pct(ar ? '٩١' : 91), meta:t.qOnTimeM, color:T },
+        { label:t.qRepeat, value:pct(ar ? '٦٤' : 64), meta:t.qRepeatM, color:T },
+        { label:t.qCancel, value:pct(ar ? '٧' : 7), meta:t.qCancelM, color:ORANGE }
+      ],
+      ratingDist: [[5, 1104, 74], [4, 252, 17], [3, 74, 5], [2, 30, 2], [1, 22, 2]].map(r => ({
+        stars:N(r[0]), count:N(r[1]), pct:r[2] + '%',
+        color: r[0] >= 4 ? T : r[0] === 3 ? '#9A7B1F' : ORANGE
+      })),
+      complaintCount:N(s.complaintsOpen.length),
+      complaints: complaintDefs.filter((c, i) => s.complaintsOpen.indexOf(i) > -1).map((c, idx) => {
+        const i = complaintDefs.indexOf(c);
+        return { ...c,
+          bg: c.sev === 'high' ? '#fff' : '#FBF8F3',
+          bd: c.sev === 'high' ? '#EFD3C0' : LINE,
+          tagBg: c.sev === 'high' ? '#FBEEEC' : c.sev === 'med' ? SAND : '#F1EBE1',
+          tagFg: c.sev === 'high' ? '#B3392F' : c.sev === 'med' ? ORANGE : '#6B807C',
+          resolve:() => this.setState(st => ({ complaintsOpen:st.complaintsOpen.filter(x => x !== i) }), () => this.toastMsg(t.tResolve)),
+          escalate:() => this.setState(st => ({ complaintsOpen:st.complaintsOpen.filter(x => x !== i) }), () => this.toastMsg(t.tEscalate)) };
+      }),
+      complaintsEmpty: s.complaintsOpen.length === 0,
+
+      priceRows: [
+        { key:'home', label:t.prHome, meta:t.prHomeM, value:pct(ar ? N(s.prices.home) : s.prices.home), min:5, max:40, step:1 },
+        { key:'online', label:t.prOnline, meta:t.prOnlineM, value:pct(ar ? N(s.prices.online) : s.prices.online), min:5, max:40, step:1 },
+        { key:'travel', label:t.prTravel, meta:t.prTravelM, value:money(s.prices.travel), min:0, max:10, step:1 },
+        { key:'cancel', label:t.prCancel, meta:t.prCancelM, value:money(s.prices.cancel), min:0, max:20, step:1 }
+      ].map(p => ({ ...p,
+        inc:() => this.bump(p.key, p.step, p.min, p.max),
+        dec:() => this.bump(p.key, -p.step, p.min, p.max) })),
+      zones: zoneDefs.map((z, i) => ({ label:P(z), ...pill(s.zones.indexOf(i) > -1), tap:() => this.toggleIn('zones', i) })),
+      zonesMeta:t.zonesMeta,
+      toggles: [
+        { key:'cash', label:t.tg1, meta:t.tg1m }, { key:'auto', label:t.tg2, meta:t.tg2m },
+        { key:'plan', label:t.tg3, meta:t.tg3m }, { key:'family', label:t.tg4, meta:t.tg4m },
+        { key:'insurance', label:t.tg5, meta:t.tg5m }
+      ].map(tg => ({ ...tg,
+        bg: s.toggles[tg.key] ? T : '#D8D0C2',
+        justify: s.toggles[tg.key] ? 'flex-start' : 'flex-end',
+        tap:() => this.setState(st => ({ toggles:{ ...st.toggles, [tg.key]:!st.toggles[tg.key] } })) })),
+      team: [
+        { initials:['ر.خ','RK'], name:t.tm1, email:'rami@khutwa.jo', role:t.roleOwner, owner:true },
+        { initials:['د.ع','DA'], name:t.tm2, email:'dana@khutwa.jo', role:t.roleOps, owner:false },
+        { initials:['ي.ب','YB'], name:t.tm3, email:'yousef@khutwa.jo', role:t.roleFinance, owner:false },
+        { initials:['ل.ص','LS'], name:t.tm4, email:'lina@khutwa.jo', role:t.roleSupport, owner:false }
+      ].map(m => ({ initials:P(m.initials), name:m.name, email:m.email, role:m.role,
+        avBg: m.owner ? SAND : TINT, avFg: m.owner ? ORANGE : T,
+        roleBg: m.owner ? SAND : '#F1EBE1', roleFg: m.owner ? ORANGE : '#6B807C' })),
+      toastInvite:() => this.toastMsg(t.tInvite),
+
+      toast:s.toast, toastShow: !!s.toast
+    };
+  }
+}
+
+</script>
+</body>
+</html>

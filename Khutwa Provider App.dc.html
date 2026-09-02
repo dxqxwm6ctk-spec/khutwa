@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<meta name="design_doc_mode" content="canvas">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#E6E2DA;font-family:'IBM Plex Sans Arabic','Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:#0E5F55;text-decoration:none}
+  a:hover{color:#C7622F}
+  button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  input,textarea{font-family:inherit}
+  @keyframes scIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes ringPulse{0%{box-shadow:0 0 0 0 rgba(199,98,47,.32)}70%{box-shadow:0 0 0 16px rgba(199,98,47,0)}100%{box-shadow:0 0 0 0 rgba(199,98,47,0)}}
+  ::-webkit-scrollbar{width:0;height:0}
+</style>
+</helmet>
+
+<div style="min-height:100vh;padding:52px 40px 80px;display:flex;flex-direction:column;align-items:center;gap:40px;background:radial-gradient(120% 90% at 50% 0%,#F2EDE4 0%,#E2DCD1 100%)">
+
+  <div dir="{{ dir }}" style="display:flex;flex-direction:column;align-items:center;gap:18px;max-width:660px;text-align:center">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:44px;height:44px;border-radius:14px;background:#14312C;display:flex;align-items:center;justify-content:center;color:#F6F2EC;font-size:20px;font-weight:600">خ</div>
+      <div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px">
+        <div style="font-size:30px;font-weight:600;color:#14312C;letter-spacing:-.5px;line-height:1">{{ t.brand }}</div>
+        <div style="font-size:12px;font-weight:600;letter-spacing:1.6px;color:#C7622F">{{ t.forTherapists }}</div>
+      </div>
+    </div>
+    <div style="font-size:16.5px;font-weight:400;color:#6B807C;line-height:1.65;text-wrap:pretty">{{ t.tagline }}</div>
+    <div style="display:flex;padding:5px;border-radius:16px;background:#fff;border:1px solid #E8E0D5;gap:4px">
+      <sc-for list="{{ langs }}" as="l" hint-placeholder-count="2">
+        <button onClick="{{ l.tap }}" style="padding:9px 22px;border-radius:12px;background:{{ l.bg }};color:{{ l.fg }};font-size:14px;font-weight:600">{{ l.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="padding:13px;background:linear-gradient(160deg,#2A2A28,#131312);border-radius:58px;box-shadow:0 2px 4px rgba(20,49,44,.18),0 50px 90px -40px rgba(20,49,44,.55)">
+    <div dir="{{ dir }}" style="position:relative;width:390px;height:844px;border-radius:45px;overflow:hidden;background:#F6F2EC;display:flex;flex-direction:column;color:#14312C;font-family:{{ fontStack }}">
+
+      <div style="position:relative;z-index:6;flex:0 0 auto;height:52px;padding:16px 30px 0;display:flex;align-items:center;justify-content:space-between;background:{{ statusBg }};color:{{ statusFg }}">
+        <div style="font-size:15px;font-weight:600;letter-spacing:.2px">{{ t.clock }}</div>
+        <div style="display:flex;align-items:center;gap:6px;opacity:.9">
+          <div style="display:flex;align-items:flex-end;gap:2px;height:11px">
+            <div style="width:3px;height:4px;border-radius:1px;background:currentColor"></div>
+            <div style="width:3px;height:6px;border-radius:1px;background:currentColor"></div>
+            <div style="width:3px;height:9px;border-radius:1px;background:currentColor"></div>
+            <div style="width:3px;height:11px;border-radius:1px;background:currentColor"></div>
+          </div>
+          <div style="width:22px;height:11px;border:1.4px solid currentColor;border-radius:3px;padding:1.4px;opacity:.85">
+            <div style="width:70%;height:100%;border-radius:1px;background:currentColor"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative">
+
+        <sc-if value="{{ isToday }}" hint-placeholder-val="{{ true }}">
+          <div style="animation:scIn .3s ease both;padding-bottom:26px">
+            <div style="background:linear-gradient(168deg,#14312C,#0D231F);color:#F6F2EC;padding:14px 22px 26px;border-radius:0 0 30px 30px">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+                <div style="display:flex;align-items:center;gap:12px">
+                  <div style="width:48px;height:48px;border-radius:15px;background:rgba(246,242,236,.16);border:1px solid rgba(246,242,236,.22);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600">{{ t.meInitials }}</div>
+                  <div style="display:flex;flex-direction:column;gap:3px">
+                    <div style="font-size:13px;font-weight:300;color:rgba(246,242,236,.62)">{{ t.greeting }}</div>
+                    <div style="font-size:19px;font-weight:600;letter-spacing:-.3px">{{ t.meName }}</div>
+                  </div>
+                </div>
+                <button onClick="{{ goNotifs }}" style="position:relative;width:42px;height:42px;border-radius:14px;background:rgba(246,242,236,.13);border:1px solid rgba(246,242,236,.2);display:flex;align-items:center;justify-content:center;color:#F6F2EC" style-hover="background:rgba(246,242,236,.22)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 10-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10.3 19a2 2 0 003.4 0"/></svg>
+                  <div style="position:absolute;top:9px;inset-inline-start:11px;width:8px;height:8px;border-radius:99px;background:#C7622F;border:1.5px solid #16342E"></div>
+                </button>
+              </div>
+
+              <div style="margin-top:20px;padding:15px;border-radius:20px;background:rgba(246,242,236,.09);border:1px solid rgba(246,242,236,.14);display:flex;align-items:center;gap:14px">
+                <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:13px;font-weight:500;color:{{ availColor }}">{{ availTitle }}</div>
+                  <div style="font-size:11.5px;font-weight:300;color:rgba(246,242,236,.6);line-height:1.5">{{ availMeta }}</div>
+                </div>
+                <button onClick="{{ toggleAvail }}" style="width:54px;height:32px;border-radius:99px;background:{{ availBg }};padding:3px;display:flex;justify-content:{{ availJustify }};transition:all .2s;flex:0 0 auto">
+                  <div style="width:26px;height:26px;border-radius:99px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)"></div>
+                </button>
+              </div>
+
+              <div style="display:flex;gap:9px;margin-top:14px">
+                <sc-for list="{{ statCards }}" as="c" hint-placeholder-count="3">
+                  <div style="flex:1;padding:12px;border-radius:16px;background:rgba(246,242,236,.09);display:flex;flex-direction:column;gap:3px">
+                    <div style="font-size:17px;font-weight:600;color:{{ c.color }}">{{ c.value }}</div>
+                    <div style="font-size:11px;font-weight:300;color:rgba(246,242,236,.6);line-height:1.4">{{ c.label }}</div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="padding:22px;display:flex;flex-direction:column;gap:24px">
+              <sc-if value="{{ hasRequests }}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <div style="display:flex;align-items:baseline;justify-content:space-between">
+                    <div style="font-size:17px;font-weight:600">{{ t.newRequests }}</div>
+                    <div style="padding:4px 10px;border-radius:99px;background:#F8E7DB;color:#C7622F;font-size:12px;font-weight:600">{{ requestCount }}</div>
+                  </div>
+                  <sc-for list="{{ requests }}" as="r" hint-placeholder-count="2">
+                    <div style="padding:16px;border-radius:22px;background:#fff;border:1.5px solid #EFD3C0;display:flex;flex-direction:column;gap:13px;animation:scIn .25s ease both">
+                      <div style="display:flex;align-items:flex-start;gap:12px">
+                        <div style="width:46px;height:46px;border-radius:15px;background:#F8E7DB;color:#C7622F;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:600;flex:0 0 auto">{{ r.initials }}</div>
+                        <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0">
+                          <div style="font-size:15px;font-weight:600">{{ r.name }}</div>
+                          <div style="font-size:12.5px;font-weight:300;color:#6B807C;line-height:1.55">{{ r.condition }}</div>
+                        </div>
+                        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:0 0 auto">
+                          <div style="font-size:15px;font-weight:600;color:#0E5F55">{{ r.fee }}</div>
+                          <div style="font-size:11px;font-weight:300;color:#93A29F">{{ r.expires }}</div>
+                        </div>
+                      </div>
+                      <div style="display:flex;flex-wrap:wrap;gap:7px">
+                        <div style="padding:6px 11px;border-radius:99px;background:#F6F2EC;font-size:12px;font-weight:500;color:#4F6663">{{ r.when }}</div>
+                        <div style="padding:6px 11px;border-radius:99px;background:#F6F2EC;font-size:12px;font-weight:400;color:#6B807C">{{ r.where }}</div>
+                      </div>
+                      <div style="display:flex;gap:9px;padding-top:12px;border-top:1px solid #F0EAE0">
+                        <button onClick="{{ r.accept }}" style="flex:2;height:44px;border-radius:14px;background:#0E5F55;color:#F6F2EC;font-size:14.5px;font-weight:600" style-active="transform:scale(.98)">{{ t.accept }}</button>
+                        <button onClick="{{ r.decline }}" style="flex:1;height:44px;border-radius:14px;background:#F6F2EC;border:1px solid #E8E0D5;color:#4F6663;font-size:14px;font-weight:500" style-hover="background:#EFE9DE">{{ t.decline }}</button>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;align-items:baseline;justify-content:space-between">
+                  <div style="font-size:17px;font-weight:600">{{ t.todaySchedule }}</div>
+                  <button onClick="{{ goSchedule }}" style="font-size:13.5px;font-weight:500;color:#0E5F55">{{ t.week }}</button>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:11px">
+                  <sc-for list="{{ todayVisits }}" as="v" hint-placeholder-count="3">
+                    <button onClick="{{ v.tap }}" style="text-align:start;padding:15px;border-radius:22px;background:{{ v.bg }};border:1.5px solid {{ v.bd }};display:flex;gap:13px;align-items:center" style-hover="border-color:#0E5F55">
+                      <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 auto;width:52px">
+                        <div style="font-size:15px;font-weight:600;color:{{ v.timeFg }}">{{ v.time }}</div>
+                        <div style="font-size:10.5px;font-weight:300;color:#93A29F">{{ v.dur }}</div>
+                      </div>
+                      <div style="width:1px;align-self:stretch;background:{{ v.rule }}"></div>
+                      <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0">
+                        <div style="font-size:14.5px;font-weight:600">{{ v.name }}</div>
+                        <div style="font-size:12.5px;font-weight:300;color:#6B807C;line-height:1.5">{{ v.detail }}</div>
+                        <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#93A29F;padding-top:1px">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+                          <span>{{ v.area }}</span>
+                        </div>
+                      </div>
+                      <div style="padding:6px 10px;border-radius:99px;background:{{ v.tagBg }};color:{{ v.tagFg }};font-size:11px;font-weight:600;flex:0 0 auto">{{ v.status }}</div>
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+
+              <div style="padding:17px;border-radius:22px;background:#E3EDE9;border:1px solid #CFE1DB;display:flex;align-items:center;gap:13px">
+                <div style="width:40px;height:40px;border-radius:13px;background:#0E5F55;color:#F6F2EC;display:flex;align-items:center;justify-content:center;flex:0 0 auto">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3.4"/></svg>
+                </div>
+                <div style="flex:1;display:flex;flex-direction:column;gap:3px">
+                  <div style="font-size:14.5px;font-weight:600;color:#0E5F55">{{ t.gapTitle }}</div>
+                  <div style="font-size:12.5px;font-weight:300;color:#3D5B56;line-height:1.5">{{ t.gapSub }}</div>
+                </div>
+                <button onClick="{{ toastGap }}" style="padding:9px 14px;border-radius:12px;background:#0E5F55;color:#F6F2EC;font-size:13px;font-weight:600" style-active="transform:scale(.97)">{{ t.open }}</button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isVisit }}" hint-placeholder-val="{{ false }}">
+          <div style="animation:scIn .3s ease both;padding-bottom:20px">
+            <div style="padding:8px 20px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #E8E0D5">
+              <button onClick="{{ back }}" style="width:40px;height:40px;border-radius:13px;background:#fff;border:1px solid #E8E0D5;display:flex;align-items:center;justify-content:center;flex:0 0 auto" style-hover="background:#F1EBE1">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="{{ backPath }}"/></svg>
+              </button>
+              <div style="flex:1;display:flex;flex-direction:column;gap:2px">
+                <div style="font-size:17px;font-weight:600">{{ t.visitDetails }}</div>
+                <div style="font-size:12.5px;font-weight:300;color:#6B807C">{{ visit.when }}</div>
+              </div>
+              <div style="padding:7px 12px;border-radius:99px;background:{{ visit.tagBg }};color:{{ visit.tagFg }};font-size:11.5px;font-weight:600">{{ visit.status }}</div>
+            </div>
+
+            <div style="padding:20px;display:flex;flex-direction:column;gap:22px">
+              <div style="padding:17px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:15px">
+                <div style="display:flex;align-items:center;gap:13px">
+                  <div style="width:54px;height:54px;border-radius:17px;background:#E3EDE9;color:#0E5F55;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex:0 0 auto">{{ visit.initials }}</div>
+                  <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0">
+                    <div style="font-size:16px;font-weight:600">{{ visit.name }}</div>
+                    <div style="font-size:12.5px;font-weight:300;color:#6B807C">{{ visit.meta }}</div>
+                  </div>
+                  <button onClick="{{ toastCall }}" style="width:44px;height:44px;border-radius:14px;background:#E3EDE9;color:#0E5F55;display:flex;align-items:center;justify-content:center;flex:0 0 auto" style-hover="background:#D3E4DE">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h3l2 5-2.5 1.5a11 11 0 005 5L15 12l5 2v3a2 2 0 01-2.2 2A16 16 0 014 5.2 2 2 0 016 3z"/></svg>
+                  </button>
+                </div>
+                <div style="padding-top:14px;border-top:1px solid #F0EAE0;display:flex;flex-direction:column;gap:11px">
+                  <sc-for list="{{ visitRows }}" as="row" hint-placeholder-count="4">
+                    <div style="display:flex;align-items:flex-start;gap:10px">
+                      <div style="font-size:12.5px;font-weight:300;color:#93A29F;width:96px;flex:0 0 auto">{{ row.label }}</div>
+                      <div style="flex:1;font-size:13.5px;font-weight:{{ row.fw }};color:{{ row.color }};line-height:1.6">{{ row.value }}</div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:11px">
+                <div style="font-size:16px;font-weight:600">{{ t.patientNote }}</div>
+                <div style="padding:15px;border-radius:19px;background:#F8E7DB;border:1px solid #EFD3C0;font-size:13.5px;font-weight:300;color:#7A3A17;line-height:1.8">{{ visit.note }}</div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:11px">
+                <div style="font-size:16px;font-weight:600">{{ t.attachments }}</div>
+                <sc-for list="{{ visitFiles }}" as="f" hint-placeholder-count="2">
+                  <button onClick="{{ f.tap }}" style="text-align:start;padding:14px;border-radius:18px;background:#fff;border:1px solid #E8E0D5;display:flex;align-items:center;gap:12px" style-hover="border-color:#0E5F55">
+                    <div style="width:38px;height:38px;border-radius:12px;background:{{ f.bg }};color:{{ f.fg }};display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;flex:0 0 auto">{{ f.kind }}</div>
+                    <div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0">
+                      <div style="font-size:13.5px;font-weight:600">{{ f.title }}</div>
+                      <div style="font-size:11.5px;font-weight:300;color:#93A29F">{{ f.meta }}</div>
+                    </div>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="position:sticky;bottom:0;padding:14px 20px 18px;background:linear-gradient(to top,#F6F2EC 62%,rgba(246,242,236,0));display:flex;flex-direction:column;gap:10px">
+              <button onClick="{{ visitPrimary }}" style="height:56px;border-radius:18px;background:{{ visitBtnBg }};color:#F6F2EC;font-size:16.5px;font-weight:600;box-shadow:0 12px 26px -14px rgba(14,95,85,.9)" style-active="transform:scale(.985)">{{ visitBtnLabel }}</button>
+              <div style="display:flex;gap:10px">
+                <button onClick="{{ toastNav }}" style="flex:1;height:48px;border-radius:16px;background:#fff;border:1px solid #E8E0D5;font-size:14px;font-weight:500;color:#4F6663" style-hover="background:#F1EBE1">{{ t.navigate }}</button>
+                <button onClick="{{ toastResched }}" style="flex:1;height:48px;border-radius:16px;background:#fff;border:1px solid #E8E0D5;font-size:14px;font-weight:500;color:#4F6663" style-hover="background:#F1EBE1">{{ t.reschedule }}</button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isSession }}" hint-placeholder-val="{{ false }}">
+          <div style="min-height:792px;display:flex;flex-direction:column;animation:scIn .3s ease both">
+            <div style="padding:8px 20px 16px;display:flex;align-items:center;gap:12px">
+              <button onClick="{{ back }}" style="width:40px;height:40px;border-radius:13px;background:#fff;border:1px solid #E8E0D5;display:flex;align-items:center;justify-content:center;flex:0 0 auto" style-hover="background:#F1EBE1">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="{{ backPath }}"/></svg>
+              </button>
+              <div style="flex:1;font-size:17px;font-weight:600">{{ t.sessionInProgress }}</div>
+            </div>
+
+            <div style="padding:0 20px;display:flex;flex-direction:column;gap:20px">
+              <div style="padding:22px;border-radius:26px;background:#14312C;color:#F6F2EC;display:flex;flex-direction:column;align-items:center;gap:14px">
+                <div style="font-size:12.5px;font-weight:400;letter-spacing:1.4px;color:rgba(246,242,236,.6)">{{ t.elapsed }}</div>
+                <div style="font-size:52px;font-weight:600;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums">{{ elapsed }}</div>
+                <div style="width:100%;height:8px;border-radius:99px;background:rgba(246,242,236,.16);overflow:hidden">
+                  <div style="width:{{ elapsedPct }};height:100%;border-radius:99px;background:#C7622F;transition:width .4s"></div>
+                </div>
+                <div style="font-size:12.5px;font-weight:300;color:rgba(246,242,236,.62)">{{ elapsedMeta }}</div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;align-items:baseline;justify-content:space-between">
+                  <div style="font-size:16px;font-weight:600">{{ t.protocol }}</div>
+                  <div style="font-size:12.5px;font-weight:300;color:#93A29F">{{ doneCount }}</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <sc-for list="{{ exercises }}" as="ex" hint-placeholder-count="4">
+                    <button onClick="{{ ex.tap }}" style="text-align:start;padding:15px;border-radius:19px;background:{{ ex.bg }};border:1.5px solid {{ ex.bd }};display:flex;align-items:center;gap:12px">
+                      <div style="width:24px;height:24px;border-radius:8px;background:{{ ex.boxBg }};border:2px solid {{ ex.boxBd }};display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" style="opacity:{{ ex.checkOp }}"><path d="M20 6L9 17l-5-5"/></svg>
+                      </div>
+                      <div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0">
+                        <div style="font-size:14px;font-weight:600;color:{{ ex.fg }};text-decoration:{{ ex.td }}">{{ ex.title }}</div>
+                        <div style="font-size:12px;font-weight:300;color:#93A29F">{{ ex.meta }}</div>
+                      </div>
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:11px">
+                <div style="font-size:16px;font-weight:600">{{ t.painScore }}</div>
+                <div style="display:flex;gap:6px">
+                  <sc-for list="{{ painScale }}" as="p" hint-placeholder-count="6">
+                    <button onClick="{{ p.tap }}" style="flex:1;height:46px;border-radius:13px;background:{{ p.bg }};color:{{ p.fg }};border:1.5px solid {{ p.bd }};font-size:14px;font-weight:600">{{ p.label }}</button>
+                  </sc-for>
+                </div>
+                <div style="font-size:12.5px;font-weight:300;color:#6B807C">{{ painLabel }}</div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:11px">
+                <div style="font-size:16px;font-weight:600">{{ t.sessionNotes }}</div>
+                <textarea value="{{ sessionNote }}" onChange="{{ setSessionNote }}" placeholder="{{ t.notesPh }}" style="min-height:96px;padding:14px;border-radius:18px;border:1px solid #E8E0D5;background:#fff;font-size:14px;font-weight:300;color:#14312C;line-height:1.7;outline:none;resize:none"></textarea>
+              </div>
+            </div>
+
+            <div style="flex:1"></div>
+            <div style="padding:16px 20px 20px;display:flex;flex-direction:column;gap:10px">
+              <button onClick="{{ endSession }}" style="height:56px;border-radius:18px;background:#0E5F55;color:#F6F2EC;font-size:16.5px;font-weight:600" style-active="transform:scale(.985)">{{ t.endSession }}</button>
+              <div style="text-align:center;font-size:12px;font-weight:300;color:#93A29F;line-height:1.6">{{ t.endHint }}</div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isWrap }}" hint-placeholder-val="{{ false }}">
+          <div style="min-height:792px;padding:20px 22px 26px;display:flex;flex-direction:column;gap:20px;animation:scIn .3s ease both">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding-top:14px">
+              <div style="width:78px;height:78px;border-radius:26px;background:#C7622F;color:#F8E7DB;display:flex;align-items:center;justify-content:center;animation:ringPulse 2.2s ease-out infinite">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div style="font-size:24px;font-weight:600;letter-spacing:-.4px">{{ t.wrapTitle }}</div>
+                <div style="font-size:14px;font-weight:300;color:#6B807C;line-height:1.7;max-width:280px">{{ t.wrapSub }}</div>
+              </div>
+            </div>
+
+            <div style="padding:17px;border-radius:22px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:11px">
+              <sc-for list="{{ wrapRows }}" as="row" hint-placeholder-count="4">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px">
+                  <span style="font-weight:300;color:#93A29F">{{ row.label }}</span>
+                  <span style="font-weight:{{ row.fw }};color:{{ row.color }}">{{ row.value }}</span>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div style="font-size:16px;font-weight:600">{{ t.homePlan }}</div>
+              <div style="display:flex;flex-direction:column;gap:9px">
+                <sc-for list="{{ planItems }}" as="p" hint-placeholder-count="3">
+                  <button onClick="{{ p.tap }}" style="text-align:start;padding:14px;border-radius:18px;background:{{ p.bg }};border:1.5px solid {{ p.bd }};display:flex;align-items:center;gap:11px">
+                    <div style="width:22px;height:22px;border-radius:7px;background:{{ p.boxBg }};border:2px solid {{ p.boxBd }};display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" style="opacity:{{ p.checkOp }}"><path d="M20 6L9 17l-5-5"/></svg>
+                    </div>
+                    <div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+                      <div style="font-size:13.5px;font-weight:600">{{ p.title }}</div>
+                      <div style="font-size:11.5px;font-weight:300;color:#93A29F">{{ p.meta }}</div>
+                    </div>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:11px">
+              <div style="font-size:16px;font-weight:600">{{ t.collect }}</div>
+              <div style="display:flex;gap:9px">
+                <sc-for list="{{ collectOpts }}" as="c" hint-placeholder-count="2">
+                  <button onClick="{{ c.tap }}" style="flex:1;text-align:start;padding:14px;border-radius:18px;background:{{ c.bg }};border:1.5px solid {{ c.bd }};display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:14px;font-weight:600;color:{{ c.fg }}">{{ c.title }}</div>
+                    <div style="font-size:11.5px;font-weight:300;color:{{ c.sub }}">{{ c.meta }}</div>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="flex:1"></div>
+            <button onClick="{{ submitWrap }}" style="height:56px;border-radius:18px;background:#0E5F55;color:#F6F2EC;font-size:16.5px;font-weight:600" style-active="transform:scale(.985)">{{ t.sendPlan }}</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isSchedule }}" hint-placeholder-val="{{ false }}">
+          <div style="animation:scIn .3s ease both;padding-bottom:26px">
+            <div style="padding:12px 22px 16px;display:flex;align-items:baseline;justify-content:space-between">
+              <div style="font-size:26px;font-weight:600;letter-spacing:-.4px">{{ t.schedule }}</div>
+              <button onClick="{{ toastBlock }}" style="font-size:13.5px;font-weight:600;color:#0E5F55">{{ t.blockTime }}</button>
+            </div>
+
+            <div style="padding:0 22px 16px;display:flex;gap:8px;overflow-x:auto">
+              <sc-for list="{{ weekDays }}" as="d" hint-placeholder-count="7">
+                <button onClick="{{ d.tap }}" style="flex:0 0 auto;width:60px;padding:11px 0;border-radius:16px;background:{{ d.bg }};border:1.5px solid {{ d.bd }};display:flex;flex-direction:column;align-items:center;gap:5px">
+                  <div style="font-size:11px;font-weight:400;color:{{ d.sub }}">{{ d.dow }}</div>
+                  <div style="font-size:16px;font-weight:600;color:{{ d.fg }}">{{ d.num }}</div>
+                  <div style="width:5px;height:5px;border-radius:99px;background:{{ d.dot }}"></div>
+                </button>
+              </sc-for>
+            </div>
+
+            <div style="padding:0 22px;display:flex;flex-direction:column;gap:0">
+              <sc-for list="{{ agenda }}" as="a" hint-placeholder-count="6">
+                <div style="display:flex;gap:13px;align-items:stretch">
+                  <div style="width:52px;flex:0 0 auto;padding-top:14px;font-size:12.5px;font-weight:500;color:#93A29F">{{ a.time }}</div>
+                  <div style="flex:1;padding-bottom:10px">
+                    <div style="padding:{{ a.pad }};border-radius:18px;background:{{ a.bg }};border:{{ a.border }};display:flex;align-items:center;gap:11px;min-height:{{ a.minH }}">
+                      <div style="width:36px;height:36px;border-radius:12px;background:{{ a.avBg }};color:{{ a.avFg }};display:{{ a.avShow }};align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:0 0 auto">{{ a.initials }}</div>
+                      <div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0">
+                        <div style="font-size:13.5px;font-weight:{{ a.fw }};color:{{ a.fg }}">{{ a.title }}</div>
+                        <div style="font-size:11.5px;font-weight:300;color:#93A29F;display:{{ a.metaShow }}">{{ a.meta }}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isEarnings }}" hint-placeholder-val="{{ false }}">
+          <div style="animation:scIn .3s ease both;padding-bottom:26px">
+            <div style="padding:12px 22px 18px">
+              <div style="font-size:26px;font-weight:600;letter-spacing:-.4px">{{ t.earnings }}</div>
+            </div>
+            <div style="padding:0 22px;display:flex;flex-direction:column;gap:20px">
+              <div style="padding:20px;border-radius:24px;background:linear-gradient(160deg,#14312C,#0D231F);color:#F6F2EC;display:flex;flex-direction:column;gap:16px">
+                <div style="display:flex;align-items:baseline;justify-content:space-between">
+                  <div style="font-size:12.5px;font-weight:300;color:rgba(246,242,236,.62)">{{ t.thisMonth }}</div>
+                  <div style="padding:5px 10px;border-radius:99px;background:rgba(246,242,236,.14);font-size:11.5px;font-weight:600">{{ t.growth }}</div>
+                </div>
+                <div style="font-size:38px;font-weight:600;letter-spacing:-1px;line-height:1">{{ monthTotal }}</div>
+                <div style="display:flex;align-items:flex-end;gap:6px;height:74px;padding-top:4px">
+                  <sc-for list="{{ bars }}" as="b" hint-placeholder-count="7">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px">
+                      <div style="width:100%;height:{{ b.h }};border-radius:6px 6px 3px 3px;background:{{ b.bg }}"></div>
+                      <div style="font-size:9.5px;font-weight:300;color:rgba(246,242,236,.5)">{{ b.label }}</div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:10px">
+                <sc-for list="{{ earnStats }}" as="e" hint-placeholder-count="2">
+                  <div style="flex:1;padding:15px;border-radius:20px;background:#fff;border:1px solid #E8E0D5;display:flex;flex-direction:column;gap:4px">
+                    <div style="font-size:19px;font-weight:600;color:#0E5F55">{{ e.value }}</div>
+                    <div style="font-size:12px;font-weight:300;color:#6B807C;line-height:1.45">{{ e.label }}</div>
+                  </div>
+                </sc-for>
+              </div>
+
+              <div style="padding:16px;border-radius:22px;background:#E3EDE9;border:1px solid #CFE1DB;display:flex;align-items:center;gap:13px">
+                <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:14.5px;font-weight:600;color:#0E5F55">{{ t.payoutTitle }}</div>
+                  <div style="font-size:12.5px;font-weight:300;color:#3D5B56;line-height:1.55">{{ t.payoutSub }}</div>
+                </div>
+                <button onClick="{{ toastPayout }}" style="padding:11px 15px;border-radius:13px;background:#0E5F55;color:#F6F2EC;font-size:13px;font-weight:600;flex:0 0 auto" style-active="transform:scale(.97)">{{ t.withdraw }}</button>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div style="font-size:16.5px;font-weight:600">{{ t.recentPayments }}</div>
+                <div style="border-radius:22px;background:#fff;border:1px solid #E8E0D5;overflow:hidden">
+                  <sc-for list="{{ payments }}" as="p" hint-placeholder-count="4">
+                    <div style="padding:15px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #F0EAE0">
+                      <div style="width:38px;height:38px;border-radius:12px;background:{{ p.iconBg }};color:{{ p.iconFg }};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:0 0 auto">{{ p.glyph }}</div>
+                      <div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0">
+                        <div style="font-size:13.5px;font-weight:600">{{ p.name }}</div>
+                        <div style="font-size:11.5px;font-weight:300;color:#93A29F">{{ p.meta }}</div>
+                      </div>
+                      <div style="text-align:end;flex:0 0 auto;display:flex;flex-direction:column;gap:3px">
+                        <div style="font-size:14px;font-weight:600;color:#14312C">{{ p.amount }}</div>
+                        <div style="font-size:10.5px;font-weight:500;color:{{ p.statusFg }}">{{ p.status }}</div>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isMe }}" hint-placeholder-val="{{ false }}">
+          <div style="animation:scIn .3s ease both;padding-bottom:26px">
+            <div style="padding:12px 22px 18px">
+              <div style="font-size:26px;font-weight:600;letter-spacing:-.4px">{{ t.myProfile }}</div>
+            </div>
+            <div style="padding:0 22px;display:flex;flex-direction:column;gap:20px">
+              <div style="padding:18px;border-radius:22px;background:#14312C;color:#F6F2EC;display:flex;flex-direction:column;gap:16px">
+                <div style="display:flex;align-items:center;gap:14px">
+                  <div style="width:58px;height:58px;border-radius:18px;background:rgba(246,242,236,.16);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;flex:0 0 auto">{{ t.meInitials }}</div>
+                  <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0">
+                    <div style="font-size:17px;font-weight:600">{{ t.meName }}</div>
+                    <div style="font-size:12.5px;font-weight:300;color:rgba(246,242,236,.66);line-height:1.5">{{ t.meSpec }}</div>
+                  </div>
+                  <div style="padding:6px 11px;border-radius:99px;background:rgba(246,242,236,.14);font-size:11px;font-weight:600;flex:0 0 auto">{{ t.verified }}</div>
+                </div>
+                <div style="display:flex;gap:9px;padding-top:14px;border-top:1px solid rgba(246,242,236,.14)">
+                  <sc-for list="{{ meStats }}" as="m" hint-placeholder-count="3">
+                    <div style="flex:1;display:flex;flex-direction:column;gap:3px">
+                      <div style="font-size:16px;font-weight:600;color:{{ m.color }}">{{ m.value }}</div>
+                      <div style="font-size:11px;font-weight:300;color:rgba(246,242,236,.6);line-height:1.4">{{ m.label }}</div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+
+              <div style="border-radius:22px;background:#fff;border:1px solid #E8E0D5;overflow:hidden">
+                <div style="padding:16px;display:flex;align-items:center;gap:13px;border-bottom:1px solid #F0EAE0">
+                  <div style="width:36px;height:36px;border-radius:12px;background:#E3EDE9;color:#0E5F55;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex:0 0 auto">A</div>
+                  <div style="flex:1;display:flex;flex-direction:column;gap:2px">
+                    <div style="font-size:14.5px;font-weight:500">{{ t.language }}</div>
+                    <div style="font-size:12px;font-weight:300;color:#93A29F">{{ t.languageMeta }}</div>
+                  </div>
+                  <div style="display:flex;padding:3px;border-radius:11px;background:#F1EBE1;gap:3px;flex:0 0 auto">
+                    <sc-for list="{{ langs }}" as="l2" hint-placeholder-count="2">
+                      <button onClick="{{ l2.tap }}" style="padding:7px 12px;border-radius:9px;background:{{ l2.bg }};color:{{ l2.fg }};font-size:12.5px;font-weight:600">{{ l2.short }}</button>
+                    </sc-for>
+                  </div>
+                </div>
+                <sc-for list="{{ meRows }}" as="r" hint-placeholder-count="6">
+                  <button onClick="{{ r.tap }}" style="width:100%;text-align:start;padding:16px;display:flex;align-items:center;gap:13px;border-bottom:1px solid #F0EAE0" style-hover="background:#FBF8F3">
+                    <div style="width:36px;height:36px;border-radius:12px;background:#E3EDE9;color:#0E5F55;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex:0 0 auto">{{ r.glyph }}</div>
+                    <div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+                      <div style="font-size:14.5px;font-weight:500">{{ r.title }}</div>
+                      <div style="font-size:12px;font-weight:300;color:#93A29F">{{ r.meta }}</div>
+                    </div>
+                    <div style="color:#C4B9A8;flex:0 0 auto">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="{{ chevPath }}"/></svg>
+                    </div>
+                  </button>
+                </sc-for>
+                <div style="padding:16px;display:flex;align-items:center;gap:13px">
+                  <div style="width:36px;height:36px;border-radius:12px;background:#E3EDE9;color:#0E5F55;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex:0 0 auto">{{ t.reqGlyph }}</div>
+                  <div style="flex:1;display:flex;flex-direction:column;gap:2px">
+                    <div style="font-size:14.5px;font-weight:500">{{ t.autoAccept }}</div>
+                    <div style="font-size:12px;font-weight:300;color:#93A29F">{{ t.autoAcceptMeta }}</div>
+                  </div>
+                  <button onClick="{{ toggleAuto }}" style="width:50px;height:30px;border-radius:99px;background:{{ autoBg }};padding:3px;display:flex;justify-content:{{ autoJustify }};transition:all .2s;flex:0 0 auto">
+                    <div style="width:24px;height:24px;border-radius:99px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)"></div>
+                  </button>
+                </div>
+              </div>
+
+              <div style="text-align:center;font-size:11.5px;font-weight:300;color:#A3B0AD">{{ t.version }}</div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isNotifs }}" hint-placeholder-val="{{ false }}">
+          <div style="animation:scIn .3s ease both;padding-bottom:26px">
+            <div style="padding:8px 20px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #E8E0D5">
+              <button onClick="{{ back }}" style="width:40px;height:40px;border-radius:13px;background:#fff;border:1px solid #E8E0D5;display:flex;align-items:center;justify-content:center;flex:0 0 auto" style-hover="background:#F1EBE1">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="{{ backPath }}"/></svg>
+              </button>
+              <div style="flex:1;font-size:17px;font-weight:600">{{ t.notifications }}</div>
+            </div>
+            <div style="padding:16px 20px;display:flex;flex-direction:column;gap:11px">
+              <sc-for list="{{ notifs }}" as="n" hint-placeholder-count="4">
+                <div style="padding:15px;border-radius:20px;background:{{ n.bg }};border:1px solid {{ n.bd }};display:flex;gap:12px">
+                  <div style="width:38px;height:38px;border-radius:13px;background:{{ n.iconBg }};color:{{ n.iconFg }};display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex:0 0 auto">{{ n.glyph }}</div>
+                  <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0">
+                    <div style="font-size:14.5px;font-weight:600">{{ n.title }}</div>
+                    <div style="font-size:13px;font-weight:300;color:#6B807C;line-height:1.65">{{ n.body }}</div>
+                    <div style="font-size:11.5px;font-weight:300;color:#A3B0AD;padding-top:2px">{{ n.when }}</div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+      </div>
+
+      <sc-if value="{{ showTabs }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:0 0 auto;background:#fff;border-top:1px solid #E8E0D5;padding:10px 14px 22px;display:flex;align-items:center;gap:4px">
+          <sc-for list="{{ tabs }}" as="tb" hint-placeholder-count="4">
+            <button onClick="{{ tb.tap }}" style="flex:1;padding:6px 0;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:5px;color:{{ tb.color }}" style-hover="background:#FBF8F3">
+              <div style="width:22px;height:22px">{{ tb.icon }}</div>
+              <div style="font-size:11px;font-weight:{{ tb.fw }}">{{ tb.label }}</div>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ toastShow }}" hint-placeholder-val="{{ false }}">
+        <div style="position:absolute;bottom:104px;inset-inline:20px;z-index:30;padding:14px 16px;border-radius:17px;background:#14312C;color:#F6F2EC;font-size:13.5px;font-weight:400;display:flex;align-items:center;gap:10px;box-shadow:0 18px 34px -18px rgba(0,0,0,.6);animation:scIn .24s ease both">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#E7A87C" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style="flex:0 0 auto"><path d="M20 6L9 17l-5-5"/></svg>
+          <span>{{ toast }}</span>
+        </div>
+      </sc-if>
+
+    </div>
+  </div>
+
+  <sc-if value="{{ glossaryOn }}" hint-placeholder-val="{{ true }}">
+    <div style="width:100%;max-width:940px;display:flex;flex-direction:column;gap:20px">
+      <div dir="{{ dir }}" style="display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+        <div style="font-size:12.5px;font-weight:600;letter-spacing:2px;color:#93A29F">{{ t.glossKicker }}</div>
+        <div style="font-size:24px;font-weight:600;color:#14312C">{{ t.glossTitle }}</div>
+        <div style="font-size:14px;font-weight:300;color:#6B807C;line-height:1.7;max-width:520px;text-wrap:pretty">{{ t.glossSub }}</div>
+      </div>
+      <div style="border-radius:24px;background:#fff;border:1px solid #E8E0D5;overflow:hidden">
+        <div style="display:grid;grid-template-columns:1fr 1fr;background:#14312C;color:#F6F2EC">
+          <div dir="rtl" style="padding:13px 20px;font-size:13px;font-weight:600;font-family:'IBM Plex Sans Arabic',sans-serif">عربي</div>
+          <div dir="ltr" style="padding:13px 20px;font-size:13px;font-weight:600;font-family:'Inter',sans-serif;border-inline-start:1px solid rgba(246,242,236,.14)">English</div>
+        </div>
+        <sc-for list="{{ glossary }}" as="gl" hint-placeholder-count="12">
+          <div style="display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #F0EAE0;background:{{ gl.bg }}">
+            <div dir="rtl" style="padding:13px 20px;font-size:14px;font-weight:500;color:#14312C;font-family:'IBM Plex Sans Arabic',sans-serif">{{ gl.ar }}</div>
+            <div dir="ltr" style="padding:13px 20px;font-size:14px;font-weight:400;color:#4F6663;font-family:'Inter',sans-serif;border-inline-start:1px solid #F0EAE0">{{ gl.en }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1240,&quot;height&quot;:1200},&quot;defaultLang&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ar&quot;,&quot;en&quot;],&quot;default&quot;:&quot;ar&quot;,&quot;tsType&quot;:&quot;'ar' | 'en'&quot;,&quot;section&quot;:&quot;Language&quot;},&quot;showGlossary&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Display&quot;}}">
+class Component extends DCLogic {
+  S = {
+    brand:['خِطوة','Khutwa'],
+    forTherapists:['للأخصائيين','FOR THERAPISTS'],
+    tagline:['الجانب الآخر من خِطوة: يوم الأخصائي — الطلبات، الجدول، الجلسة، والأرباح.','The other side of Khutwa: the therapist\u2019s day — requests, schedule, live session and earnings.'],
+    clock:['٩:٤١','9:41'],
+    greeting:['صباح الخير','Good morning'],
+    meName:['د. ليان الحداد','Dr. Lian Al-Haddad'],
+    meInitials:['ل.ح','LH'],
+    meSpec:['إصابات رياضية وتأهيل الرُكبة — مرخّصة','Sports injuries & knee rehab — licensed'],
+    verified:['موثّقة','Verified'],
+    availOn:['متاحة لاستقبال الطلبات','Accepting requests'],
+    availOff:['غير متاحة اليوم','Not available today'],
+    availOnMeta:['نطاق ٨ كم من خلدا — حتى ٥ زيارات باليوم','8 km radius from Khalda — up to 5 visits a day'],
+    availOffMeta:['ما رح توصلك طلبات جديدة لحد ما تفتح الإتاحة','No new requests will reach you until you switch back on'],
+    statVisits:['زيارات اليوم','Visits today'],
+    statHours:['ساعات العمل','Hours booked'],
+    statToday:['أرباح اليوم','Earned today'],
+    newRequests:['طلبات جديدة','New requests'],
+    accept:['اقبل الطلب','Accept'],
+    decline:['ارفض','Decline'],
+    todaySchedule:['جدول اليوم','Today\u2019s schedule'],
+    week:['الأسبوع','Week'],
+    gapTitle:['عندك فراغ ٣:٠٠–٤:٠٠','You have a 3:00–4:00 gap'],
+    gapSub:['افتحه للحجز الفوري وزيد فرصة زيارة إضافية','Open it for instant booking to pick up one more visit'],
+    open:['افتح','Open'],
+    stEnRoute:['في الطريق','En route'],
+    stNext:['التالي','Next'],
+    stDone:['مكتملة','Done'],
+    stConfirmed:['مؤكدة','Confirmed'],
+    visitDetails:['تفاصيل الزيارة','Visit details'],
+    patientNote:['ملاحظة المريض','Patient note'],
+    attachments:['المرفقات','Attachments'],
+    navigate:['الملاحة','Navigate'],
+    reschedule:['إعادة جدولة','Reschedule'],
+    startSession:['ابدأ الجلسة','Start session'],
+    arrived:['وصلت — أبلغ المريض','I have arrived'],
+    rowPatient:['المريض','Patient'],
+    rowCondition:['الحالة','Condition'],
+    rowSession:['الجلسة','Session'],
+    rowAddress:['العنوان','Address'],
+    rowFee:['الأجر','Your fee'],
+    rowPay:['الدفع','Payment'],
+    sessionInProgress:['الجلسة جارية','Session in progress'],
+    elapsed:['الوقت المنقضي','TIME ELAPSED'],
+    protocol:['بروتوكول الجلسة','Session protocol'],
+    painScore:['مقياس الألم بعد الجلسة','Pain score after session'],
+    sessionNotes:['ملاحظات الجلسة','Session notes'],
+    notesPh:['مثال: تحسّن واضح بمدى الحركة، تقليل التحميل بالجلسة القادمة.','e.g. Clear improvement in range of motion, reduce loading next session.'],
+    endSession:['أنهِ الجلسة','End session'],
+    endHint:['الإنهاء يفتح صفحة الخطة المنزلية وتحصيل الأجر','Ending opens the home plan and fee collection'],
+    wrapTitle:['الجلسة انتهت','Session complete'],
+    wrapSub:['اكتب الخطة المنزلية واختر طريقة التحصيل — المريض بيستلم كل شي على واتساب.','Write the home plan and confirm collection — the patient receives everything on WhatsApp.'],
+    wrapDuration:['المدة','Duration'],
+    wrapExercises:['التمارين المنجزة','Exercises done'],
+    wrapPain:['الألم بعد الجلسة','Pain after session'],
+    wrapNext:['الجلسة القادمة','Next session'],
+    homePlan:['الخطة المنزلية','Home plan'],
+    collect:['تحصيل الأجر','Fee collection'],
+    collectCash:['استلمت كاش','Cash received'],
+    collectCashMeta:['٢٥ د.أ — إيصال تلقائي','25 JOD — receipt sent automatically'],
+    collectApp:['تحصيل عبر التطبيق','Charge via app'],
+    collectAppMeta:['خصم من بطاقة المريض','Charged to the patient\u2019s card'],
+    sendPlan:['أرسل الخطة وأغلق الزيارة','Send plan & close visit'],
+    schedule:['الجدول','Schedule'],
+    blockTime:['حجز وقت خاص','Block time'],
+    free:['فراغ متاح','Open slot'],
+    blocked:['وقت محجوب','Blocked'],
+    earnings:['الأرباح','Earnings'],
+    thisMonth:['هذا الشهر','This month'],
+    growth:['+١٨٪ عن آب','+18% vs Aug'],
+    earnSessions:['جلسة هذا الشهر','Sessions this month'],
+    earnAvg:['متوسط الجلسة','Average per session'],
+    payoutTitle:['رصيد قابل للتحويل','Available to withdraw'],
+    payoutSub:['التحويل للحساب البنكي خلال يوم عمل','Bank transfer lands within one business day'],
+    withdraw:['حوّل','Withdraw'],
+    recentPayments:['آخر المدفوعات','Recent payments'],
+    paidCash:['كاش','Cash'],
+    paidCard:['بطاقة','Card'],
+    pending:['قيد المعالجة','Pending'],
+    settled:['محوّلة','Settled'],
+    myProfile:['ملفي','My profile'],
+    statRating:['التقييم','Rating'],
+    statTotal:['جلسة منزلية','Home sessions'],
+    statAccept:['نسبة القبول','Accept rate'],
+    language:['اللغة','Language'],
+    languageMeta:['عربي / English','عربي / English'],
+    rowAvail:['أوقات الإتاحة','Availability hours'],
+    rowAvailM:['السبت–الخميس، ٩ص–٩م','Sat–Thu, 9 AM–9 PM'],
+    rowZone:['نطاق الخدمة','Service area'],
+    rowZoneM:['٨ كم من خلدا — ٦ مناطق','8 km from Khalda — 6 districts'],
+    rowSpec:['التخصصات','Specialties'],
+    rowSpecM:['٥ حالات معتمدة','5 approved conditions'],
+    rowLicense:['الترخيص والشهادات','Licence & certificates'],
+    rowLicenseM:['صالح حتى ٢٠٢٨','Valid until 2028'],
+    rowBank:['الحساب البنكي','Bank account'],
+    rowBankM:['البنك العربي ••٧٧٢٣','Arab Bank ••7723'],
+    rowHelp:['المساعدة والدعم','Help & support'],
+    rowHelpM:['فريق الأخصائيين — ٨ص–١٠م','Therapist team — 8 AM–10 PM'],
+    reqGlyph:['ق','A'],
+    autoAccept:['قبول تلقائي للطلبات','Auto-accept requests'],
+    autoAcceptMeta:['يقبل الطلبات المطابقة لنطاقك وتخصصك','Accepts requests matching your area and specialty'],
+    version:['خِطوة للأخصائيين — الإصدار ١.٤.٠','Khutwa for Therapists — version 1.4.0'],
+    notifications:['الإشعارات','Notifications'],
+    tabToday:['اليوم','Today'],
+    tabSchedule:['الجدول','Schedule'],
+    tabEarnings:['الأرباح','Earnings'],
+    tabMe:['ملفي','Profile'],
+    glossKicker:['مرجع الترجمة','TRANSLATION REFERENCE'],
+    glossTitle:['مصطلحات تطبيق الأخصائي — عربي ↔ English','Therapist-app terms — Arabic ↔ English'],
+    glossSub:['المصطلحات الخاصة بجانب الأخصائي، مكمّلة لمرجع تطبيق المريض.','Terms specific to the therapist side, complementing the patient-app reference.'],
+    tGap:['الفراغ صار متاح للحجز الفوري','The gap is now open for instant booking'],
+    tCall:['جارٍ الاتصال بالمريض…','Calling the patient…'],
+    tNav:['فتح الملاحة — ٣.٢ كم، ١٤ دقيقة','Opening navigation — 3.2 km, 14 min'],
+    tResched:['تم إرسال طلب إعادة الجدولة للمريض','Reschedule request sent to the patient'],
+    tAccept:['تم قبول الطلب وأُضيف لجدولك','Request accepted and added to your schedule'],
+    tDecline:['تم رفض الطلب — رح يوصل لأخصائي تاني','Request declined — it will pass to another therapist'],
+    tArrived:['تم إبلاغ المريض بوصولك','The patient has been notified you arrived'],
+    tWrap:['أُرسلت الخطة المنزلية والإيصال على واتساب','Home plan and receipt sent on WhatsApp'],
+    tBlock:['اختر الفترة التي بدك تحجبها','Pick the period you want to block'],
+    tPayout:['تحويل ١٨٥ د.أ للبنك العربي ••٧٧٢٣','Transferring 185 JOD to Arab Bank ••7723'],
+    tFile:['فتح المرفق','Opening attachment'],
+    tRow:['هذه الإعدادات تفتح شاشة مخصصة','This setting opens its own screen'],
+    p1n:['محمد العدوان','Mohammad Al-Adwan'],
+    p1c:['تأهيل الرُكبة — الجلسة ٣ من ٨','Knee rehab — session 3 of 8'],
+    p1a:['خلدا — ٣.٢ كم','Khalda — 3.2 km'],
+    p1addr:['شارع وصفي التل، عمارة ١٤، طابق ٣، مصعد متوفر','Wasfi Al-Tal St, Bldg 14, 3rd floor, lift available'],
+    p1note:['الألم يزيد عند النزول على الدرج. حاولت تمارين أمس وصار شد بالعضلة الخلفية.','Pain increases going down stairs. I tried the exercises yesterday and my hamstring tightened up.'],
+    p2n:['سميرة القاسم','Samira Al-Qasem'],
+    p2c:['تأهيل ما بعد كسر الرسغ','Post-fracture wrist rehab'],
+    p2a:['الجبيهة — ٥.١ كم','Jubeiha — 5.1 km'],
+    p3n:['فادي حدادين','Fadi Haddadin'],
+    p3c:['آلام أسفل الظهر — تقييم أولي','Lower back pain — initial assessment'],
+    p3a:['الرابية — ٦.٤ كم','Rabieh — 6.4 km'],
+    r1n:['نور الشوابكة','Noor Al-Shawabkeh'],
+    r1c:['تأهيل الكتف بعد خلع — تقييم أولي','Shoulder rehab after dislocation — assessment'],
+    r1w:['غداً ١١:٠٠ص','Tomorrow 11:00 AM'],
+    r1a:['عبدون — ٤.٨ كم','Abdoun — 4.8 km'],
+    r2n:['أم خالد (عن الوالدة)','Um Khaled (for her mother)'],
+    r2c:['تأهيل ما بعد السكتة — متابعة أسبوعية','Post-stroke rehab — weekly follow-up'],
+    r2w:['الخميس ٤:٣٠م','Thursday 4:30 PM'],
+    r2a:['تلاع العلي — ٧.٢ كم','Tla\u2019 Al-Ali — 7.2 km'],
+    expires:['ينتهي بعد ٩ دقائق','Expires in 9 min'],
+    expires2:['ينتهي بعد ٢٤ دقيقة','Expires in 24 min'],
+    ex1:['تسخين — دراجة ثابتة','Warm-up — stationary bike'],
+    ex1m:['٥ دقائق، مقاومة خفيفة','5 min, light resistance'],
+    ex2:['تمديد أوتار الرُكبة','Hamstring stretch'],
+    ex2m:['٣ مجموعات × ٣٠ ثانية','3 sets × 30 sec'],
+    ex3:['تقوية العضلة الرباعية','Quad strengthening'],
+    ex3m:['٣ مجموعات × ١٢ تكرار','3 sets × 12 reps'],
+    ex4:['توازن على قدم واحدة','Single-leg balance'],
+    ex4m:['٤ مجموعات × ٤٥ ثانية','4 sets × 45 sec'],
+    ex5:['علاج يدوي — تحرير الرُكبة','Manual therapy — knee mobilisation'],
+    ex5m:['١٠ دقائق','10 min'],
+    pl1:['تمديد أوتار الرُكبة','Hamstring stretch'],
+    pl1m:['يومياً — ٣ × ٣٠ ثانية','Daily — 3 × 30 sec'],
+    pl2:['رفع الساق المستقيمة','Straight-leg raise'],
+    pl2m:['يومياً — ٣ × ١٥ تكرار','Daily — 3 × 15 reps'],
+    pl3:['المشي على أرض مستوية','Walking on flat ground'],
+    pl3m:['١٥ دقيقة، يوم بعد يوم','15 min, every other day'],
+    pl4:['كمادات باردة بعد التمرين','Cold pack after exercise'],
+    pl4m:['١٠ دقائق عند الحاجة','10 min as needed'],
+    painNone:['بدون ألم','No pain'],
+    painMild:['ألم خفيف — طبيعي بعد التقوية','Mild — normal after strengthening'],
+    painMod:['ألم متوسط — خفّف التحميل','Moderate — reduce loading'],
+    painHigh:['ألم شديد — أعد التقييم','Severe — reassess'],
+    n1:['طلب زيارة جديد','New visit request'],
+    n1b:['نور الشوابكة — تأهيل الكتف، غداً ١١:٠٠ص في عبدون.','Noor Al-Shawabkeh — shoulder rehab, tomorrow 11:00 AM in Abdoun.'],
+    n2:['تقييم جديد ٥ نجوم','New 5-star review'],
+    n2b:['محمد العدوان: «شرحت كل تمرين وليش نعمله».','Mohammad Al-Adwan: “She explained every exercise and why we do it.”'],
+    n3:['تم تحويل أرباح الأسبوع','Weekly payout sent'],
+    n3b:['١٨٥ د.أ حُوّلت للبنك العربي ••٧٧٢٣.','185 JOD transferred to Arab Bank ••7723.'],
+    n4:['تذكير: تجديد الترخيص','Reminder: licence renewal'],
+    n4b:['ارفع شهادة النقابة المحدّثة قبل ٣١ كانون الأول.','Upload your updated syndicate certificate before 31 December.'],
+    nowLabel:['الآن','Now'],
+    hrs3:['قبل ٣ ساعات','3 hours ago'],
+    yesterday:['أمس','Yesterday'],
+    days4:['قبل ٤ أيام','4 days ago']
+  };
+
+  state = {
+    lang:null, screen:'today', history:[], avail:true, auto:false,
+    requests:[0, 1], visitIdx:0, visitStarted:false,
+    secs:1462, done:[0, 1, 2], pain:2, note:'',
+    planSel:[0, 1, 2], collect:'cash', day:2, toast:null
+  };
+
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      if (this.state.screen === 'session') this.setState(s => ({ secs:s.secs + 1 }));
+    }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.tt); }
+
+  get lang() { return this.state.lang || this.props.defaultLang || 'ar'; }
+  get i() { return this.lang === 'ar' ? 0 : 1; }
+  pick = (v) => Array.isArray(v) ? v[this.i] : v;
+  num = (n) => this.lang === 'ar' ? String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n);
+
+  go = (screen) => this.setState(s => ({ screen, history:[...s.history, s.screen] }));
+  tab = (screen) => this.setState({ screen, history:[] });
+  back = () => this.setState(s => s.history.length
+    ? { screen:s.history[s.history.length - 1], history:s.history.slice(0, -1) }
+    : { screen:'today' });
+
+  toastMsg = (v) => { clearTimeout(this.tt); this.setState({ toast:v }); this.tt = setTimeout(() => this.setState({ toast:null }), 2600); };
+
+  toggle = (key, i) => this.setState(s => ({
+    [key]: s[key].indexOf(i) > -1 ? s[key].filter(x => x !== i) : [...s[key], i]
+  }));
+
+  renderVals() {
+    const s = this.state, ar = this.lang === 'ar', N = this.num;
+    const t = {};
+    for (const k in this.S) t[k] = this.S[k][this.i];
+
+    const T = '#0E5F55', INK = '#14312C', LINE = '#E8E0D5', TINT = '#E3EDE9', ORANGE = '#C7622F';
+    const money = (v) => ar ? N(v) + ' د.أ' : v + ' JOD';
+    const pill = (a) => a ? { bg:T, fg:'#F6F2EC', bd:T } : { bg:'#fff', fg:'#4F6663', bd:LINE };
+    const box = (a) => a ? { bg:TINT, bd:T, fg:T, sub:'#3D5B56' } : { bg:'#fff', bd:LINE, fg:INK, sub:'#93A29F' };
+    const check = (a) => a
+      ? { boxBg:T, boxBd:T, checkOp:'1', bg:TINT, bd:'#CFE1DB', fg:'#3D5B56', td:'line-through' }
+      : { boxBg:'transparent', boxBd:'#C4B9A8', checkOp:'0', bg:'#fff', bd:LINE, fg:INK, td:'none' };
+
+    const visitDefs = [
+      { key:0, initials:['م.ع','MA'], name:t.p1n, cond:t.p1c, area:t.p1a, addr:t.p1addr, note:t.p1note,
+        time: ar ? '٥:٣٠م' : '5:30 PM', dur: ar ? '٦٠ د' : '60 min', status:t.stEnRoute, fee:25,
+        when: ar ? 'اليوم ٥:٣٠م — ٦٠ دقيقة' : 'Today 5:30 PM — 60 min', pay:t.paidCash },
+      { key:1, initials:['س.ق','SQ'], name:t.p2n, cond:t.p2c, area:t.p2a, addr:t.p1addr, note:t.p1note,
+        time: ar ? '٧:٠٠م' : '7:00 PM', dur: ar ? '٤٥ د' : '45 min', status:t.stNext, fee:22,
+        when: ar ? 'اليوم ٧:٠٠م — ٤٥ دقيقة' : 'Today 7:00 PM — 45 min', pay:t.paidCard },
+      { key:2, initials:['ف.ح','FH'], name:t.p3n, cond:t.p3c, area:t.p3a, addr:t.p1addr, note:t.p1note,
+        time: ar ? '٩:٠٠ص' : '9:00 AM', dur: ar ? '٦٠ د' : '60 min', status:t.stDone, fee:25,
+        when: ar ? 'اليوم ٩:٠٠ص — مكتملة' : 'Today 9:00 AM — completed', pay:t.paidCash }
+    ];
+    const tagOf = (st) => st === t.stEnRoute ? { tagBg:'#F8E7DB', tagFg:ORANGE }
+      : st === t.stDone ? { tagBg:'#EDF3EF', tagFg:'#2F7D5D' } : { tagBg:TINT, tagFg:T };
+    const visit = { ...visitDefs[s.visitIdx], initials:this.pick(visitDefs[s.visitIdx].initials), ...tagOf(visitDefs[s.visitIdx].status) };
+
+    const reqDefs = [
+      { key:0, initials:['ن.ش','NS'], name:t.r1n, condition:t.r1c, when:t.r1w, where:t.r1a, fee:25, expires:t.expires },
+      { key:1, initials:['أ.خ','UK'], name:t.r2n, condition:t.r2c, when:t.r2w, where:t.r2a, fee:30, expires:t.expires2 }
+    ];
+
+    const exDefs = [[t.ex1, t.ex1m], [t.ex2, t.ex2m], [t.ex3, t.ex3m], [t.ex4, t.ex4m], [t.ex5, t.ex5m]];
+    const planDefs = [[t.pl1, t.pl1m], [t.pl2, t.pl2m], [t.pl3, t.pl3m], [t.pl4, t.pl4m]];
+
+    const mm = Math.floor(s.secs / 60), ss = s.secs % 60;
+    const painNames = [t.painNone, t.painMild, t.painMild, t.painMod, t.painMod, t.painHigh];
+
+    const weekDefs = [['السبت','Sat',30],['الأحد','Sun',31],['الاثنين','Mon',1],['الثلاثاء','Tue',2],['الأربعاء','Wed',3],['الخميس','Thu',4],['الجمعة','Fri',5]];
+    const agendaDefs = [
+      { time: ar ? '٩:٠٠' : '9:00', title:t.p3n, meta:t.p3c, visit:true, initials:['ف.ح','FH'] },
+      { time: ar ? '١١:٠٠' : '11:00', title:t.free, meta:'', visit:false, blocked:false },
+      { time: ar ? '١:٠٠' : '1:00', title:t.blocked, meta:'', visit:false, blocked:true },
+      { time: ar ? '٣:٠٠' : '3:00', title:t.free, meta:'', visit:false, blocked:false },
+      { time: ar ? '٥:٣٠' : '5:30', title:t.p1n, meta:t.p1c, visit:true, initials:['م.ع','MA'] },
+      { time: ar ? '٧:٠٠' : '7:00', title:t.p2n, meta:t.p2c, visit:true, initials:['س.ق','SQ'] }
+    ];
+
+    const barVals = [42, 58, 30, 66, 74, 50, 88];
+    const barLabels = ar ? ['س','ح','ن','ث','ر','خ','ج'] : ['S','S','M','T','W','T','F'];
+
+    const payDefs = [
+      { name:t.p3n, glyph: ar ? 'ك' : 'C', kind:t.paidCash, amount:25, status:t.settled, cash:true, when: ar ? 'اليوم ٩:٠٠ص' : 'Today 9:00 AM' },
+      { name:t.p1n, glyph: ar ? 'ب' : 'V', kind:t.paidCard, amount:25, status:t.pending, cash:false, when: ar ? 'أمس ٥:٣٠م' : 'Yesterday 5:30 PM' },
+      { name:t.r1n, glyph: ar ? 'ك' : 'C', kind:t.paidCash, amount:30, status:t.settled, cash:true, when: ar ? 'قبل يومين' : '2 days ago' },
+      { name:t.p2n, glyph: ar ? 'ب' : 'V', kind:t.paidCard, amount:22, status:t.settled, cash:false, when: ar ? 'قبل ٣ أيام' : '3 days ago' }
+    ];
+
+    const icon = (d, on) => React.createElement('svg', { width:22, height:22, viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:on ? 2.3 : 1.8, strokeLinecap:'round', strokeLinejoin:'round' }, React.createElement('path', { d }));
+    const tabDefs = [
+      ['today', t.tabToday, 'M12 7v5l3.5 2M12 21a9 9 0 100-18 9 9 0 000 18z'],
+      ['schedule', t.tabSchedule, 'M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM8 3v4M16 3v4M3 11h18'],
+      ['earnings', t.tabEarnings, 'M4 19V9M10 19V5M16 19v-7M22 19H2'],
+      ['me', t.tabMe, 'M12 12a4 4 0 100-8 4 4 0 000 8zM5 21c0-3.5 3.1-6 7-6s7 2.5 7 6']
+    ];
+
+    const glossary = [
+      ['طلب زيارة','Visit request'], ['قبول / رفض','Accept / decline'], ['الإتاحة','Availability'],
+      ['نطاق الخدمة','Service area'], ['فراغ متاح','Open slot'], ['وقت محجوب','Blocked time'],
+      ['بروتوكول الجلسة','Session protocol'], ['مقياس الألم','Pain score'], ['الخطة المنزلية','Home plan'],
+      ['تحصيل الأجر','Fee collection'], ['رصيد قابل للتحويل','Available to withdraw'], ['نسبة القبول','Accept rate'],
+      ['قبول تلقائي','Auto-accept'], ['الترخيص','Licence']
+    ].map((g, i) => ({ ar:g[0], en:g[1], bg: i % 2 ? '#FBF8F3' : '#fff' }));
+
+    return {
+      t, dir: ar ? 'rtl' : 'ltr',
+      fontStack: ar ? "'IBM Plex Sans Arabic', sans-serif" : "'Inter', 'IBM Plex Sans Arabic', sans-serif",
+      backPath: ar ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6',
+      chevPath: ar ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6',
+      langs: [['ar','عربي','ع'],['en','English','EN']].map(l => ({
+        label:l[1], short:l[2],
+        bg: this.lang === l[0] ? T : 'transparent',
+        fg: this.lang === l[0] ? '#F6F2EC' : '#6B807C',
+        tap:() => this.setState({ lang:l[0] })
+      })),
+
+      isToday:s.screen === 'today', isVisit:s.screen === 'visit', isSession:s.screen === 'session',
+      isWrap:s.screen === 'wrap', isSchedule:s.screen === 'schedule', isEarnings:s.screen === 'earnings',
+      isMe:s.screen === 'me', isNotifs:s.screen === 'notifs',
+      statusBg: s.screen === 'today' ? '#14312C' : 'transparent',
+      statusFg: s.screen === 'today' ? '#F6F2EC' : INK,
+      showTabs: ['today','schedule','earnings','me'].indexOf(s.screen) > -1,
+      glossaryOn: this.props.showGlossary ?? true,
+
+      back:this.back, goNotifs:() => this.go('notifs'), goSchedule:() => this.tab('schedule'),
+
+      availTitle: s.avail ? t.availOn : t.availOff,
+      availMeta: s.avail ? t.availOnMeta : t.availOffMeta,
+      availColor: s.avail ? '#9FE0C7' : 'rgba(246,242,236,.75)',
+      availBg: s.avail ? '#2F7D5D' : 'rgba(246,242,236,.24)',
+      availJustify: s.avail ? 'flex-start' : 'flex-end',
+      toggleAvail:() => this.setState(st => ({ avail:!st.avail })),
+
+      statCards: [
+        { value:N(3), label:t.statVisits, color:'#F6F2EC' },
+        { value: ar ? '٢٫٧٥' : '2.75', label:t.statHours, color:'#F6F2EC' },
+        { value:money(50), label:t.statToday, color:'#E7A87C' }
+      ],
+
+      hasRequests: s.avail && s.requests.length > 0,
+      requestCount: N(s.requests.length),
+      requests: reqDefs.filter(r => s.requests.indexOf(r.key) > -1).map(r => ({
+        ...r, initials:this.pick(r.initials), fee:money(r.fee),
+        accept:() => this.setState(st => ({ requests:st.requests.filter(x => x !== r.key) }), () => this.toastMsg(t.tAccept)),
+        decline:() => this.setState(st => ({ requests:st.requests.filter(x => x !== r.key) }), () => this.toastMsg(t.tDecline))
+      })),
+
+      todayVisits: visitDefs.map(v => {
+        const tg = tagOf(v.status), live = v.status === t.stEnRoute;
+        return { time:v.time, dur:v.dur, name:v.name, detail:v.cond, area:v.area, status:v.status,
+          ...tg, bg: live ? '#fff' : '#fff', bd: live ? ORANGE : LINE,
+          timeFg: live ? ORANGE : INK, rule: live ? '#EFD3C0' : '#F0EAE0',
+          tap:() => this.setState(st => ({ visitIdx:v.key, screen:'visit', history:[...st.history, st.screen] })) };
+      }),
+      toastGap:() => this.toastMsg(t.tGap),
+
+      visit,
+      visitRows: [
+        { label:t.rowPatient, value:visit.name, fw:'600', color:INK },
+        { label:t.rowCondition, value:visit.cond, fw:'400', color:'#4F6663' },
+        { label:t.rowSession, value:visit.when, fw:'400', color:'#4F6663' },
+        { label:t.rowAddress, value:visit.addr, fw:'400', color:'#4F6663' },
+        { label:t.rowFee, value:money(visit.fee), fw:'600', color:T },
+        { label:t.rowPay, value:visit.pay, fw:'400', color:'#4F6663' }
+      ],
+      visitFiles: [
+        { kind:'PDF', title: ar ? 'تقرير رنين — الرُكبة اليمنى' : 'MRI report — right knee', meta: ar ? '١٢ آب ٢٠٢٦ — ٢.٤ ميغا' : '12 Aug 2026 — 2.4 MB', bg:TINT, fg:T, tap:() => this.toastMsg(t.tFile) },
+        { kind: ar ? 'صورة' : 'IMG', title: ar ? 'وصفة الطبيب' : 'Doctor\u2019s prescription', meta: ar ? '٢٤ آب ٢٠٢٦ — ٨٠٠ كيلو' : '24 Aug 2026 — 800 KB', bg:'#F8E7DB', fg:ORANGE, tap:() => this.toastMsg(t.tFile) }
+      ],
+      visitBtnLabel: s.visitStarted ? t.startSession : t.arrived,
+      visitBtnBg: s.visitStarted ? T : ORANGE,
+      visitPrimary:() => s.visitStarted
+        ? this.setState(st => ({ screen:'session', history:[...st.history, st.screen] }))
+        : this.setState({ visitStarted:true }, () => this.toastMsg(t.tArrived)),
+      toastCall:() => this.toastMsg(t.tCall),
+      toastNav:() => this.toastMsg(t.tNav),
+      toastResched:() => this.toastMsg(t.tResched),
+
+      elapsed: N(mm) + ':' + N(String(ss).padStart(2, '0')),
+      elapsedPct: Math.min(100, Math.round(s.secs / 36)) + '%',
+      elapsedMeta: ar ? 'من ٦٠ دقيقة مجدولة' : 'of 60 scheduled minutes',
+      exercises: exDefs.map((e, i) => ({ title:e[0], meta:e[1], ...check(s.done.indexOf(i) > -1), tap:() => this.toggle('done', i) })),
+      doneCount: ar ? N(s.done.length) + ' من ' + N(exDefs.length) : s.done.length + ' of ' + exDefs.length,
+      painScale: [0,1,2,3,4,5].map(i => ({
+        label:N(i * 2), ...pill(s.pain === i), tap:() => this.setState({ pain:i })
+      })),
+      painLabel: painNames[s.pain],
+      sessionNote:s.note, setSessionNote:(e) => this.setState({ note:e.target.value }),
+      endSession:() => this.go('wrap'),
+
+      wrapRows: [
+        { label:t.wrapDuration, value: ar ? N(mm) + ' دقيقة' : mm + ' minutes', fw:'600', color:INK },
+        { label:t.wrapExercises, value: ar ? N(s.done.length) + ' من ' + N(exDefs.length) : s.done.length + ' of ' + exDefs.length, fw:'600', color:INK },
+        { label:t.wrapPain, value:N(s.pain * 2) + ' / ' + N(10), fw:'600', color: s.pain > 3 ? '#B3392F' : T },
+        { label:t.wrapNext, value: ar ? 'الأحد ٥:٣٠م' : 'Sunday 5:30 PM', fw:'600', color:INK }
+      ],
+      planItems: planDefs.map((p, i) => ({ title:p[0], meta:p[1], ...check(s.planSel.indexOf(i) > -1), tap:() => this.toggle('planSel', i) })),
+      collectOpts: [
+        { id:'cash', title:t.collectCash, meta:t.collectCashMeta },
+        { id:'app', title:t.collectApp, meta:t.collectAppMeta }
+      ].map(c => ({ ...c, ...box(s.collect === c.id), tap:() => this.setState({ collect:c.id }) })),
+      submitWrap:() => this.setState({ screen:'today', history:[], visitStarted:false }, () => this.toastMsg(t.tWrap)),
+
+      weekDays: weekDefs.map((d, i) => ({
+        dow: ar ? d[0] : d[1], num:N(d[2]), ...box(s.day === i),
+        dot: s.day === i ? T : (i === 6 ? 'transparent' : '#DDD4C6'),
+        tap:() => this.setState({ day:i })
+      })),
+      agenda: agendaDefs.map(a => a.visit
+        ? { time:a.time, title:a.title, meta:a.meta, metaShow:'block', initials:this.pick(a.initials), avShow:'flex',
+            bg:'#fff', border:'1px solid ' + LINE, pad:'13px', minH:'62px', fw:'600', fg:INK, avBg:TINT, avFg:T }
+        : { time:a.time, title:a.title, meta:'', metaShow:'none', initials:'', avShow:'none',
+            bg: a.blocked ? '#F1EDE5' : 'transparent', border: a.blocked ? '1px solid #E5DDD0' : '1.5px dashed #D8D0C2',
+            pad:'12px 13px', minH:'44px', fw:'500', fg: a.blocked ? '#93A29F' : '#6B807C', avBg:'', avFg:'' }),
+      toastBlock:() => this.toastMsg(t.tBlock),
+
+      monthTotal:money(742),
+      bars: barVals.map((v, i) => ({ h:v + '%', label:barLabels[i], bg: i === barVals.length - 1 ? '#E7A87C' : 'rgba(246,242,236,.28)' })),
+      earnStats: [
+        { value:N(31), label:t.earnSessions },
+        { value:money(24), label:t.earnAvg }
+      ],
+      payments: payDefs.map(p => ({
+        name:p.name, glyph:p.glyph, meta:p.kind + ' — ' + p.when, amount:money(p.amount), status:p.status,
+        statusFg: p.status === t.pending ? ORANGE : '#2F7D5D',
+        iconBg: p.cash ? TINT : '#F8E7DB', iconFg: p.cash ? T : ORANGE
+      })),
+      toastPayout:() => this.toastMsg(t.tPayout),
+
+      meStats: [
+        { value: ar ? '٤٫٩' : '4.9', label:t.statRating, color:'#F6D68A' },
+        { value:N(640) + '+', label:t.statTotal, color:'#F6F2EC' },
+        { value: ar ? '٩٤٪' : '94%', label:t.statAccept, color:'#F6F2EC' }
+      ],
+      meRows: [
+        { glyph: ar ? 'و' : 'H', title:t.rowAvail, meta:t.rowAvailM },
+        { glyph: ar ? 'ن' : 'Z', title:t.rowZone, meta:t.rowZoneM },
+        { glyph: ar ? 'ت' : 'S', title:t.rowSpec, meta:t.rowSpecM },
+        { glyph: ar ? 'ر' : 'L', title:t.rowLicense, meta:t.rowLicenseM },
+        { glyph: ar ? 'ب' : 'B', title:t.rowBank, meta:t.rowBankM },
+        { glyph: ar ? 'م' : '?', title:t.rowHelp, meta:t.rowHelpM }
+      ].map(r => ({ ...r, tap:() => this.toastMsg(t.tRow) })),
+      autoBg: s.auto ? T : '#D8D0C2', autoJustify: s.auto ? 'flex-start' : 'flex-end',
+      toggleAuto:() => this.setState(st => ({ auto:!st.auto })),
+
+      notifs: [
+        { glyph: ar ? 'ط' : 'R', title:t.n1, body:t.n1b, when:t.nowLabel, unread:true },
+        { glyph: ar ? 'ت' : '★', title:t.n2, body:t.n2b, when:t.hrs3, unread:true },
+        { glyph: ar ? 'د' : '$', title:t.n3, body:t.n3b, when:t.yesterday, unread:false },
+        { glyph: ar ? 'ر' : 'L', title:t.n4, body:t.n4b, when:t.days4, unread:false }
+      ].map(n => ({ ...n, bg: n.unread ? '#fff' : '#FBF8F3', bd: n.unread ? '#EFD3C0' : LINE,
+        iconBg: n.unread ? '#F8E7DB' : '#EFE9DE', iconFg: n.unread ? ORANGE : '#93A29F' })),
+
+      tabs: tabDefs.map(d => {
+        const on = s.screen === d[0];
+        return { label:d[1], icon:icon(d[2], on), color: on ? T : '#A3B0AD', fw: on ? '600' : '400', tap:() => this.tab(d[0]) };
+      }),
+      glossary,
+      toast:s.toast, toastShow: !!s.toast
+    };
+  }
+}
+
+</script>
+</body>
+</html>
