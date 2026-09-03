@@ -39,4 +39,14 @@ class KColors {
   static const success = Color(0xFF2F7D5D);
   static const successTint = Color(0xFFEDF3EF);
   static const disabled = Color(0xFF9FB3AE);
+
+  // ----- provider (therapist) side additions -----
+  // Same design system as above; these are tokens used by the provider
+  // screens that don't already have an equivalent-value token above.
+  static const tealNearBlack = Color(0xFF0D231F); // provider AppColors.tealDark — gradient end, darker than tealDark
+  static const orangeSoft = Color(0xFFE7A87C); // provider AppColors.orangeSoft
+  static const bgPage = Color(0xFFEBE4D9); // provider AppColors.bgPage
+  static const tealTintBorder = Color(0xFFCFE1DB); // provider AppColors.tintBorder
+  static const rowFill = Color(0xFFFBF8F3); // provider AppColors.rowFill
+  static const providerGold = Color(0xFFF6D68A); // provider AppColors.gold — lighter than KColors.gold, used as a stat-value accent on dark bg
 }
