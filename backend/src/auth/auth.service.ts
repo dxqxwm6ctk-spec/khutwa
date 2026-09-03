@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -9,6 +10,7 @@ import { Gender, Role, VerificationStage } from '@prisma/client';
 import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from './sms.service';
+import { WhatsappService } from './whatsapp.service';
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const ACCESS_TOKEN_TTL = '2h';
@@ -34,12 +36,14 @@ const isProduction = () => process.env.NODE_ENV === 'production';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   private floodBuckets = new Map<string, FloodBucket>();
 
   constructor(
     private prisma: PrismaService,
     private jwt: JwtService,
     private sms: SmsService,
+    private whatsapp: WhatsappService,
   ) {}
 
   /** Blocks flooding a phone number with OTP requests or code guesses — the
@@ -109,10 +113,30 @@ export class AuthService {
     await this.prisma.otpCode.create({
       data: { phone, code, expiresAt: new Date(Date.now() + OTP_TTL_MS) },
     });
-    await this.sms.send(phone, `Your Khutwa verification code: ${code}`);
-    // The code is only echoed back when there's no real SMS provider AND
-    // we're outside production.
-    const exposeCode = !isProduction() && !this.sms.isRealProvider;
+    const text = `Your Khutwa verification code: ${code}`;
+
+    // WhatsApp is preferred when a gateway is configured, falling back to SMS
+    // if the send fails — a gateway whose session has dropped must not lock
+    // everyone out of logging in.
+    let delivered = false;
+    if (this.whatsapp.isRealProvider) {
+      try {
+        await this.whatsapp.send(phone, text);
+        delivered = true;
+      } catch {
+        this.logger.warn(
+          `WhatsApp delivery failed for ${phone}; falling back to SMS.`,
+        );
+      }
+    }
+    if (!delivered) await this.sms.send(phone, text);
+
+    // The code is only echoed back outside production, and only when no real
+    // provider is configured on either channel.
+    const exposeCode =
+      !isProduction() &&
+      !this.sms.isRealProvider &&
+      !this.whatsapp.isRealProvider;
     return {
       phone,
       message: 'Verification code sent',

@@ -4,6 +4,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { SmsService } from './sms.service';
+import { WhatsappService } from './whatsapp.service';
 
 function jwtSecret(): string {
   const secret = process.env.JWT_SECRET;
@@ -33,7 +34,7 @@ function jwtSecret(): string {
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, SmsService, JwtAuthGuard],
+  providers: [AuthService, SmsService, WhatsappService, JwtAuthGuard],
   exports: [AuthService, JwtAuthGuard],
 })
 export class AuthModule {}
