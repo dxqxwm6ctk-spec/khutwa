@@ -823,6 +823,756 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View profile'**
   String get viewProfile;
+
+  /// No description provided for @roleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How will you use Khutwa?'**
+  String get roleTitle;
+
+  /// No description provided for @roleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the experience that matches you — you can\'t switch later in this demo.'**
+  String get roleSubtitle;
+
+  /// No description provided for @rolePatient.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m a patient'**
+  String get rolePatient;
+
+  /// No description provided for @rolePatientMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Book home physiotherapy visits and track your sessions'**
+  String get rolePatientMeta;
+
+  /// No description provided for @roleProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m a therapist'**
+  String get roleProvider;
+
+  /// No description provided for @roleProviderMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your schedule, visits and earnings'**
+  String get roleProviderMeta;
+
+  /// No description provided for @providerBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Khutwa'**
+  String get providerBrand;
+
+  /// No description provided for @providerForTherapists.
+  ///
+  /// In en, this message translates to:
+  /// **'FOR THERAPISTS'**
+  String get providerForTherapists;
+
+  /// No description provided for @providerGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get providerGreeting;
+
+  /// No description provided for @providerMeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Dr. Lian Al-Haddad'**
+  String get providerMeName;
+
+  /// No description provided for @providerMeInitials.
+  ///
+  /// In en, this message translates to:
+  /// **'LH'**
+  String get providerMeInitials;
+
+  /// No description provided for @providerMeSpec.
+  ///
+  /// In en, this message translates to:
+  /// **'Sports injuries & knee rehab — licensed'**
+  String get providerMeSpec;
+
+  /// No description provided for @providerVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get providerVerified;
+
+  /// No description provided for @providerAvailOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepting requests'**
+  String get providerAvailOn;
+
+  /// No description provided for @providerAvailOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available today'**
+  String get providerAvailOff;
+
+  /// No description provided for @providerAvailOnMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'8 km radius from Khalda — up to 5 visits a day'**
+  String get providerAvailOnMeta;
+
+  /// No description provided for @providerAvailOffMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'No new requests will reach you until you switch back on'**
+  String get providerAvailOffMeta;
+
+  /// No description provided for @providerStatVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits today'**
+  String get providerStatVisits;
+
+  /// No description provided for @providerStatHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours booked'**
+  String get providerStatHours;
+
+  /// No description provided for @providerStatToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned today'**
+  String get providerStatToday;
+
+  /// No description provided for @providerNewRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'New requests'**
+  String get providerNewRequests;
+
+  /// No description provided for @providerAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get providerAccept;
+
+  /// No description provided for @providerDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get providerDecline;
+
+  /// No description provided for @providerTodaySchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s schedule'**
+  String get providerTodaySchedule;
+
+  /// No description provided for @providerWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get providerWeek;
+
+  /// No description provided for @providerGapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a 3:00–4:00 gap'**
+  String get providerGapTitle;
+
+  /// No description provided for @providerGapSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it for instant booking to pick up one more visit'**
+  String get providerGapSub;
+
+  /// No description provided for @providerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get providerOpen;
+
+  /// No description provided for @providerStEnRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'En route'**
+  String get providerStEnRoute;
+
+  /// No description provided for @providerStNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get providerStNext;
+
+  /// No description provided for @providerStDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get providerStDone;
+
+  /// No description provided for @providerVisitDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit details'**
+  String get providerVisitDetails;
+
+  /// No description provided for @providerPatientNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient note'**
+  String get providerPatientNote;
+
+  /// No description provided for @providerAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments'**
+  String get providerAttachments;
+
+  /// No description provided for @providerNavigate.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigate'**
+  String get providerNavigate;
+
+  /// No description provided for @providerReschedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Reschedule'**
+  String get providerReschedule;
+
+  /// No description provided for @providerStartSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Start session'**
+  String get providerStartSession;
+
+  /// No description provided for @providerArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'I have arrived'**
+  String get providerArrived;
+
+  /// No description provided for @providerRowPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient'**
+  String get providerRowPatient;
+
+  /// No description provided for @providerRowCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'Condition'**
+  String get providerRowCondition;
+
+  /// No description provided for @providerRowSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get providerRowSession;
+
+  /// No description provided for @providerRowAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get providerRowAddress;
+
+  /// No description provided for @providerRowFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Your fee'**
+  String get providerRowFee;
+
+  /// No description provided for @providerRowPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get providerRowPay;
+
+  /// No description provided for @providerSessionInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Session in progress'**
+  String get providerSessionInProgress;
+
+  /// No description provided for @providerElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'TIME ELAPSED'**
+  String get providerElapsed;
+
+  /// No description provided for @providerProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'Session protocol'**
+  String get providerProtocol;
+
+  /// No description provided for @providerPainScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Pain score after session'**
+  String get providerPainScore;
+
+  /// No description provided for @providerSessionNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Session notes'**
+  String get providerSessionNotes;
+
+  /// No description provided for @providerNotesPh.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Clear improvement in range of motion, reduce loading next session.'**
+  String get providerNotesPh;
+
+  /// No description provided for @providerEndSession.
+  ///
+  /// In en, this message translates to:
+  /// **'End session'**
+  String get providerEndSession;
+
+  /// No description provided for @providerEndHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending opens the home plan and fee collection'**
+  String get providerEndHint;
+
+  /// No description provided for @providerWrapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session complete'**
+  String get providerWrapTitle;
+
+  /// No description provided for @providerWrapSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the home plan and confirm collection — the patient receives everything on WhatsApp.'**
+  String get providerWrapSub;
+
+  /// No description provided for @providerWrapDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get providerWrapDuration;
+
+  /// No description provided for @providerWrapExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercises done'**
+  String get providerWrapExercises;
+
+  /// No description provided for @providerWrapPain.
+  ///
+  /// In en, this message translates to:
+  /// **'Pain after session'**
+  String get providerWrapPain;
+
+  /// No description provided for @providerWrapNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next session'**
+  String get providerWrapNext;
+
+  /// No description provided for @providerHomePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Home plan'**
+  String get providerHomePlan;
+
+  /// No description provided for @providerCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee collection'**
+  String get providerCollect;
+
+  /// No description provided for @providerCollectCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash received'**
+  String get providerCollectCash;
+
+  /// No description provided for @providerCollectCashMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'25 JOD — receipt sent automatically'**
+  String get providerCollectCashMeta;
+
+  /// No description provided for @providerCollectApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge via app'**
+  String get providerCollectApp;
+
+  /// No description provided for @providerCollectAppMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged to the patient\'s card'**
+  String get providerCollectAppMeta;
+
+  /// No description provided for @providerSendPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Send plan & close visit'**
+  String get providerSendPlan;
+
+  /// No description provided for @providerSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get providerSchedule;
+
+  /// No description provided for @providerBlockTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Block time'**
+  String get providerBlockTime;
+
+  /// No description provided for @providerFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Open slot'**
+  String get providerFree;
+
+  /// No description provided for @providerBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get providerBlocked;
+
+  /// No description provided for @providerEarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get providerEarnings;
+
+  /// No description provided for @providerThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get providerThisMonth;
+
+  /// No description provided for @providerGrowth.
+  ///
+  /// In en, this message translates to:
+  /// **'+18% vs Aug'**
+  String get providerGrowth;
+
+  /// No description provided for @providerEarnSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions this month'**
+  String get providerEarnSessions;
+
+  /// No description provided for @providerEarnAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'Average per session'**
+  String get providerEarnAvg;
+
+  /// No description provided for @providerPayoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Available to withdraw'**
+  String get providerPayoutTitle;
+
+  /// No description provided for @providerPayoutSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer lands within one business day'**
+  String get providerPayoutSub;
+
+  /// No description provided for @providerWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get providerWithdraw;
+
+  /// No description provided for @providerRecentPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent payments'**
+  String get providerRecentPayments;
+
+  /// No description provided for @providerPaidCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get providerPaidCash;
+
+  /// No description provided for @providerPaidCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get providerPaidCard;
+
+  /// No description provided for @providerPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get providerPending;
+
+  /// No description provided for @providerSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get providerSettled;
+
+  /// No description provided for @providerMyProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'My profile'**
+  String get providerMyProfile;
+
+  /// No description provided for @providerStatRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get providerStatRating;
+
+  /// No description provided for @providerStatTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Home sessions'**
+  String get providerStatTotal;
+
+  /// No description provided for @providerStatAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept rate'**
+  String get providerStatAccept;
+
+  /// No description provided for @providerLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get providerLanguage;
+
+  /// No description provided for @providerLanguageMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'عربي / English'**
+  String get providerLanguageMeta;
+
+  /// No description provided for @providerRowAvail.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability hours'**
+  String get providerRowAvail;
+
+  /// No description provided for @providerRowAvailM.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat–Thu, 9 AM–9 PM'**
+  String get providerRowAvailM;
+
+  /// No description provided for @providerRowZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Service area'**
+  String get providerRowZone;
+
+  /// No description provided for @providerRowZoneM.
+  ///
+  /// In en, this message translates to:
+  /// **'8 km from Khalda — 6 districts'**
+  String get providerRowZoneM;
+
+  /// No description provided for @providerRowSpec.
+  ///
+  /// In en, this message translates to:
+  /// **'Specialties'**
+  String get providerRowSpec;
+
+  /// No description provided for @providerRowSpecM.
+  ///
+  /// In en, this message translates to:
+  /// **'5 approved conditions'**
+  String get providerRowSpecM;
+
+  /// No description provided for @providerRowLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence & certificates'**
+  String get providerRowLicense;
+
+  /// No description provided for @providerRowLicenseM.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until 2028'**
+  String get providerRowLicenseM;
+
+  /// No description provided for @providerRowBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank account'**
+  String get providerRowBank;
+
+  /// No description provided for @providerRowBankM.
+  ///
+  /// In en, this message translates to:
+  /// **'Arab Bank ••7723'**
+  String get providerRowBankM;
+
+  /// No description provided for @providerRowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Help & support'**
+  String get providerRowHelp;
+
+  /// No description provided for @providerRowHelpM.
+  ///
+  /// In en, this message translates to:
+  /// **'Therapist team — 8 AM–10 PM'**
+  String get providerRowHelpM;
+
+  /// No description provided for @providerAutoAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-accept requests'**
+  String get providerAutoAccept;
+
+  /// No description provided for @providerAutoAcceptMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepts requests matching your area and specialty'**
+  String get providerAutoAcceptMeta;
+
+  /// No description provided for @providerVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Khutwa for Therapists — version 1.4.0'**
+  String get providerVersion;
+
+  /// No description provided for @providerNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get providerNotifications;
+
+  /// No description provided for @providerTabToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get providerTabToday;
+
+  /// No description provided for @providerTabSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get providerTabSchedule;
+
+  /// No description provided for @providerTabEarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get providerTabEarnings;
+
+  /// No description provided for @providerTabMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get providerTabMe;
+
+  /// No description provided for @providerTGap.
+  ///
+  /// In en, this message translates to:
+  /// **'The gap is now open for instant booking'**
+  String get providerTGap;
+
+  /// No description provided for @providerTCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling the patient…'**
+  String get providerTCall;
+
+  /// No description provided for @providerTNav.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening navigation — 3.2 km, 14 min'**
+  String get providerTNav;
+
+  /// No description provided for @providerTResched.
+  ///
+  /// In en, this message translates to:
+  /// **'Reschedule request sent to the patient'**
+  String get providerTResched;
+
+  /// No description provided for @providerTAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Request accepted and added to your schedule'**
+  String get providerTAccept;
+
+  /// No description provided for @providerTDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Request declined — it will pass to another therapist'**
+  String get providerTDecline;
+
+  /// No description provided for @providerTArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'The patient has been notified you arrived'**
+  String get providerTArrived;
+
+  /// No description provided for @providerTWrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Home plan and receipt sent on WhatsApp'**
+  String get providerTWrap;
+
+  /// No description provided for @providerTBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the period you want to block'**
+  String get providerTBlock;
+
+  /// No description provided for @providerTPayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Transferring 185 JOD to Arab Bank ••7723'**
+  String get providerTPayout;
+
+  /// No description provided for @providerTFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening attachment'**
+  String get providerTFile;
+
+  /// No description provided for @providerTRow.
+  ///
+  /// In en, this message translates to:
+  /// **'This setting opens its own screen'**
+  String get providerTRow;
+
+  /// No description provided for @providerPainNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No pain'**
+  String get providerPainNone;
+
+  /// No description provided for @providerPainMild.
+  ///
+  /// In en, this message translates to:
+  /// **'Mild — normal after strengthening'**
+  String get providerPainMild;
+
+  /// No description provided for @providerPainMod.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate — reduce loading'**
+  String get providerPainMod;
+
+  /// No description provided for @providerPainHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Severe — reassess'**
+  String get providerPainHigh;
+
+  /// No description provided for @providerMoneyJod.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} JOD'**
+  String providerMoneyJod(int amount);
 }
 
 class _AppLocalizationsDelegate

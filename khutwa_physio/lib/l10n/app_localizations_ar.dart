@@ -383,4 +383,385 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get viewProfile => 'عرض الملف الشخصي';
+
+  @override
+  String get roleTitle => 'كيف بدك تستخدم خطوة؟';
+
+  @override
+  String get roleSubtitle =>
+      'اختر التجربة المناسبة لك — ما رح تقدر تبدلها لاحقًا بهذه النسخة التجريبية.';
+
+  @override
+  String get rolePatient => 'أنا مريض';
+
+  @override
+  String get rolePatientMeta => 'احجز زيارات علاج طبيعي منزلية وتابع جلساتك';
+
+  @override
+  String get roleProvider => 'أنا أخصائي';
+
+  @override
+  String get roleProviderMeta => 'أدر جدولك وزياراتك وأرباحك';
+
+  @override
+  String get providerBrand => 'خِطوة';
+
+  @override
+  String get providerForTherapists => 'للأخصائيين';
+
+  @override
+  String get providerGreeting => 'صباح الخير';
+
+  @override
+  String get providerMeName => 'د. ليان الحداد';
+
+  @override
+  String get providerMeInitials => 'ل.ح';
+
+  @override
+  String get providerMeSpec => 'إصابات رياضية وتأهيل الرُكبة — مرخّصة';
+
+  @override
+  String get providerVerified => 'موثّقة';
+
+  @override
+  String get providerAvailOn => 'متاحة لاستقبال الطلبات';
+
+  @override
+  String get providerAvailOff => 'غير متاحة اليوم';
+
+  @override
+  String get providerAvailOnMeta => 'نطاق 8 كم من خلدا — حتى 5 زيارات باليوم';
+
+  @override
+  String get providerAvailOffMeta =>
+      'ما رح توصلك طلبات جديدة لحد ما تفتح الإتاحة';
+
+  @override
+  String get providerStatVisits => 'زيارات اليوم';
+
+  @override
+  String get providerStatHours => 'ساعات العمل';
+
+  @override
+  String get providerStatToday => 'أرباح اليوم';
+
+  @override
+  String get providerNewRequests => 'طلبات جديدة';
+
+  @override
+  String get providerAccept => 'اقبل الطلب';
+
+  @override
+  String get providerDecline => 'ارفض';
+
+  @override
+  String get providerTodaySchedule => 'جدول اليوم';
+
+  @override
+  String get providerWeek => 'الأسبوع';
+
+  @override
+  String get providerGapTitle => 'عندك فراغ 3:00–4:00';
+
+  @override
+  String get providerGapSub => 'افتحه للحجز الفوري وزيد فرصة زيارة إضافية';
+
+  @override
+  String get providerOpen => 'افتح';
+
+  @override
+  String get providerStEnRoute => 'في الطريق';
+
+  @override
+  String get providerStNext => 'التالي';
+
+  @override
+  String get providerStDone => 'مكتملة';
+
+  @override
+  String get providerVisitDetails => 'تفاصيل الزيارة';
+
+  @override
+  String get providerPatientNote => 'ملاحظة المريض';
+
+  @override
+  String get providerAttachments => 'المرفقات';
+
+  @override
+  String get providerNavigate => 'الملاحة';
+
+  @override
+  String get providerReschedule => 'إعادة جدولة';
+
+  @override
+  String get providerStartSession => 'ابدأ الجلسة';
+
+  @override
+  String get providerArrived => 'وصلت — أبلغ المريض';
+
+  @override
+  String get providerRowPatient => 'المريض';
+
+  @override
+  String get providerRowCondition => 'الحالة';
+
+  @override
+  String get providerRowSession => 'الجلسة';
+
+  @override
+  String get providerRowAddress => 'العنوان';
+
+  @override
+  String get providerRowFee => 'الأجر';
+
+  @override
+  String get providerRowPay => 'الدفع';
+
+  @override
+  String get providerSessionInProgress => 'الجلسة جارية';
+
+  @override
+  String get providerElapsed => 'الوقت المنقضي';
+
+  @override
+  String get providerProtocol => 'بروتوكول الجلسة';
+
+  @override
+  String get providerPainScore => 'مقياس الألم بعد الجلسة';
+
+  @override
+  String get providerSessionNotes => 'ملاحظات الجلسة';
+
+  @override
+  String get providerNotesPh =>
+      'مثال: تحسّن واضح بمدى الحركة، تقليل التحميل بالجلسة القادمة.';
+
+  @override
+  String get providerEndSession => 'أنهِ الجلسة';
+
+  @override
+  String get providerEndHint => 'الإنهاء يفتح صفحة الخطة المنزلية وتحصيل الأجر';
+
+  @override
+  String get providerWrapTitle => 'الجلسة انتهت';
+
+  @override
+  String get providerWrapSub =>
+      'اكتب الخطة المنزلية واختر طريقة التحصيل — المريض بيستلم كل شي على واتساب.';
+
+  @override
+  String get providerWrapDuration => 'المدة';
+
+  @override
+  String get providerWrapExercises => 'التمارين المنجزة';
+
+  @override
+  String get providerWrapPain => 'الألم بعد الجلسة';
+
+  @override
+  String get providerWrapNext => 'الجلسة القادمة';
+
+  @override
+  String get providerHomePlan => 'الخطة المنزلية';
+
+  @override
+  String get providerCollect => 'تحصيل الأجر';
+
+  @override
+  String get providerCollectCash => 'استلمت كاش';
+
+  @override
+  String get providerCollectCashMeta => '25 د.أ — إيصال تلقائي';
+
+  @override
+  String get providerCollectApp => 'تحصيل عبر التطبيق';
+
+  @override
+  String get providerCollectAppMeta => 'خصم من بطاقة المريض';
+
+  @override
+  String get providerSendPlan => 'أرسل الخطة وأغلق الزيارة';
+
+  @override
+  String get providerSchedule => 'الجدول';
+
+  @override
+  String get providerBlockTime => 'حجز وقت خاص';
+
+  @override
+  String get providerFree => 'فراغ متاح';
+
+  @override
+  String get providerBlocked => 'وقت محجوب';
+
+  @override
+  String get providerEarnings => 'الأرباح';
+
+  @override
+  String get providerThisMonth => 'هذا الشهر';
+
+  @override
+  String get providerGrowth => '+18% عن آب';
+
+  @override
+  String get providerEarnSessions => 'جلسة هذا الشهر';
+
+  @override
+  String get providerEarnAvg => 'متوسط الجلسة';
+
+  @override
+  String get providerPayoutTitle => 'رصيد قابل للتحويل';
+
+  @override
+  String get providerPayoutSub => 'التحويل للحساب البنكي خلال يوم عمل';
+
+  @override
+  String get providerWithdraw => 'حوّل';
+
+  @override
+  String get providerRecentPayments => 'آخر المدفوعات';
+
+  @override
+  String get providerPaidCash => 'كاش';
+
+  @override
+  String get providerPaidCard => 'بطاقة';
+
+  @override
+  String get providerPending => 'قيد المعالجة';
+
+  @override
+  String get providerSettled => 'محوّلة';
+
+  @override
+  String get providerMyProfile => 'ملفي';
+
+  @override
+  String get providerStatRating => 'التقييم';
+
+  @override
+  String get providerStatTotal => 'جلسة منزلية';
+
+  @override
+  String get providerStatAccept => 'نسبة القبول';
+
+  @override
+  String get providerLanguage => 'اللغة';
+
+  @override
+  String get providerLanguageMeta => 'عربي / English';
+
+  @override
+  String get providerRowAvail => 'أوقات الإتاحة';
+
+  @override
+  String get providerRowAvailM => 'السبت–الخميس، 9ص–9م';
+
+  @override
+  String get providerRowZone => 'نطاق الخدمة';
+
+  @override
+  String get providerRowZoneM => '8 كم من خلدا — 6 مناطق';
+
+  @override
+  String get providerRowSpec => 'التخصصات';
+
+  @override
+  String get providerRowSpecM => '5 حالات معتمدة';
+
+  @override
+  String get providerRowLicense => 'الترخيص والشهادات';
+
+  @override
+  String get providerRowLicenseM => 'صالح حتى 2028';
+
+  @override
+  String get providerRowBank => 'الحساب البنكي';
+
+  @override
+  String get providerRowBankM => 'البنك العربي ••7723';
+
+  @override
+  String get providerRowHelp => 'المساعدة والدعم';
+
+  @override
+  String get providerRowHelpM => 'فريق الأخصائيين — 8ص–10م';
+
+  @override
+  String get providerAutoAccept => 'قبول تلقائي للطلبات';
+
+  @override
+  String get providerAutoAcceptMeta => 'يقبل الطلبات المطابقة لنطاقك وتخصصك';
+
+  @override
+  String get providerVersion => 'خِطوة للأخصائيين — الإصدار 1.4.0';
+
+  @override
+  String get providerNotifications => 'الإشعارات';
+
+  @override
+  String get providerTabToday => 'اليوم';
+
+  @override
+  String get providerTabSchedule => 'الجدول';
+
+  @override
+  String get providerTabEarnings => 'الأرباح';
+
+  @override
+  String get providerTabMe => 'ملفي';
+
+  @override
+  String get providerTGap => 'الفراغ صار متاح للحجز الفوري';
+
+  @override
+  String get providerTCall => 'جارٍ الاتصال بالمريض…';
+
+  @override
+  String get providerTNav => 'فتح الملاحة — 3.2 كم، 14 دقيقة';
+
+  @override
+  String get providerTResched => 'تم إرسال طلب إعادة الجدولة للمريض';
+
+  @override
+  String get providerTAccept => 'تم قبول الطلب وأُضيف لجدولك';
+
+  @override
+  String get providerTDecline => 'تم رفض الطلب — رح يوصل لأخصائي تاني';
+
+  @override
+  String get providerTArrived => 'تم إبلاغ المريض بوصولك';
+
+  @override
+  String get providerTWrap => 'أُرسلت الخطة المنزلية والإيصال على واتساب';
+
+  @override
+  String get providerTBlock => 'اختر الفترة التي بدك تحجبها';
+
+  @override
+  String get providerTPayout => 'تحويل 185 د.أ للبنك العربي ••7723';
+
+  @override
+  String get providerTFile => 'فتح المرفق';
+
+  @override
+  String get providerTRow => 'هذه الإعدادات تفتح شاشة مخصصة';
+
+  @override
+  String get providerPainNone => 'بدون ألم';
+
+  @override
+  String get providerPainMild => 'ألم خفيف — طبيعي بعد التقوية';
+
+  @override
+  String get providerPainMod => 'ألم متوسط — خفّف التحميل';
+
+  @override
+  String get providerPainHigh => 'ألم شديد — أعد التقييم';
+
+  @override
+  String providerMoneyJod(int amount) {
+    return '$amount د.أ';
+  }
 }
