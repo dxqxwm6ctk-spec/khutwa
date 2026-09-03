@@ -5,6 +5,9 @@ datasource db {
 
 generator client {
   provider = "prisma-client-js"
+  // "native" for local dev; the musl target is what the alpine-based
+  // container image needs — without it Prisma fails to start in production.
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
 
 enum Role {
