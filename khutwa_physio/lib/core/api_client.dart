@@ -5,14 +5,20 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Backend base URL. Dev default targets the Android emulator's host-loopback
-/// address (10.0.2.2), since the backend has no production deployment yet.
-/// Override with `--dart-define=API_URL=http://192.168.x.x:3000` for a real
-/// device on the same network, or any other host during development.
+/// Backend base URL.
+///
+/// The default is the deployed API, so a build with no `--dart-define` still
+/// works rather than silently pointing at a dev machine that isn't there.
+/// On web the page origin is used, since the app is served alongside the API.
+///
+/// For local development pass the override explicitly:
+///   Android emulator: --dart-define=API_URL=http://10.0.2.2:3000
+///   real device:      --dart-define=API_URL=http://192.168.x.x:3000
 const String _apiUrlOverride = String.fromEnvironment('API_URL');
+const String _productionApiUrl = 'https://khutwa.up.railway.app';
 final String apiBase = _apiUrlOverride.isNotEmpty
     ? _apiUrlOverride
-    : (kIsWeb ? 'http://localhost:3000' : 'http://10.0.2.2:3000');
+    : (kIsWeb ? Uri.base.origin : _productionApiUrl);
 
 /// Requests are given a generous timeout so a slow dev server doesn't hang
 /// the UI forever, but still fail eventually instead of spinning silently.
