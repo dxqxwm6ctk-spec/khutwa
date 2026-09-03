@@ -12,9 +12,10 @@ import { Injectable, Logger } from '@nestjs/common';
  *   Header: X-API-Key: {WHATSAPP_API_KEY}
  *   Body:   { chatId: "<digits>@c.us", text: string }
  *
- * BASE_PATH is configurable because it moved between gateway versions — older
- * builds mounted everything under `/api`, current ones have no global prefix.
- * Set WHATSAPP_BASE_PATH=/api if your deployment still uses the old layout.
+ * BASE_PATH defaults to `/api` — confirmed against a deployed gateway, which
+ * serves the dashboard SPA at the root and the REST API under `/api`. It stays
+ * configurable because the prefix differs between gateway builds: set
+ * WHATSAPP_BASE_PATH="" for one that mounts routes at the root.
  *
  * One session serves the whole system; it lives inside the gateway, not in
  * this process, and is addressed by WHATSAPP_SESSION_ID.
@@ -34,7 +35,14 @@ export class WhatsappService {
 
   private get baseUrl(): string {
     const root = process.env.WHATSAPP_API_URL!.replace(/\/$/, '');
-    const prefix = (process.env.WHATSAPP_BASE_PATH ?? '').replace(/\/$/, '');
+    // Defaults to /api: verified against a deployed gateway, where
+    // POST /api/sessions/.../send-text answers 401 (route exists, key needed)
+    // while the same path without the prefix answers 404. Set the variable to
+    // an empty string for a build that mounts routes at the root instead.
+    const prefix = (process.env.WHATSAPP_BASE_PATH ?? '/api').replace(
+      /\/$/,
+      '',
+    );
     return `${root}${prefix}`;
   }
 
