@@ -122,6 +122,7 @@ class ProviderEarningsScreen extends StatelessWidget {
                             backgroundColor: KColors.teal,
                             foregroundColor: KColors.bg,
                             elevation: 0,
+                            minimumSize: Size.zero,
                             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
                           ),

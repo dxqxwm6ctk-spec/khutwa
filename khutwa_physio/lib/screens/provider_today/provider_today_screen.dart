@@ -134,6 +134,7 @@ class ProviderTodayScreen extends StatelessWidget {
                           backgroundColor: KColors.teal,
                           foregroundColor: KColors.bg,
                           elevation: 0,
+                          minimumSize: Size.zero,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -159,7 +160,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(22, 14, 22, 26),
+      padding: EdgeInsets.fromLTRB(22, 14 + MediaQuery.of(context).padding.top, 22, 26),
       decoration: const BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [KColors.ink, KColors.tealNearBlack]),
         borderRadius: BorderRadius.only(bottomLeft: Radius.circular(30), bottomRight: Radius.circular(30)),
