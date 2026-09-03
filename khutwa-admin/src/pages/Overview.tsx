@@ -2,20 +2,31 @@ import { useNavigate } from 'react-router-dom';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
 import { PageHeader } from '../components/PageHeader';
-import { alerts, chart, districts, kpis, leaders } from '../data/mockData';
+import { alerts, chart, districts, leaders } from '../data/mockData';
 import { useRange } from '../lib/useRange';
+import { useApi } from '../lib/useApi';
+import { fetchOverview } from '../lib/adminApi';
+import { mapOverviewToKpis } from '../lib/mappers';
 
+// Alerts, the daily bookings chart, district coverage, and the top-performer
+// leaderboard have no backing admin endpoint yet (no time-series, geo, or
+// per-therapist ranking aggregation on the backend) — these sections stay on
+// mock data. TODO(backend): no endpoint yet for chart/districts/alerts/leaders.
 export function Overview() {
   const { t, pick, num, money, kmoney, pct } = useLang();
   const { showToast } = useToast();
   const { range, setRange } = useRange();
   const navigate = useNavigate();
+  const { data: overview, loading, error } = useApi(fetchOverview);
+  const kpis = overview ? mapOverviewToKpis(overview) : [];
 
   return (
     <div className="animate-scIn flex flex-1 min-h-0 flex-col">
       <PageHeader title={t('titleOverview')} subtitle={t('subOverview')} range={range} onRangeChange={setRange} />
       <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
         <div className="flex flex-col gap-[22px]">
+          {loading ? <div className="text-sm text-[#6B807C]">Loading…</div> : null}
+          {error ? <div className="rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}
           <div className="grid grid-cols-4 gap-4">
             {kpis.map((k) => {
               const up = k.trendPct >= 0;

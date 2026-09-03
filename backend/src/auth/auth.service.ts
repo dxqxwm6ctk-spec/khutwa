@@ -1,0 +1,224 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { Gender, Role, VerificationStage } from '@prisma/client';
+import * as crypto from 'crypto';
+import { PrismaService } from '../prisma/prisma.service';
+import { SmsService } from './sms.service';
+
+const OTP_TTL_MS = 5 * 60 * 1000;
+const ACCESS_TOKEN_TTL = '2h';
+const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+// OTP flood limits. The reference project backs this with Redis so it works
+// across multiple instances; Redis isn't available in this setup, so this is
+// a simple in-memory Map scoped to this single process. Good enough for dev
+// / a single-instance deployment — move to Redis (INCR + EXPIRE, same shape
+// as the reference's assertNotFlooded) before running more than one API
+// instance in production.
+const OTP_REQUEST_MAX = 5;
+const OTP_REQUEST_WINDOW_MS = 15 * 60 * 1000;
+const OTP_VERIFY_MAX = 8;
+const OTP_VERIFY_WINDOW_MS = 15 * 60 * 1000;
+
+interface FloodBucket {
+  count: number;
+  resetAt: number;
+}
+
+const isProduction = () => process.env.NODE_ENV === 'production';
+
+@Injectable()
+export class AuthService {
+  private floodBuckets = new Map<string, FloodBucket>();
+
+  constructor(
+    private prisma: PrismaService,
+    private jwt: JwtService,
+    private sms: SmsService,
+  ) {}
+
+  /** Blocks flooding a phone number with OTP requests or code guesses — the
+   * key is shared between the two actions under different limits/windows. */
+  private assertNotFlooded(
+    scope: 'request' | 'verify',
+    phone: string,
+    max: number,
+    windowMs: number,
+  ) {
+    const key = `${scope}:${phone}`;
+    const now = Date.now();
+    const bucket = this.floodBuckets.get(key);
+    if (!bucket || bucket.resetAt <= now) {
+      this.floodBuckets.set(key, { count: 1, resetAt: now + windowMs });
+      return;
+    }
+    bucket.count += 1;
+    if (bucket.count > max) {
+      throw new ForbiddenException('Too many attempts — try again in a few minutes');
+    }
+  }
+
+  private normalizePhone(raw: string): string {
+    let p = raw.replace(/[\s-]/g, '');
+    if (p.startsWith('00962')) p = '+962' + p.slice(5);
+    if (p.startsWith('962')) p = '+' + p;
+    if (p.startsWith('07')) p = '+962' + p.slice(1);
+    if (p.startsWith('7') && p.length === 9) p = '+962' + p;
+    if (!/^\+9627\d{8}$/.test(p)) {
+      throw new BadRequestException('Invalid Jordanian phone number');
+    }
+    return p;
+  }
+
+  private generateOtp(): string {
+    // crypto.randomInt is a CSPRNG — unlike Math.random(), its output can't
+    // be predicted from observed values, which matters for anything gating
+    // account access.
+    return String(crypto.randomInt(100000, 1000000));
+  }
+
+  private hashToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
+  private async issueTokenPair(user: { id: string; role: Role; phone: string }) {
+    const accessToken = await this.jwt.signAsync(
+      { sub: user.id, role: user.role, phone: user.phone },
+      { expiresIn: ACCESS_TOKEN_TTL },
+    );
+    const refreshToken = crypto.randomBytes(32).toString('hex');
+    await this.prisma.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: this.hashToken(refreshToken),
+        expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+      },
+    });
+    return { accessToken, refreshToken };
+  }
+
+  async requestOtp(rawPhone: string) {
+    const phone = this.normalizePhone(rawPhone);
+    this.assertNotFlooded('request', phone, OTP_REQUEST_MAX, OTP_REQUEST_WINDOW_MS);
+    const code = this.generateOtp();
+    await this.prisma.otpCode.create({
+      data: { phone, code, expiresAt: new Date(Date.now() + OTP_TTL_MS) },
+    });
+    await this.sms.send(phone, `Your Khutwa verification code: ${code}`);
+    // The code is only echoed back when there's no real SMS provider AND
+    // we're outside production.
+    const exposeCode = !isProduction() && !this.sms.isRealProvider;
+    return {
+      phone,
+      message: 'Verification code sent',
+      ...(exposeCode ? { devCode: code } : {}),
+    };
+  }
+
+  async verifyOtp(rawPhone: string, code: string, name?: string, role?: Role) {
+    const phone = this.normalizePhone(rawPhone);
+    this.assertNotFlooded('verify', phone, OTP_VERIFY_MAX, OTP_VERIFY_WINDOW_MS);
+    const otp = await this.prisma.otpCode.findFirst({
+      where: { phone, used: false, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+    });
+    // Master code is a dev/test convenience only — never honored in production.
+    const masterCode = isProduction() ? undefined : process.env.OTP_MASTER_CODE || '123456';
+    const masterOk = masterCode !== undefined && code === masterCode;
+    if (!masterOk && (!otp || otp.code !== code)) {
+      throw new UnauthorizedException('Verification code is incorrect or expired');
+    }
+    // Only consume a real OTP row when we actually matched it — the master
+    // code path leaves the stored OTP untouched so a real code can still be
+    // used afterward.
+    if (otp && otp.code === code) {
+      await this.prisma.otpCode.update({
+        where: { id: otp.id },
+        data: { used: true },
+      });
+    }
+
+    let user = await this.prisma.user.findUnique({
+      where: { phone },
+      include: { therapistProfile: true },
+    });
+    if (!user) {
+      const requestedRole = role ?? Role.PATIENT;
+      user = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.user.create({
+          data: {
+            phone,
+            name: name?.trim() || 'Khutwa User',
+            role: requestedRole,
+          },
+        });
+        if (requestedRole === Role.THERAPIST) {
+          // TherapistProfile.gender is a required enum column with no
+          // schema default — a self-registered therapist hasn't told us
+          // their gender yet at this point, so MALE is used as an arbitrary
+          // placeholder with no domain significance, to be corrected via
+          // the (future) profile-edit endpoint.
+          await tx.therapistProfile.create({
+            data: {
+              userId: created.id,
+              category: '',
+              gender: Gender.MALE,
+              bioAr: '',
+              bioEn: '',
+              specialtyAr: '',
+              specialtyEn: '',
+              price: 0,
+              experienceYears: 0,
+              areaAr: '',
+              areaEn: '',
+              verificationStage: VerificationStage.NEW,
+            },
+          });
+        }
+        return tx.user.findUniqueOrThrow({
+          where: { id: created.id },
+          include: { therapistProfile: true },
+        });
+      });
+    }
+
+    const { accessToken, refreshToken } = await this.issueTokenPair(user);
+    return { accessToken, refreshToken, user };
+  }
+
+  async refresh(rawToken: string) {
+    if (!rawToken) throw new UnauthorizedException('Refresh token required');
+    const tokenHash = this.hashToken(rawToken);
+    const stored = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+    if (!stored || stored.revokedAt || stored.expiresAt <= new Date()) {
+      throw new UnauthorizedException('Refresh token is invalid or expired');
+    }
+    // Rotation: the presented token is dead the moment it's used, whether or
+    // not the new pair below succeeds — a leaked, already-used token cannot
+    // be replayed.
+    await this.prisma.refreshToken.update({
+      where: { id: stored.id },
+      data: { revokedAt: new Date() },
+    });
+    return this.issueTokenPair(stored.user);
+  }
+
+  async logout(rawToken: string) {
+    if (!rawToken) return { ok: true };
+    const tokenHash = this.hashToken(rawToken);
+    // Idempotent — no error if the token is already gone/unknown.
+    await this.prisma.refreshToken.updateMany({
+      where: { tokenHash, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return { ok: true };
+  }
+}

@@ -27,4 +27,36 @@ class AppNotification {
         time: time,
         isRead: isRead ?? this.isRead,
       );
+
+  /// From `GET /api/notifications`:
+  /// `{ id, kind, titleAr, titleEn, bodyAr, bodyEn, isRead, createdAt }`.
+  /// Backend `NotificationKind` has more values (REQUEST, PAYOUT, LICENSE)
+  /// than this UI enum — they fall back to [NotificationKind.reminder].
+  factory AppNotification.fromJson(Map<String, dynamic> json) {
+    final createdAt = DateTime.tryParse(json['createdAt'] as String? ?? '');
+    final time = createdAt == null ? '' : _relativeTime(createdAt);
+    return AppNotification(
+      id: json['id'] as String? ?? '',
+      kind: _kindFrom(json['kind'] as String? ?? ''),
+      title: Bi(json['titleAr'] as String? ?? '', json['titleEn'] as String? ?? ''),
+      body: Bi(json['bodyAr'] as String? ?? '', json['bodyEn'] as String? ?? ''),
+      time: Bi(time, time),
+      isRead: json['isRead'] as bool? ?? false,
+    );
+  }
+
+  static NotificationKind _kindFrom(String backendKind) => switch (backendKind) {
+        'MESSAGE' => NotificationKind.message,
+        'REVIEW' => NotificationKind.review,
+        'PROMO' => NotificationKind.promo,
+        _ => NotificationKind.reminder, // REMINDER, REQUEST, PAYOUT, LICENSE
+      };
+
+  static String _relativeTime(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inDays >= 1) return '${diff.inDays}d ago';
+    if (diff.inHours >= 1) return '${diff.inHours}h ago';
+    if (diff.inMinutes >= 1) return '${diff.inMinutes}m ago';
+    return 'now';
+  }
 }

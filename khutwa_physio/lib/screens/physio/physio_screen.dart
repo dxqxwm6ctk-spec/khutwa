@@ -2,25 +2,53 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/bi.dart';
+import '../../models/review.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
 import '../../widgets/star_rating.dart';
 
-class PhysioScreen extends StatelessWidget {
+class PhysioScreen extends StatefulWidget {
   const PhysioScreen({super.key, required this.providerId});
 
-  final int providerId;
+  final String providerId;
+
+  @override
+  State<PhysioScreen> createState() => _PhysioScreenState();
+}
+
+class _PhysioScreenState extends State<PhysioScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final app = pv.Provider.of<AppState>(context, listen: false);
+      app.selectProvider(widget.providerId);
+      app.loadSelectedProvider();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final lang = app.lang;
-    final p = MockData.providerById(providerId);
+    final providerId = widget.providerId;
+    final p = app.selectedProviderDetail;
     final bookmarked = app.isBookmarked(providerId);
+
+    if (p == null) {
+      return Scaffold(
+        body: Center(
+          child: app.selectedProviderLoading
+              ? const CircularProgressIndicator()
+              : Text(lang == 'ar' ? 'تعذّر تحميل الملف' : 'Could not load profile'),
+        ),
+      );
+    }
+
+    final reviews = app.selectedProviderReviews.cast<Review>();
 
     return Scaffold(
       body: Column(
@@ -120,7 +148,7 @@ class PhysioScreen extends StatelessWidget {
                       const SizedBox(height: 22),
                       Text(t.reviews, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 11),
-                      for (final r in MockData.reviews) ...[
+                      for (final r in reviews) ...[
                         Container(
                           padding: const EdgeInsets.all(15),
                           margin: const EdgeInsets.only(bottom: 10),

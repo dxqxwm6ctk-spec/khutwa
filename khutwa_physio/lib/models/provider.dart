@@ -21,7 +21,9 @@ class Provider {
     required this.tags,
   });
 
-  final int id;
+  /// Backend therapist id (TherapistProfile.userId, a cuid). Mock data used a
+  /// small int here; the live API uses the user's string id.
+  final String id;
   final String category; // sports, postop, neuro, back, peds
   final String gender; // f, m
   final double rating;
@@ -37,4 +39,45 @@ class Provider {
   final Bi next;
   final Bi bio;
   final List<Bi> tags;
+
+  /// Builds a [Provider] from `GET /api/therapists` (list) or
+  /// `GET /api/therapists/:id` (detail) response shape:
+  /// `{ userId, category, gender, bioAr, bioEn, specialtyAr, specialtyEn,
+  ///    price, experienceYears, areaAr, areaEn, rating, ratingCount,
+  ///    sessionsCount, user: { id, name, phone, avatarInitials } }`.
+  /// The backend has no per-provider "distance" or "next available slot"
+  /// concept yet, so [distanceKm] defaults to 0 and [next] to an empty
+  /// bilingual string — screens showing them will just show "0 km"/blank
+  /// until a real endpoint exists.
+  factory Provider.fromJson(Map<String, dynamic> json) {
+    final user = json['user'] as Map<String, dynamic>?;
+    final name = (user?['name'] as String?)?.trim() ?? '';
+    final initials = _initialsFrom(name);
+    final genderRaw = (json['gender'] as String?)?.toUpperCase();
+    return Provider(
+      id: json['userId'] as String? ?? user?['id'] as String? ?? '',
+      category: json['category'] as String? ?? '',
+      gender: genderRaw == 'FEMALE' ? 'f' : 'm',
+      rating: (json['rating'] as num?)?.toDouble() ?? 5.0,
+      reviewCount: (json['ratingCount'] as num?)?.toInt() ?? 0,
+      price: (json['price'] as num?)?.toInt() ?? 0,
+      distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 0.0,
+      experienceYears: (json['experienceYears'] as num?)?.toInt() ?? 0,
+      sessionsCount: (json['sessionsCount'] as num?)?.toInt() ?? 0,
+      initials: Bi(initials, initials),
+      name: Bi(name, name),
+      spec: Bi(json['specialtyAr'] as String? ?? '', json['specialtyEn'] as String? ?? ''),
+      area: Bi(json['areaAr'] as String? ?? '', json['areaEn'] as String? ?? ''),
+      next: const Bi('', ''),
+      bio: Bi(json['bioAr'] as String? ?? '', json['bioEn'] as String? ?? ''),
+      tags: const [],
+    );
+  }
+
+  static String _initialsFrom(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts.first.substring(0, 1);
+    return parts.first.substring(0, 1) + parts.last.substring(0, 1);
+  }
 }

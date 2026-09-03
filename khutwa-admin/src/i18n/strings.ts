@@ -134,6 +134,21 @@ export const strings = {
   tEscalate: ['رُفّعت الشكوى للمراجعة القانونية', 'Escalated to legal review'] as Bi,
   tInvite: ['أُرسلت دعوة الانضمام', 'Invitation sent'] as Bi,
   tRun: ['جارٍ تنفيذ ٥ تحويلات بقيمة ٤١٢ د.أ', 'Running 5 payouts worth 412 JOD'] as Bi,
+
+  loginTitle: ['تسجيل دخول المالك', 'Owner sign-in'] as Bi,
+  loginSubtitle: ['أدخل رقم هاتفك لتلقّي رمز التحقق', 'Enter your phone number to receive a verification code'] as Bi,
+  loginPhoneLabel: ['رقم الهاتف', 'Phone number'] as Bi,
+  loginPhonePh: ['+962790000001', '+962790000001'] as Bi,
+  loginSendCode: ['أرسل الرمز', 'Send code'] as Bi,
+  loginSending: ['جارٍ الإرسال...', 'Sending...'] as Bi,
+  loginCodeLabel: ['رمز التحقق', 'Verification code'] as Bi,
+  loginCodeSentTo: ['أُرسل رمز إلى', 'Code sent to'] as Bi,
+  loginVerify: ['تحقّق وتابع', 'Verify & continue'] as Bi,
+  loginVerifying: ['جارٍ التحقق...', 'Verifying...'] as Bi,
+  loginChangeNumber: ['تغيير الرقم', 'Change number'] as Bi,
+  loginNotAdmin: ['هذا الحساب غير مخوّل بالدخول إلى لوحة الإدارة', 'This account is not authorized for the admin console'] as Bi,
+  loginDevCode: ['رمز التطوير', 'Dev code'] as Bi,
+  logout: ['تسجيل الخروج', 'Log out'] as Bi,
 };
 
 export type StringKey = keyof typeof strings;

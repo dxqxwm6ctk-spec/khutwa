@@ -1,0 +1,359 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  PATIENT
+  THERAPIST
+  ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  EN_ROUTE
+  ARRIVED
+  IN_SESSION
+  DONE
+  CANCELLED
+  DECLINED
+}
+
+enum SessionMode {
+  HOME
+  ONLINE
+}
+
+enum PaymentMethodType {
+  CASH
+  CARD
+  CLIQ
+  WALLET
+}
+
+enum PaymentCollection {
+  CASH
+  APP
+}
+
+enum PayoutStatus {
+  PENDING
+  SETTLED
+}
+
+enum VerificationStage {
+  NEW
+  REVIEW
+  DOCS_MISSING
+  APPROVED
+  REJECTED
+}
+
+enum NotificationKind {
+  REMINDER
+  MESSAGE
+  REVIEW
+  PROMO
+  REQUEST
+  PAYOUT
+  LICENSE
+}
+
+model User {
+  id             String   @id @default(cuid())
+  phone          String   @unique
+  name           String
+  role           Role     @default(PATIENT)
+  avatarInitials String?
+  createdAt      DateTime @default(now())
+
+  therapistProfile    TherapistProfile?
+  addresses           Address[]
+  familyMembers       FamilyMember[]
+  bookmarks           Bookmark[]
+  patientAppointments Appointment[]  @relation("PatientAppointments")
+  chatMessages        ChatMessage[]
+  notifications       Notification[]
+  reviewsWritten      Review[]       @relation("ReviewAuthor")
+  refreshTokens       RefreshToken[]
+}
+
+model TherapistProfile {
+  userId              String    @id
+  user                User      @relation(fields: [userId], references: [id])
+  category             String
+  gender              Gender
+  bioAr               String
+  bioEn               String
+  specialtyAr         String
+  specialtyEn         String
+  price               Int
+  experienceYears     Int
+  areaAr              String
+  areaEn              String
+  lat                 Float?
+  lng                 Float?
+  serviceRadiusKm     Float     @default(8)
+  licenseNumber       String?
+  licenseValidUntil   DateTime?
+  rating              Float     @default(5)
+  ratingCount         Int       @default(0)
+  sessionsCount       Int       @default(0)
+  isAvailable         Boolean   @default(true)
+  autoAcceptRequests  Boolean   @default(false)
+  availabilityHoursAr String    @default("")
+  availabilityHoursEn String    @default("")
+  verificationStage   VerificationStage @default(NEW)
+  bankAccountLast4    String?
+  bankName            String?
+
+  appointments Appointment[] @relation("TherapistAppointments")
+  reviews      Review[]
+  payouts      Payout[]
+
+  @@index([category])
+  @@index([verificationStage])
+}
+
+model Address {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+  titleAr   String
+  titleEn   String
+  detailAr  String
+  detailEn  String
+  lat       Float?
+  lng       Float?
+  isDefault Boolean @default(false)
+}
+
+model FamilyMember {
+  id         String @id @default(cuid())
+  userId     String
+  user       User   @relation(fields: [userId], references: [id])
+  nameAr     String
+  nameEn     String
+  relationAr String
+  relationEn String
+  age        Int
+  initials   String
+}
+
+model Appointment {
+  id                String            @id @default(cuid())
+  patientId         String
+  patient           User              @relation("PatientAppointments", fields: [patientId], references: [id])
+  therapistId       String
+  therapist         TherapistProfile  @relation("TherapistAppointments", fields: [therapistId], references: [userId])
+  familyMemberId    String?
+  addressId         String?
+  mode              SessionMode       @default(HOME)
+  scheduledAt       DateTime
+  durationMinutes   Int               @default(60)
+  status            AppointmentStatus @default(PENDING)
+  fee               Int
+  transportFee      Int               @default(3)
+  promoDiscount     Int               @default(0)
+  conditionAr       String
+  conditionEn       String
+  patientNoteAr     String?
+  patientNoteEn     String?
+  paymentMethod     PaymentMethodType @default(CASH)
+  paymentCollection PaymentCollection?
+  paidAt            DateTime?
+
+  startedAt      DateTime?
+  elapsedSeconds Int?
+  painScore      Int?
+  sessionNoteAr  String?
+  sessionNoteEn  String?
+
+  requestExpiresAt DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  statusHistory  AppointmentStatusEvent[]
+  exerciseChecks AppointmentExercise[]
+  homePlanItems  AppointmentHomePlanItem[]
+  files          AppointmentFile[]
+  review         Review?
+  payout         Payout?
+
+  @@index([patientId])
+  @@index([therapistId])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+model AppointmentStatusEvent {
+  id            String            @id @default(cuid())
+  appointmentId String
+  appointment   Appointment       @relation(fields: [appointmentId], references: [id])
+  status        AppointmentStatus
+  createdAt     DateTime          @default(now())
+}
+
+model AppointmentFile {
+  id            String      @id @default(cuid())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  titleAr       String
+  titleEn       String
+  kind          String
+  url           String
+  createdAt     DateTime    @default(now())
+}
+
+model Exercise {
+  id      String @id @default(cuid())
+  titleAr String
+  titleEn String
+  metaAr  String
+  metaEn  String
+  kind    String
+}
+
+model AppointmentExercise {
+  id            String      @id @default(cuid())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  exerciseId    String
+  done          Boolean     @default(false)
+
+  @@unique([appointmentId, exerciseId])
+}
+
+model AppointmentHomePlanItem {
+  id            String      @id @default(cuid())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  exerciseId    String
+  selected      Boolean     @default(true)
+
+  @@unique([appointmentId, exerciseId])
+}
+
+model PatientExerciseLog {
+  id         String   @id @default(cuid())
+  patientId  String
+  exerciseId String
+  date       DateTime @db.Date
+  done       Boolean  @default(true)
+
+  @@unique([patientId, exerciseId, date])
+}
+
+model Review {
+  id            String           @id @default(cuid())
+  appointmentId String           @unique
+  appointment   Appointment      @relation(fields: [appointmentId], references: [id])
+  therapistId   String
+  therapist     TherapistProfile @relation(fields: [therapistId], references: [userId])
+  authorId      String
+  author        User             @relation("ReviewAuthor", fields: [authorId], references: [id])
+  stars         Int
+  textAr        String
+  textEn        String
+  createdAt     DateTime         @default(now())
+
+  @@index([therapistId])
+}
+
+model Bookmark {
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  therapistId String
+  createdAt   DateTime @default(now())
+
+  @@id([userId, therapistId])
+}
+
+model ChatThread {
+  id          String   @id @default(cuid())
+  patientId   String
+  therapistId String
+  createdAt   DateTime @default(now())
+  messages    ChatMessage[]
+
+  @@unique([patientId, therapistId])
+}
+
+model ChatMessage {
+  id        String     @id @default(cuid())
+  threadId  String
+  thread    ChatThread @relation(fields: [threadId], references: [id])
+  senderId  String
+  sender    User       @relation(fields: [senderId], references: [id])
+  text      String
+  createdAt DateTime   @default(now())
+
+  @@index([threadId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id])
+  kind      NotificationKind
+  titleAr   String
+  titleEn   String
+  bodyAr    String
+  bodyEn    String
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
+}
+
+model Payout {
+  id            String           @id @default(cuid())
+  therapistId   String
+  therapist     TherapistProfile @relation(fields: [therapistId], references: [userId])
+  appointmentId String?          @unique
+  appointment   Appointment?     @relation(fields: [appointmentId], references: [id])
+  amount        Int
+  status        PayoutStatus     @default(PENDING)
+  createdAt     DateTime         @default(now())
+  settledAt     DateTime?
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([phone])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  tokenHash String    @unique
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+}
+
+// Added beyond the original spec: the spec's admin settings endpoint needed
+// somewhere to persist a flat key-value config blob, and no Settings model
+// existed. A minimal key-value table is the smallest addition that satisfies
+// GET/PATCH /api/admin/settings without inventing a rigid settings schema.
+model PlatformSetting {
+  key   String @id
+  value String
+}

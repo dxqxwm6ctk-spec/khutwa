@@ -21,7 +21,7 @@ class MockData {
 
   static const providers = <Provider>[
     Provider(
-      id: 0,
+      id: '0',
       category: 'sports',
       gender: 'f',
       rating: 4.9,
@@ -46,7 +46,7 @@ class MockData {
       ],
     ),
     Provider(
-      id: 1,
+      id: '1',
       category: 'postop',
       gender: 'm',
       rating: 4.7,
@@ -71,7 +71,7 @@ class MockData {
       ],
     ),
     Provider(
-      id: 2,
+      id: '2',
       category: 'neuro',
       gender: 'm',
       rating: 4.6,
@@ -96,7 +96,7 @@ class MockData {
       ],
     ),
     Provider(
-      id: 3,
+      id: '3',
       category: 'back',
       gender: 'f',
       rating: 4.8,
@@ -121,7 +121,7 @@ class MockData {
       ],
     ),
     Provider(
-      id: 4,
+      id: '4',
       category: 'peds',
       gender: 'f',
       rating: 4.9,
@@ -146,7 +146,7 @@ class MockData {
     ),
   ];
 
-  static Provider providerById(int id) => providers.firstWhere((p) => p.id == id);
+  static Provider providerById(String id) => providers.firstWhere((p) => p.id == id);
 
   static const reviews = <Review>[
     Review(
@@ -252,28 +252,28 @@ class MockData {
     Booking(
       id: 'BK-1',
       tab: BookingTab.upcoming,
-      providerId: 0,
+      providerId: '0',
       detail: const Bi('اليوم، 4:00 م — جلسة منزلية', 'Today, 4:00 PM — Home session'),
       status: BookingStatus.confirmed,
     ),
     Booking(
       id: 'BK-2',
       tab: BookingTab.upcoming,
-      providerId: 3,
+      providerId: '3',
       detail: const Bi('الجمعة، 10:30 ص — جلسة منزلية', 'Friday, 10:30 AM — Home session'),
       status: BookingStatus.pending,
     ),
     Booking(
       id: 'BK-3',
       tab: BookingTab.past,
-      providerId: 1,
+      providerId: '1',
       detail: const Bi('12 أغسطس، 2:00 م — جلسة منزلية', 'Aug 12, 2:00 PM — Home session'),
       status: BookingStatus.done,
     ),
     Booking(
       id: 'BK-4',
       tab: BookingTab.past,
-      providerId: 2,
+      providerId: '2',
       detail: const Bi('2 أغسطس، 9:00 ص — جلسة منزلية', 'Aug 2, 9:00 AM — Home session'),
       status: BookingStatus.cancelled,
     ),

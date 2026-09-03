@@ -31,8 +31,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final app = pv.Provider.of<AppState>(context);
     final lang = app.lang;
     final ar = lang == 'ar';
-    final p = MockData.providerById(app.selectedProviderId);
+    final p = app.selectedProviderDetail;
     final unit = ar ? 'د.أ' : 'JOD';
+
+    if (p == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(t.paymentMethod)),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(t.paymentMethod)),
@@ -140,8 +147,26 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ),
           StickyBottomBar(
             child: ElevatedButton(
-              onPressed: () => context.push('/confirm'),
-              child: Text(t.confirmAndPay),
+              onPressed: app.bookingSubmitting
+                  ? null
+                  : () async {
+                      final ok = await app.confirmBooking();
+                      if (!context.mounted) return;
+                      if (ok) {
+                        context.push('/confirm');
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(app.bookingError ?? (ar ? 'حدث خطأ' : 'Something went wrong'))),
+                        );
+                      }
+                    },
+              child: app.bookingSubmitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text(t.confirmAndPay),
             ),
           ),
         ],

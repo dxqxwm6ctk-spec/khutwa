@@ -1,0 +1,61 @@
+import {
+  CanActivate,
+  createParamDecorator,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  SetMetadata,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { JwtService } from '@nestjs/jwt';
+import { Role } from '@prisma/client';
+
+export interface AuthUser {
+  id: string;
+  role: Role;
+  phone: string;
+}
+
+export const ROLES_KEY = 'roles';
+export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
+
+export const CurrentUser = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): AuthUser => {
+    return ctx.switchToHttp().getRequest().user;
+  },
+);
+
+@Injectable()
+export class JwtAuthGuard implements CanActivate {
+  constructor(
+    private jwt: JwtService,
+    private reflector: Reflector,
+  ) {}
+
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const req = ctx.switchToHttp().getRequest();
+    const header: string | undefined = req.headers['authorization'];
+    const token = header?.startsWith('Bearer ') ? header.slice(7) : undefined;
+    if (!token) throw new UnauthorizedException('Login required');
+    try {
+      const payload = await this.jwt.verifyAsync(token);
+      req.user = {
+        id: payload.sub,
+        role: payload.role,
+        phone: payload.phone,
+      } as AuthUser;
+    } catch {
+      throw new UnauthorizedException('Invalid or expired session');
+    }
+
+    const roles = this.reflector.getAllAndOverride<Role[] | undefined>(
+      ROLES_KEY,
+      [ctx.getHandler(), ctx.getClass()],
+    );
+    if (roles?.length && !roles.includes(req.user.role)) {
+      throw new ForbiddenException('You do not have access to this resource');
+    }
+    return true;
+  }
+}

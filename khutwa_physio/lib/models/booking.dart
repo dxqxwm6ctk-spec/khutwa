@@ -14,11 +14,50 @@ class Booking {
     required this.providerId,
     required this.detail,
     required this.status,
+    this.providerName = const Bi('', ''),
+    this.providerInitials = const Bi('', ''),
   });
 
   final String id;
   final BookingTab tab;
-  final int providerId;
+  final String providerId;
   final Bi detail;
   final BookingStatus status;
+
+  /// Carried directly from the appointment's embedded `therapist` so the
+  /// bookings list doesn't need a separate lookup by id (unlike the old
+  /// mock-data flow, which resolved providerId via `MockData.providerById`).
+  final Bi providerName;
+  final Bi providerInitials;
+
+  /// From `GET /api/appointments/mine?tab=upcoming|past`:
+  /// `{ id, status, scheduledAt, mode, therapist: { userId, user: { name } } }`.
+  /// [tab] is passed in separately since the backend splits by query param
+  /// rather than returning it per-item.
+  factory Booking.fromJson(Map<String, dynamic> json, BookingTab tab) {
+    final therapist = json['therapist'] as Map<String, dynamic>?;
+    final therapistUser = therapist?['user'] as Map<String, dynamic>?;
+    final name = (therapistUser?['name'] as String?)?.trim() ?? '';
+    final initials = name.isEmpty ? '?' : name.substring(0, 1);
+    final scheduledAt = DateTime.tryParse(json['scheduledAt'] as String? ?? '');
+    final detailText = scheduledAt == null
+        ? ''
+        : '${scheduledAt.day}/${scheduledAt.month} ${scheduledAt.hour.toString().padLeft(2, '0')}:${scheduledAt.minute.toString().padLeft(2, '0')}';
+    return Booking(
+      id: json['id'] as String? ?? '',
+      tab: tab,
+      providerId: therapist?['userId'] as String? ?? '',
+      detail: Bi(detailText, detailText),
+      status: _statusFrom(json['status'] as String? ?? ''),
+      providerName: Bi(name, name),
+      providerInitials: Bi(initials, initials),
+    );
+  }
+
+  static BookingStatus _statusFrom(String backendStatus) => switch (backendStatus) {
+        'PENDING' => BookingStatus.pending,
+        'DONE' => BookingStatus.done,
+        'CANCELLED' || 'DECLINED' => BookingStatus.cancelled,
+        _ => BookingStatus.confirmed, // CONFIRMED, EN_ROUTE, ARRIVED, IN_SESSION
+      };
 }

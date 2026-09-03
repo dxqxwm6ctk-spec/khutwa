@@ -146,7 +146,9 @@ class MeScreen extends StatelessWidget {
           const SizedBox(height: 20),
           OutlinedButton(
             style: OutlinedButton.styleFrom(foregroundColor: KColors.error, side: const BorderSide(color: Color(0xFFE8D3CF))),
-            onPressed: () {
+            onPressed: () async {
+              await app.logout();
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.toastLoggedOut)));
               context.go('/welcome');
             },

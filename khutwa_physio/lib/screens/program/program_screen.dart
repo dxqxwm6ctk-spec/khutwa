@@ -2,15 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/bi.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
 import '../../widgets/sticky_bottom_bar.dart';
 
-class ProgramScreen extends StatelessWidget {
+class ProgramScreen extends StatefulWidget {
   const ProgramScreen({super.key});
+
+  @override
+  State<ProgramScreen> createState() => _ProgramScreenState();
+}
+
+class _ProgramScreenState extends State<ProgramScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final app = pv.Provider.of<AppState>(context, listen: false);
+      // The exercise endpoints are patient-authenticated; a guest has no
+      // token, so skip the call and show the sign-in prompt instead.
+      if (app.isLoggedIn) app.loadExerciseProgram();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -18,10 +33,19 @@ class ProgramScreen extends StatelessWidget {
     final app = pv.Provider.of<AppState>(context);
     final lang = app.lang;
     final ar = lang == 'ar';
-    final p = MockData.providerById(0);
-    final total = MockData.exercises.length;
+    final exercises = app.exercisesCatalog;
+    final total = exercises.length;
     final done = app.exercisesDoneToday.length;
     final pct = total == 0 ? 0.0 : done / total;
+    // The programme is attributed to whichever therapist the patient last
+    // opened; null until one is loaded, in which case the byline is hidden.
+    final therapist = app.selectedProviderDetail;
+    final therapistName = therapist?.name.pick(lang);
+    // Real next appointment, if the patient has one; the banner is hidden
+    // rather than showing an invented date.
+    final nextVisitLabel = app.upcomingBookings.isNotEmpty
+        ? app.upcomingBookings.first.detail.pick(lang)
+        : null;
 
     return Scaffold(
       body: Column(
@@ -58,21 +82,26 @@ class ProgramScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(t.exerciseProgram, style: const TextStyle(color: KColors.orangeTint, fontWeight: FontWeight.w700, fontSize: 18)),
-                                  Text(
-                                    ar ? 'برنامج الرُكبة — ${p.name.pick(lang)}' : 'Knee programme — ${p.name.pick(lang)}',
-                                    style: TextStyle(color: KColors.orangeTint.withValues(alpha: 0.76), fontSize: 12),
-                                  ),
+                                  if (therapistName != null)
+                                    Text(
+                                      ar ? 'من $therapistName' : 'from $therapistName',
+                                      style: TextStyle(color: KColors.orangeTint.withValues(alpha: 0.76), fontSize: 12),
+                                    ),
                                 ],
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 20),
+                        // Only today's completion is tracked server-side;
+                        // session-count and streak have no backing data yet,
+                        // so they are not shown rather than invented.
                         Row(
                           children: [
-                            _statTile(ar ? '٣ / ٨' : '3 / 8', t.sessionsProgress),
-                            _statTile(localizeNumber(6, lang), t.streakDays),
-                            _statTile(localizeNumber(done * 4, lang), t.minutes),
+                            _statTile(
+                              '${localizeNumber(done, lang)} / ${localizeNumber(total, lang)}',
+                              t.todaysExercises,
+                            ),
                           ],
                         ),
                       ],
@@ -98,66 +127,79 @@ class ProgramScreen extends StatelessWidget {
                         child: LinearProgressIndicator(value: pct, minHeight: 8, backgroundColor: KColors.hoverBg, color: KColors.orange),
                       ),
                       const SizedBox(height: 12),
-                      for (final ex in MockData.exercises) ...[
-                        _ExerciseTile(
-                          title: ex.title.pick(lang),
-                          meta: ex.meta.pick(lang),
-                          done: app.exercisesDoneToday.contains(ex.id),
-                          onTap: () => app.toggleExercise(ex.id),
+                      if (!app.isLoggedIn)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 28),
+                          child: Center(
+                            child: Column(
+                              children: [
+                                Text(
+                                  ar
+                                      ? 'سجّل الدخول لعرض برنامجك'
+                                      : 'Sign in to see your programme',
+                                  style: const TextStyle(color: KColors.muted),
+                                ),
+                                const SizedBox(height: 12),
+                                ElevatedButton(
+                                  onPressed: () => context.go('/welcome'),
+                                  child: Text(t.getStarted),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else if (app.exercisesLoading && exercises.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 28),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (exercises.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 28),
+                          child: Center(
+                            child: Text(
+                              ar ? 'لا توجد تمارين بعد' : 'No exercises yet',
+                              style: const TextStyle(color: KColors.muted),
+                            ),
+                          ),
+                        )
+                      else
+                        for (final ex in exercises) ...[
+                          _ExerciseTile(
+                            title: ex.title.pick(lang),
+                            meta: ex.meta.pick(lang),
+                            done: app.exercisesDoneToday.contains(ex.id),
+                            onTap: () => app.toggleExercise(ex.id),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                      if (nextVisitLabel != null) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(18)),
+                          child: Text(
+                            ar ? 'الجلسة المنزلية القادمة: $nextVisitLabel' : 'Next home visit: $nextVisitLabel',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF3D5B56)),
+                          ),
                         ),
-                        const SizedBox(height: 10),
                       ],
-                      const SizedBox(height: 12),
-                      Text(t.therapistNote, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.all(15),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(19), border: Border.all(color: KColors.cardBorder)),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 20,
-                              backgroundColor: KColors.tealTint,
-                              child: Text(p.initials.pick(lang), style: const TextStyle(color: KColors.teal, fontWeight: FontWeight.w700, fontSize: 12)),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                ar
-                                    ? 'إذا حسّيت شد بالعضلة الخلفية، خفّف التكرارات للنصف ولا توقف البرنامج.'
-                                    : 'If your hamstring tightens, cut the reps in half rather than stopping.',
-                                style: const TextStyle(fontSize: 13.5, color: KColors.bodyText, height: 1.8),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(18)),
-                        child: Text(
-                          ar ? 'الجلسة المنزلية القادمة: الأحد ٥:٣٠م' : 'Next home visit: Sunday 5:30 PM',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF3D5B56)),
-                        ),
-                      ),
                     ],
                   ),
                 ),
               ],
             ),
           ),
+          // Each tick is saved to the server as it happens, so this is a
+          // status line rather than a submit button.
           StickyBottomBar(
             child: ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: app.dayLogged ? KColors.disabled : KColors.teal),
-              onPressed: app.dayLogged
-                  ? null
-                  : () {
-                      app.logDay();
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.loggedToday)));
-                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: app.dayLogged ? KColors.disabled : KColors.teal,
+              ),
+              onPressed: null,
               child: Text(app.dayLogged ? t.loggedToday : t.logDay),
             ),
           ),

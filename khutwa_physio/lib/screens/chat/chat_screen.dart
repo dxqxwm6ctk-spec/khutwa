@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' as pv;
 
@@ -17,29 +15,33 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final controller = TextEditingController();
-  bool typing = false;
-  Timer? _typingTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final app = pv.Provider.of<AppState>(context, listen: false);
+      if (app.selectedProviderId.isNotEmpty) {
+        app.loadChatThread(app.selectedProviderId);
+        if (app.selectedProviderDetail == null) {
+          app.loadSelectedProvider();
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {
     controller.dispose();
-    _typingTimer?.cancel();
     super.dispose();
   }
 
   void _send([String? text]) {
     final app = pv.Provider.of<AppState>(context, listen: false);
     final body = text ?? controller.text;
-    if (body.trim().isEmpty) return;
-    app.sendChatMessage(body);
+    if (body.trim().isEmpty || app.selectedProviderId.isEmpty) return;
+    app.sendChatMessage(app.selectedProviderId, body);
     controller.clear();
-    setState(() => typing = true);
-    _typingTimer?.cancel();
-    _typingTimer = Timer(const Duration(milliseconds: 1400), () {
-      if (!mounted) return;
-      setState(() => typing = false);
-      app.receiveAutoReply();
-    });
   }
 
   @override
@@ -47,7 +49,11 @@ class _ChatScreenState extends State<ChatScreen> {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final lang = app.lang;
-    final p = MockData.providerById(app.selectedProviderId);
+    final p = app.selectedProviderDetail;
+
+    if (p == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -81,11 +87,8 @@ class _ChatScreenState extends State<ChatScreen> {
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.all(18),
-              itemCount: app.chatMessages.length + (typing ? 1 : 0),
+              itemCount: app.chatMessages.length,
               itemBuilder: (context, i) {
-                if (i == app.chatMessages.length) {
-                  return const Align(alignment: Alignment.centerLeft, child: _TypingBubble());
-                }
                 final m = app.chatMessages[i];
                 return Align(
                   alignment: m.fromPatient ? Alignment.centerRight : Alignment.centerLeft,
@@ -179,34 +182,3 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 }
 
-class _TypingBubble extends StatelessWidget {
-  const _TypingBubble();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _Dot(),
-          SizedBox(width: 5),
-          _Dot(),
-          SizedBox(width: 5),
-          _Dot(),
-        ],
-      ),
-    );
-  }
-}
-
-class _Dot extends StatelessWidget {
-  const _Dot();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(width: 7, height: 7, decoration: const BoxDecoration(color: KColors.teal, shape: BoxShape.circle));
-  }
-}

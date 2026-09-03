@@ -68,7 +68,7 @@ class WelcomeScreen extends StatelessWidget {
                 const SizedBox(height: 40),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: KColors.tealDark),
-                  onPressed: () => context.go('/auth'),
+                  onPressed: () => context.go('/role'),
                   child: Text(t.getStarted),
                 ),
                 const SizedBox(height: 12),

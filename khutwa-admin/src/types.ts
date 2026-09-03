@@ -141,3 +141,109 @@ export interface ToggleSetting {
   label: Bi;
   meta: Bi;
 }
+
+// ---------------------------------------------------------------------------
+// Real API shapes (src/lib/api.ts, src/lib/authApi.ts) and the mapper
+// functions in src/lib/mappers.ts that adapt them into the Bi-tuple UI types
+// above. The backend has no Arabic/English split for operational data like
+// person names or enum statuses — those are single flat strings. Mappers use
+// the same string for both halves of a Bi tuple in that case, and the real
+// per-language fields (nameAr/nameEn, conditionAr/conditionEn, etc.) where
+// the schema actually has them.
+
+export type ApiRole = 'PATIENT' | 'THERAPIST' | 'ADMIN';
+
+export interface AdminUser {
+  id: string;
+  phone: string;
+  name: string;
+  role: ApiRole;
+  avatarInitials: string | null;
+  createdAt: string;
+}
+
+export interface ApiOverview {
+  appointmentsThisMonth: number;
+  doneThisMonth: number;
+  gmvThisMonth: number;
+  activeTherapists: number;
+  newPatientsThisMonth: number;
+}
+
+export type ApiAppointmentStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'EN_ROUTE'
+  | 'ARRIVED'
+  | 'IN_SESSION'
+  | 'DONE'
+  | 'CANCELLED'
+  | 'DECLINED';
+
+export type ApiPaymentMethod = 'CASH' | 'CARD' | 'CLIQ' | 'WALLET';
+
+export interface ApiTherapistProfile {
+  userId: string;
+  category: string;
+  specialtyAr: string;
+  specialtyEn: string;
+  areaAr: string;
+  areaEn: string;
+  price: number;
+  experienceYears: number;
+  licenseNumber: string | null;
+  verificationStage: 'NEW' | 'REVIEW' | 'DOCS_MISSING' | 'APPROVED' | 'REJECTED';
+  rating: number;
+  ratingCount: number;
+  sessionsCount: number;
+  user: { id: string; name: string; phone: string; createdAt?: string };
+}
+
+export interface ApiAppointment {
+  id: string;
+  scheduledAt: string;
+  status: ApiAppointmentStatus;
+  fee: number;
+  paymentMethod: ApiPaymentMethod;
+  conditionAr: string;
+  conditionEn: string;
+  patient: { id: string; name: string; phone: string };
+  therapist: ApiTherapistProfile;
+}
+
+export interface ApiVerificationQueueItem {
+  userId: string;
+  category: string;
+  specialtyAr: string;
+  specialtyEn: string;
+  areaAr: string;
+  areaEn: string;
+  price: number;
+  experienceYears: number;
+  licenseNumber: string | null;
+  verificationStage: 'NEW' | 'REVIEW' | 'DOCS_MISSING' | 'APPROVED' | 'REJECTED';
+  user: { id: string; name: string; phone: string; createdAt: string };
+}
+
+export interface ApiPayout {
+  id: string;
+  therapistId: string;
+  appointmentId: string | null;
+  amount: number;
+  status: 'PENDING' | 'SETTLED';
+  createdAt: string;
+  settledAt: string | null;
+  therapist: { userId: string; user: { id: string; name: string } };
+}
+
+export interface ApiFinance {
+  payouts: ApiPayout[];
+  totals: {
+    pendingAmount: number;
+    pendingCount: number;
+    settledAmount: number;
+    settledCount: number;
+  };
+}
+
+export type ApiSettings = Record<string, string>;

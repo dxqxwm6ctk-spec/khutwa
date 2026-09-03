@@ -27,8 +27,7 @@ class ProviderScheduleScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(t.providerSchedule, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600)),
                   TextButton(
@@ -88,7 +87,7 @@ class ProviderScheduleScreen extends StatelessWidget {
                 children: [
                   for (final a in MockData.providerAgenda)
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SizedBox(
                           width: 52,

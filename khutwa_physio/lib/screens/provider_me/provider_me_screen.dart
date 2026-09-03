@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
 import '../../l10n/app_localizations.dart';
@@ -210,6 +211,16 @@ class ProviderMeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(foregroundColor: KColors.error, side: const BorderSide(color: Color(0xFFE8D3CF))),
+                    onPressed: () async {
+                      await app.logout();
+                      if (!context.mounted) return;
+                      context.go('/welcome');
+                    },
+                    child: Text(t.logout),
+                  ),
+                  const SizedBox(height: 10),
                   Center(child: Text(t.providerVersion, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: KColors.mutedFainter))),
                 ],
               ),

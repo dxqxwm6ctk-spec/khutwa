@@ -1,5 +1,13 @@
 import { NavLink } from 'react-router-dom';
 import { useLang } from '../i18n/LangContext';
+import { useAuth } from '../auth/AuthContext';
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '—';
+  if (parts.length === 1) return parts[0].slice(0, 2);
+  return `${parts[0][0]}${parts[1][0]}`;
+}
 
 const navItems: { to: string; labelKey: 'navOverview' | 'navOps' | 'navVerify' | 'navFinance' | 'navQuality' | 'navSettings'; icon: string; badge?: number }[] = [
   { to: '/', labelKey: 'navOverview', icon: 'M4 13h7V4H4v9zM13 20h7v-9h-7v9zM4 20h7v-4H4v4zM13 8h7V4h-7v4z' },
@@ -12,6 +20,7 @@ const navItems: { to: string; labelKey: 'navOverview' | 'navOps' | 'navVerify' |
 
 export function Sidebar() {
   const { t, pick, num, lang, setLang } = useLang();
+  const { user, logout } = useAuth();
 
   return (
     <div className="flex w-[250px] shrink-0 flex-col bg-[#14312C] p-4 pt-6 pb-5 text-[#F6F2EC]">
@@ -92,12 +101,21 @@ export function Sidebar() {
 
       <div className="flex items-center gap-[10px] px-2 pt-[14px]">
         <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[11px] bg-[#C7622F] text-xs font-semibold text-[#F8E7DB]">
-          {t('ownerInitials')}
+          {user ? initialsOf(user.name) : t('ownerInitials')}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-[1px]">
-          <div className="text-[12.5px] font-semibold">{t('ownerName')}</div>
+          <div className="truncate text-[12.5px] font-semibold">{user?.name ?? t('ownerName')}</div>
           <div className="text-[10.5px] font-light text-white/55">{t('ownerRole')}</div>
         </div>
+        <button
+          onClick={() => void logout()}
+          title={t('logout')}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/55 hover:bg-white/[.09] hover:text-white/85"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
+          </svg>
+        </button>
       </div>
     </div>
   );

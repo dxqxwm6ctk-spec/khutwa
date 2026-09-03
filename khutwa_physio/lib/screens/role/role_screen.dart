@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../state/app_state.dart';
 import '../../theme/colors.dart';
 
-/// Shown right after a successful auth OTP: lets the person choose whether
-/// they're using Khutwa as a patient (existing home tab bar) or as a
-/// therapist/doctor (new provider tab bar). New screen added for the merge;
-/// matches WelcomeScreen's visual language (teal gradient, two large tappable
-/// cards) rather than AuthScreen's plain white background, since it is the
-/// last "onboarding" beat before the real app.
+/// Shown before auth: lets the person choose whether they're using Khutwa as
+/// a patient or as a therapist/doctor, then continues to phone/OTP. The
+/// choice is carried as [UserRole] `extra` to `/auth`, which sends it to the
+/// backend's `otp/verify` call — the backend only honors it for a brand-new
+/// phone number (an existing account keeps its stored role), so re-picking a
+/// role on a returning login is harmless.
 class RoleScreen extends StatelessWidget {
   const RoleScreen({super.key});
 
@@ -40,7 +41,7 @@ class RoleScreen extends StatelessWidget {
                 title: t.rolePatient,
                 meta: t.rolePatientMeta,
                 background: KColors.teal,
-                onTap: () => context.go('/home'),
+                onTap: () => context.go('/auth', extra: UserRole.patient),
               ),
               const SizedBox(height: 16),
               _RoleCard(
@@ -48,7 +49,7 @@ class RoleScreen extends StatelessWidget {
                 title: t.roleProvider,
                 meta: t.roleProviderMeta,
                 background: KColors.orange,
-                onTap: () => context.go('/provider/today'),
+                onTap: () => context.go('/auth', extra: UserRole.therapist),
               ),
             ],
           ),

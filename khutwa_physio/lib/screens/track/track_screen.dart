@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
@@ -27,6 +26,12 @@ class _TrackScreenState extends State<TrackScreen> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (eta > 1) setState(() => eta -= 1);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final app = pv.Provider.of<AppState>(context, listen: false);
+      if (app.selectedProviderDetail == null && app.selectedProviderId.isNotEmpty) {
+        app.loadSelectedProvider();
+      }
+    });
   }
 
   @override
@@ -41,9 +46,13 @@ class _TrackScreenState extends State<TrackScreen> {
     final app = pv.Provider.of<AppState>(context);
     final lang = app.lang;
     final ar = lang == 'ar';
-    final p = MockData.providerById(app.selectedProviderId);
+    final p = app.selectedProviderDetail;
     final arrived = eta <= 4;
     final step = arrived ? 3 : 2;
+
+    if (p == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     final steps = [
       (t.stepConfirmed, ar ? '٤:٤٨ م' : '4:48 PM'),

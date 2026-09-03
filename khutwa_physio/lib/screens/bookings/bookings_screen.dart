@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/booking.dart';
 import '../../state/app_state.dart';
@@ -20,11 +19,19 @@ class _BookingsScreenState extends State<BookingsScreen> {
   BookingTab tab = BookingTab.upcoming;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      pv.Provider.of<AppState>(context, listen: false).loadBookings();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final lang = app.lang;
-    final list = MockData.bookings.where((b) => b.tab == tab).toList();
+    final list = tab == BookingTab.upcoming ? app.upcomingBookings : app.pastBookings;
 
     return Scaffold(
       appBar: AppBar(title: Text(t.navBookings)),
@@ -79,7 +86,6 @@ class _BookingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = MockData.providerById(booking.providerId);
     final (tagBg, tagFg, statusLabel) = _statusStyle();
 
     String primaryLabel;
@@ -108,7 +114,7 @@ class _BookingCard extends StatelessWidget {
               context: context,
               isScrollControlled: true,
               backgroundColor: Colors.transparent,
-              builder: (_) => _ReviewSheet(providerId: booking.providerId),
+              builder: (_) => _ReviewSheet(appointmentId: booking.id),
             );
         secondaryAction = () {
           app.selectProvider(booking.providerId);
@@ -137,14 +143,14 @@ class _BookingCard extends StatelessWidget {
               CircleAvatar(
                 radius: 24,
                 backgroundColor: KColors.tealTint,
-                child: Text(p.initials.pick(lang), style: const TextStyle(color: KColors.teal, fontWeight: FontWeight.w700, fontSize: 13)),
+                child: Text(booking.providerInitials.pick(lang), style: const TextStyle(color: KColors.teal, fontWeight: FontWeight.w700, fontSize: 13)),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.name.pick(lang), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    Text(booking.providerName.pick(lang), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                     Text(booking.detail.pick(lang), style: const TextStyle(fontSize: 12.5, color: KColors.muted)),
                   ],
                 ),
@@ -183,9 +189,9 @@ class _BookingCard extends StatelessWidget {
 }
 
 class _ReviewSheet extends StatefulWidget {
-  const _ReviewSheet({required this.providerId});
+  const _ReviewSheet({required this.appointmentId});
 
-  final int providerId;
+  final String appointmentId;
 
   @override
   State<_ReviewSheet> createState() => _ReviewSheetState();
@@ -232,11 +238,18 @@ class _ReviewSheetState extends State<_ReviewSheet> {
             ),
             const SizedBox(height: 16),
             ElevatedButton(
-              onPressed: () {
-                context.pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(t.submit)),
+              onPressed: () async {
+                final app = pv.Provider.of<AppState>(context, listen: false);
+                final navigator = Navigator.of(context);
+                final messenger = ScaffoldMessenger.of(context);
+                final ok = await app.submitReview(
+                  widget.appointmentId,
+                  stars: rating,
+                  text: commentController.text.trim(),
                 );
+                if (!mounted) return;
+                navigator.pop();
+                messenger.showSnackBar(SnackBar(content: Text(ok ? t.submit : app.toast ?? t.submit)));
               },
               child: Text(t.submit),
             ),

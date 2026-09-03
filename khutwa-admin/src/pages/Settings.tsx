@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
 import { PageHeader } from '../components/PageHeader';
@@ -12,18 +12,85 @@ import {
   zoneDefs,
 } from '../data/mockData';
 import { useRange } from '../lib/useRange';
+import { useApi } from '../lib/useApi';
+import { fetchSettings, updateSettings } from '../lib/adminApi';
 import type { PriceSetting, ToggleSetting } from '../types';
 
+// PlatformSetting is a flat, open-ended key-value store on the backend (no
+// fixed schema) — these string keys are the contract this page writes/reads.
+// Prices are persisted as strings (parsed back to numbers on load); toggles
+// as 'true'/'false' strings. Zone coverage and the team roster have no
+// backing model at all (no Zone or TeamMember table) — they stay local/mock.
+// TODO(backend): no endpoint yet for service-zone coverage or team members.
+const PRICE_SETTING_KEYS: Record<PriceSetting['key'], string> = {
+  home: 'commission_home_pct',
+  online: 'commission_online_pct',
+  travel: 'travel_allowance_jod',
+  cancel: 'late_cancel_fee_jod',
+};
+
+const TOGGLE_SETTING_KEYS: Record<ToggleSetting['key'], string> = {
+  cash: 'allow_cash_payment',
+  auto: 'auto_assign_requests',
+  plan: 'require_home_plan',
+  family: 'allow_family_bookings',
+  insurance: 'insurance_check_before_booking',
+};
+
 export function Settings() {
-  const { t, pick, money, pct } = useLang();
+  const { t, pick, money, pct, isAr } = useLang();
   const { showToast } = useToast();
   const { range, setRange } = useRange();
   const [prices, setPrices] = useState(defaultPrices);
   const [zones, setZones] = useState<number[]>(defaultActiveZones);
   const [toggles, setToggles] = useState(defaultToggles);
+  const [saving, setSaving] = useState(false);
+
+  const { data: settings, loading, error } = useApi(fetchSettings);
+
+  // Seed local state from the server once settings load. Keys absent from
+  // the store (first run, nothing saved yet) fall back to the same mock
+  // defaults the UI shipped with.
+  useEffect(() => {
+    if (!settings) return;
+    setPrices((prev) => {
+      const next = { ...prev };
+      for (const key of Object.keys(PRICE_SETTING_KEYS) as PriceSetting['key'][]) {
+        const raw = settings[PRICE_SETTING_KEYS[key]];
+        if (raw !== undefined) {
+          const n = Number(raw);
+          if (!Number.isNaN(n)) next[key] = n;
+        }
+      }
+      return next;
+    });
+    setToggles((prev) => {
+      const next = { ...prev };
+      for (const key of Object.keys(TOGGLE_SETTING_KEYS) as ToggleSetting['key'][]) {
+        const raw = settings[TOGGLE_SETTING_KEYS[key]];
+        if (raw !== undefined) next[key] = raw === 'true';
+      }
+      return next;
+    });
+  }, [settings]);
+
+  const persist = async (patch: Record<string, string>) => {
+    setSaving(true);
+    try {
+      await updateSettings(patch);
+    } catch {
+      showToast(isAr ? 'تعذّر الحفظ — تحقق من الاتصال' : 'Save failed — check your connection');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const bump = (key: PriceSetting['key'], delta: number, min: number, max: number) => {
-    setPrices((prev) => ({ ...prev, [key]: Math.min(max, Math.max(min, prev[key] + delta)) }));
+    setPrices((prev) => {
+      const value = Math.min(max, Math.max(min, prev[key] + delta));
+      void persist({ [PRICE_SETTING_KEYS[key]]: String(value) });
+      return { ...prev, [key]: value };
+    });
   };
 
   const toggleZone = (i: number) => {
@@ -31,7 +98,11 @@ export function Settings() {
   };
 
   const toggleSetting = (key: ToggleSetting['key']) => {
-    setToggles((prev) => ({ ...prev, [key]: !prev[key] }));
+    setToggles((prev) => {
+      const value = !prev[key];
+      void persist({ [TOGGLE_SETTING_KEYS[key]]: String(value) });
+      return { ...prev, [key]: value };
+    });
   };
 
   const invite = () => showToast(t('tInvite'));
@@ -40,6 +111,9 @@ export function Settings() {
     <div className="animate-scIn flex flex-1 min-h-0 flex-col">
       <PageHeader title={t('titleSettings')} subtitle={t('subSettings')} range={range} onRangeChange={setRange} />
       <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
+        {loading ? <div className="mb-4 text-sm text-[#6B807C]">Loading…</div> : null}
+        {error ? <div className="mb-4 rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}
+        {saving ? <div className="mb-4 text-xs text-[#93A29F]">{isAr ? 'جارٍ الحفظ...' : 'Saving...'}</div> : null}
         <div className="grid items-start gap-[18px] grid-cols-2">
           <div className="flex flex-col gap-[18px]">
             <div className="flex flex-col gap-[17px] rounded-[22px] border border-[#E8E0D5] bg-white p-[21px]">

@@ -3,6 +3,8 @@ import { Route, Routes } from 'react-router-dom';
 import { Sidebar } from './components/Sidebar';
 import { ToastProvider } from './components/ToastContext';
 import { LangProvider, useLang } from './i18n/LangContext';
+import { AuthProvider, useAuth } from './auth/AuthContext';
+import { Login } from './pages/Login';
 import { Overview } from './pages/Overview';
 import { Ops } from './pages/Ops';
 import { Verify } from './pages/Verify';
@@ -39,11 +41,38 @@ function AppShell() {
   );
 }
 
+function Gate() {
+  const { user, initializing } = useAuth();
+  const { t } = useLang();
+
+  if (initializing) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F6F2EC] text-[#6B807C]">
+        <DirSync />
+        <div className="text-sm font-medium">{t('loginVerifying')}</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <>
+        <DirSync />
+        <Login />
+      </>
+    );
+  }
+
+  return <AppShell />;
+}
+
 export default function App() {
   return (
     <LangProvider>
       <ToastProvider>
-        <AppShell />
+        <AuthProvider>
+          <Gate />
+        </AuthProvider>
       </ToastProvider>
     </LangProvider>
   );

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
@@ -15,7 +14,12 @@ class ConfirmScreen extends StatelessWidget {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final lang = app.lang;
-    final p = MockData.providerById(app.selectedProviderId);
+    final p = app.selectedProviderDetail;
+    final appointmentId = app.lastCreatedAppointment?['id'] as String?;
+
+    if (p == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -54,7 +58,12 @@ class ConfirmScreen extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(t.reference, style: const TextStyle(fontSize: 12.5, color: KColors.mutedFaint)),
-                              const Text('KH-4821', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+                              Text(
+                                appointmentId != null && appointmentId.length >= 8
+                                    ? appointmentId.substring(0, 8).toUpperCase()
+                                    : '—',
+                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+                              ),
                             ],
                           ),
                           const Divider(height: 26),

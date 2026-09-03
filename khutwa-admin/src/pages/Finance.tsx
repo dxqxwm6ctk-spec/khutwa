@@ -2,21 +2,36 @@ import { useState } from 'react';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
 import { PageHeader } from '../components/PageHeader';
-import { payouts, paySplit } from '../data/mockData';
+import { paySplit } from '../data/mockData';
 import { useRange } from '../lib/useRange';
+import { useApi } from '../lib/useApi';
+import { fetchFinance } from '../lib/adminApi';
+import { mapPayoutToTransaction } from '../lib/mappers';
 
+// paySplit (cash/card/CliQ percentage breakdown) and the platform take-rate
+// card have no backing aggregation on the backend (payment-method mix isn't
+// computed anywhere in AdminService.finance()) — they stay on mock data.
+// TODO(backend): no endpoint yet for payment-method split / take rate.
 export function Finance() {
   const { t, pick, money, kmoney, pct } = useLang();
   const { showToast } = useToast();
   const { range, setRange } = useRange();
   const [payoutsRun, setPayoutsRun] = useState(false);
+  const { data: finance, loading, error } = useApi(fetchFinance);
+
+  const payouts = (finance?.payouts ?? []).map(mapPayoutToTransaction);
+  const totals = finance?.totals;
+  const gmvJod = totals ? (totals.pendingAmount + totals.settledAmount) / 1000 : 0;
 
   const finCards = [
-    { label: t('finGmv'), value: kmoney(18.4), meta: t('finGmvMeta'), dark: false, tint: false },
-    { label: t('finOwed'), value: money(710), meta: t('finOwedMeta'), dark: false, tint: true },
-    { label: t('finNet'), value: kmoney(3.8), meta: t('finNetMeta'), dark: true, tint: false },
+    { label: t('finGmv'), value: kmoney(gmvJod), meta: t('finGmvMeta'), dark: false, tint: false },
+    { label: t('finOwed'), value: money(totals?.pendingAmount ?? 0), meta: t('finOwedMeta'), dark: false, tint: true },
+    { label: t('finNet'), value: money(totals?.settledAmount ?? 0), meta: t('finNetMeta'), dark: true, tint: false },
   ];
 
+  // No backend endpoint actually triggers payouts (AdminController only
+  // exposes GET /admin/finance) — this stays a local-only toast, same as the
+  // original mock behaviour. TODO(backend): no endpoint yet to run payouts.
   const runPayouts = () => {
     setPayoutsRun(true);
     showToast(t('tRun'));
@@ -27,6 +42,8 @@ export function Finance() {
       <PageHeader title={t('titleFinance')} subtitle={t('subFinance')} range={range} onRangeChange={setRange} />
       <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
         <div className="flex flex-col gap-[18px]">
+          {loading ? <div className="text-sm text-[#6B807C]">Loading…</div> : null}
+          {error ? <div className="rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}
           <div className="grid grid-cols-3 gap-4">
             {finCards.map((f) => (
               <div

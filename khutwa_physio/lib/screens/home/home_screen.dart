@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/bi.dart';
 import '../../state/app_state.dart';
@@ -10,9 +9,14 @@ import '../../theme/colors.dart';
 import '../../widgets/provider_card.dart';
 import '../../widgets/section_header.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
   static const _specialties = [
     ('back', Bi('آلام الظهر والرقبة', 'Back & neck pain'), Icons.accessibility_new_rounded, KColors.tealTint, KColors.teal),
     ('sports', Bi('إصابات رياضية', 'Sports injuries'), Icons.sports_handball_rounded, KColors.orangeTint, KColors.orange),
@@ -21,12 +25,23 @@ class HomeScreen extends StatelessWidget {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final app = pv.Provider.of<AppState>(context, listen: false);
+      app.loadProviders();
+      app.loadBookings();
+      app.loadNotifications();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final lang = app.lang;
-    final topRated = (List.of(MockData.providers)..sort((a, b) => b.rating.compareTo(a.rating))).take(3).toList();
-    final nextProvider = MockData.providers.first;
+    final topRated = (List.of(app.providers)..sort((a, b) => b.rating.compareTo(a.rating))).take(3).toList();
+    final nextBooking = app.upcomingBookings.isNotEmpty ? app.upcomingBookings.first : null;
 
     return Scaffold(
       body: ListView(
@@ -59,9 +74,9 @@ class HomeScreen extends StatelessWidget {
                               style: TextStyle(fontSize: 14, color: Colors.white.withValues(alpha: 0.66)),
                             ),
                             const SizedBox(height: 4),
-                            const Text(
-                              'Mohammad Al-Adwan',
-                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: Colors.white),
+                            Text(
+                              app.userName?.isNotEmpty == true ? app.userName! : (lang == 'ar' ? 'ضيف' : 'Guest'),
+                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: Colors.white),
                             ),
                             const SizedBox(height: 4),
                             Row(
@@ -176,67 +191,75 @@ class HomeScreen extends StatelessWidget {
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: 26),
-                Text(lang == 'ar' ? 'موعدك القادم' : 'Your next appointment',
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: KColors.ink)),
-                const SizedBox(height: 13),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: KColors.ink, borderRadius: BorderRadius.circular(22)),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor: KColors.orange,
-                            child: Text(nextProvider.initials.pick(lang),
-                                style: const TextStyle(color: KColors.orangeTint, fontWeight: FontWeight.w700)),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(nextProvider.name.pick(lang),
-                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15.5)),
-                                Text(nextProvider.next.pick(lang),
-                                    style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 12.5)),
-                              ],
+                if (nextBooking != null) ...[
+                  const SizedBox(height: 26),
+                  Text(lang == 'ar' ? 'موعدك القادم' : 'Your next appointment',
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: KColors.ink)),
+                  const SizedBox(height: 13),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: KColors.ink, borderRadius: BorderRadius.circular(22)),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 24,
+                              backgroundColor: KColors.orange,
+                              child: Text(nextBooking.providerInitials.pick(lang),
+                                  style: const TextStyle(color: KColors.orangeTint, fontWeight: FontWeight.w700)),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: KColors.tealDark,
-                                minimumSize: const Size.fromHeight(44),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(nextBooking.providerName.pick(lang),
+                                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15.5)),
+                                  Text(nextBooking.detail.pick(lang),
+                                      style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 12.5)),
+                                ],
                               ),
-                              onPressed: () => context.push('/track'),
-                              child: Text(t.trackSession, style: const TextStyle(fontSize: 14)),
                             ),
-                          ),
-                          const SizedBox(width: 9),
-                          OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: BorderSide(color: Colors.white.withValues(alpha: 0.28)),
-                              minimumSize: const Size(52, 44),
-                              padding: EdgeInsets.zero,
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: KColors.tealDark,
+                                  minimumSize: const Size.fromHeight(44),
+                                ),
+                                onPressed: () {
+                                  app.selectProvider(nextBooking.providerId);
+                                  context.push('/track');
+                                },
+                                child: Text(t.trackSession, style: const TextStyle(fontSize: 14)),
+                              ),
                             ),
-                            onPressed: () => context.push('/chat'),
-                            child: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                          ),
-                        ],
-                      ),
-                    ],
+                            const SizedBox(width: 9),
+                            OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: BorderSide(color: Colors.white.withValues(alpha: 0.28)),
+                                minimumSize: const Size(52, 44),
+                                padding: EdgeInsets.zero,
+                              ),
+                              onPressed: () {
+                                app.selectProvider(nextBooking.providerId);
+                                context.push('/chat');
+                              },
+                              child: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
                 const SizedBox(height: 26),
                 SectionHeader(title: t.topRated, action: lang == 'ar' ? 'الكل' : 'See all', onAction: () => context.go('/search')),
                 const SizedBox(height: 13),

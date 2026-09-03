@@ -28,17 +28,57 @@ import '../screens/search/search_screen.dart';
 import '../screens/shell/app_shell.dart';
 import '../screens/track/track_screen.dart';
 import '../screens/welcome/welcome_screen.dart';
+import '../state/app_state.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
-final appRouter = GoRouter(
-  navigatorKey: rootNavigatorKey,
-  initialLocation: '/welcome',
-  routes: [
-    GoRoute(path: '/welcome', builder: (context, state) => const WelcomeScreen()),
-    GoRoute(path: '/auth', builder: (context, state) => const AuthScreen()),
-    GoRoute(path: '/role', builder: (context, state) => const RoleScreen()),
-    StatefulShellRoute.indexedStack(
+const _preAuthPaths = {'/welcome', '/role', '/auth'};
+
+/// Builds the router bound to [appState]: [GoRouter.redirect] gates the
+/// patient/provider shells behind a real session (token + role), and
+/// `refreshListenable: appState` re-evaluates the redirect whenever login/
+/// logout/bootstrap changes `appState.isLoggedIn`/`role`. Built once in
+/// main.dart and handed to `MaterialApp.router`.
+GoRouter buildRouter(AppState appState) => GoRouter(
+      navigatorKey: rootNavigatorKey,
+      initialLocation: '/welcome',
+      refreshListenable: appState,
+      redirect: (context, state) {
+        if (appState.bootLoading) return null;
+        final path = state.matchedLocation;
+        final loggedIn = appState.isLoggedIn;
+        if (!loggedIn) {
+          // "Continue as guest" deliberately reaches /home without a
+          // session — only force back to /welcome from a role-gated shell.
+          if (path.startsWith('/provider/')) return '/welcome';
+          return null;
+        }
+        // Logged in: keep a returning user out of the onboarding screens,
+        // and keep each role inside its own shell.
+        if (_preAuthPaths.contains(path)) {
+          return appState.isTherapist ? '/provider/today' : '/home';
+        }
+        if (appState.isTherapist && !path.startsWith('/provider/')) {
+          // Therapists still need the shared booking-flow/detail routes
+          // (e.g. none currently cross over) — only redirect out of the
+          // patient tab shell itself.
+          return path == '/home' || path == '/search' || path == '/bookings' || path == '/me'
+              ? '/provider/today'
+              : null;
+        }
+        if (appState.isPatient && path.startsWith('/provider/')) {
+          return '/home';
+        }
+        return null;
+      },
+      routes: [
+        GoRoute(path: '/welcome', builder: (context, state) => const WelcomeScreen()),
+        GoRoute(
+          path: '/auth',
+          builder: (context, state) => AuthScreen(roleHint: (state.extra as UserRole?) ?? UserRole.patient),
+        ),
+        GoRoute(path: '/role', builder: (context, state) => const RoleScreen()),
+        StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
       branches: [
         StatefulShellBranch(routes: [
@@ -57,7 +97,7 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/physio/:id',
-      builder: (context, state) => PhysioScreen(providerId: int.parse(state.pathParameters['id']!)),
+      builder: (context, state) => PhysioScreen(providerId: state.pathParameters['id']!),
     ),
     GoRoute(path: '/booking', builder: (context, state) => const BookingScreen()),
     GoRoute(path: '/payment', builder: (context, state) => const PaymentScreen()),
@@ -87,9 +127,9 @@ final appRouter = GoRouter(
         ]),
       ],
     ),
-    GoRoute(path: '/provider/visit', builder: (context, state) => const ProviderVisitScreen()),
-    GoRoute(path: '/provider/session', builder: (context, state) => const ProviderSessionScreen()),
-    GoRoute(path: '/provider/wrap', builder: (context, state) => const ProviderWrapScreen()),
-    GoRoute(path: '/provider/notifications', builder: (context, state) => const ProviderNotifsScreen()),
-  ],
-);
+        GoRoute(path: '/provider/visit', builder: (context, state) => const ProviderVisitScreen()),
+        GoRoute(path: '/provider/session', builder: (context, state) => const ProviderSessionScreen()),
+        GoRoute(path: '/provider/wrap', builder: (context, state) => const ProviderWrapScreen()),
+        GoRoute(path: '/provider/notifications', builder: (context, state) => const ProviderNotifsScreen()),
+      ],
+    );

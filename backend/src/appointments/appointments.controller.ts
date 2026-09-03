@@ -1,0 +1,161 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { PaymentCollection, PaymentMethodType, Role, SessionMode } from '@prisma/client';
+import { Type } from 'class-transformer';
+import {
+  ArrayNotEmpty,
+  IsArray,
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsISO8601,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import {
+  CurrentUser,
+  JwtAuthGuard,
+  Roles,
+  type AuthUser,
+} from '../auth/jwt-auth.guard';
+import { AppointmentsService } from './appointments.service';
+
+class CreateAppointmentDto {
+  @IsString() @IsNotEmpty() therapistId!: string;
+  @IsOptional() @IsString() familyMemberId?: string;
+  @IsOptional() @IsString() addressId?: string;
+  @IsOptional() @IsEnum(SessionMode) mode?: SessionMode;
+  @IsISO8601() scheduledAt!: string;
+  @IsOptional() @IsInt() @Min(15) @Max(180) @Type(() => Number) durationMinutes?: number;
+  @IsString() @IsNotEmpty() conditionAr!: string;
+  @IsString() @IsNotEmpty() conditionEn!: string;
+  @IsOptional() @IsString() patientNoteAr?: string;
+  @IsOptional() @IsString() patientNoteEn?: string;
+  @IsOptional() @IsEnum(PaymentMethodType) paymentMethod?: PaymentMethodType;
+}
+
+class ExerciseCheckDto {
+  @IsString() @IsNotEmpty() exerciseId!: string;
+  @IsBoolean() done!: boolean;
+}
+
+class SessionUpdateDto {
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ExerciseCheckDto)
+  exerciseChecks?: ExerciseCheckDto[];
+
+  @IsOptional() @IsInt() @Min(0) @Max(10) @Type(() => Number) painScore?: number;
+  @IsOptional() @IsString() sessionNoteAr?: string;
+  @IsOptional() @IsString() sessionNoteEn?: string;
+  @IsOptional() @IsInt() @Min(0) @Type(() => Number) elapsedSeconds?: number;
+}
+
+class WrapUpDto {
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  homePlanSelected!: string[];
+
+  @IsEnum(PaymentCollection) paymentCollection!: PaymentCollection;
+}
+
+class ReviewDto {
+  @IsInt() @Min(1) @Max(5) @Type(() => Number) stars!: number;
+  @IsString() @IsNotEmpty() textAr!: string;
+  @IsString() @IsNotEmpty() textEn!: string;
+}
+
+@Controller('appointments')
+@UseGuards(JwtAuthGuard)
+export class AppointmentsController {
+  constructor(private appointments: AppointmentsService) {}
+
+  @Post()
+  @Roles(Role.PATIENT)
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateAppointmentDto) {
+    return this.appointments.create(user.id, dto);
+  }
+
+  @Get('mine')
+  @Roles(Role.PATIENT)
+  mine(@CurrentUser() user: AuthUser, @Query('tab') tab?: 'upcoming' | 'past') {
+    return this.appointments.myAppointments(user.id, tab === 'past' ? 'past' : 'upcoming');
+  }
+
+  @Get('therapist/today')
+  @Roles(Role.THERAPIST)
+  therapistToday(@CurrentUser() user: AuthUser) {
+    return this.appointments.therapistToday(user.id);
+  }
+
+  @Get('therapist/agenda')
+  @Roles(Role.THERAPIST)
+  therapistAgenda(@CurrentUser() user: AuthUser, @Query('date') date: string) {
+    return this.appointments.therapistAgenda(user.id, date);
+  }
+
+  @Get(':id')
+  one(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.appointments.getForUser(id, user);
+  }
+
+  @Patch(':id/accept')
+  @Roles(Role.THERAPIST)
+  accept(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.appointments.accept(id, user.id);
+  }
+
+  @Patch(':id/decline')
+  @Roles(Role.THERAPIST)
+  decline(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.appointments.decline(id, user.id);
+  }
+
+  @Patch(':id/arrived')
+  @Roles(Role.THERAPIST)
+  arrived(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.appointments.markArrived(id, user.id);
+  }
+
+  @Patch(':id/start-session')
+  @Roles(Role.THERAPIST)
+  startSession(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.appointments.startSession(id, user.id);
+  }
+
+  @Patch(':id/session')
+  @Roles(Role.THERAPIST)
+  updateSession(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: SessionUpdateDto,
+  ) {
+    return this.appointments.updateSession(id, user.id, dto);
+  }
+
+  @Patch(':id/wrap-up')
+  @Roles(Role.THERAPIST)
+  wrapUp(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: WrapUpDto) {
+    return this.appointments.wrapUp(id, user.id, dto);
+  }
+
+  @Post(':id/review')
+  @Roles(Role.PATIENT)
+  review(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: ReviewDto) {
+    return this.appointments.addReview(id, user.id, dto.stars, dto.textAr, dto.textEn);
+  }
+}

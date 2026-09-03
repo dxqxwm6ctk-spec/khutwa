@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useLang } from '../i18n/LangContext';
 import { PageHeader } from '../components/PageHeader';
-import { bookings } from '../data/mockData';
 import { opsStatusTagColor } from '../lib/statusColors';
 import { useRange } from '../lib/useRange';
+import { useApi } from '../lib/useApi';
+import { fetchAppointments } from '../lib/adminApi';
+import { mapAppointmentToBooking } from '../lib/mappers';
 import type { OpsStatus, OpsTab } from '../types';
 
 const statusLabelKey: Record<OpsStatus, 'stLive' | 'stEnRoute' | 'stConfirmed' | 'stDone' | 'stCancel' | 'stUnfilled' | 'stDispute'> = {
@@ -32,6 +34,13 @@ export function Ops() {
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<OpsTab>('all');
 
+  // The backend's ?status filter takes one AppointmentStatus enum value, not
+  // a UI "tab" grouping (live/upcoming/done/issue map to several statuses
+  // each — see mapAppointmentToBooking) — so appointments are fetched
+  // unfiltered and tab/search filtering stays client-side, same as before.
+  const { data: appointments, loading, error } = useApi(fetchAppointments);
+  const bookings = useMemo(() => (appointments ?? []).map(mapAppointmentToBooking), [appointments]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return bookings.filter((r) => {
@@ -40,13 +49,15 @@ export function Ops() {
       const haystack = `${r.ref} ${pick(r.patient)} ${pick(r.therapist)}`.toLowerCase();
       return haystack.includes(q);
     });
-  }, [query, tab, pick]);
+  }, [bookings, query, tab, pick]);
 
   return (
     <div className="animate-scIn flex flex-1 min-h-0 flex-col">
       <PageHeader title={t('titleOps')} subtitle={t('subOps')} range={range} onRangeChange={setRange} />
       <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
         <div className="flex flex-col gap-[18px]">
+          {loading ? <div className="text-sm text-[#6B807C]">Loading…</div> : null}
+          {error ? <div className="rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}
           <div className="flex items-center gap-3">
             <div className="flex h-11 flex-1 items-center gap-[10px] rounded-2xl border border-[#E8E0D5] bg-white px-[15px]">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#93A29F" strokeWidth="2" strokeLinecap="round">

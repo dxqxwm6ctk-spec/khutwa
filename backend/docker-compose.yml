@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: khutwa_db
+    environment:
+      POSTGRES_USER: khutwa
+      # Dev-only default password — override via POSTGRES_PASSWORD for anything
+      # beyond a local dev machine.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-khutwa_dev}
+      POSTGRES_DB: khutwa
+    ports:
+      # 5433 on the host — 5432 is already occupied by an unrelated container.
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U khutwa -d khutwa"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:

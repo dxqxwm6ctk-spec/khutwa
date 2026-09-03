@@ -8,6 +8,12 @@ import { useRange } from '../lib/useRange';
 
 const severityLabelKey = { high: 'sevHigh', med: 'sevMed', low: 'sevLow' } as const;
 
+// TODO(backend): no endpoint yet. AdminController/AdminService expose only
+// overview, appointments, verification-queue, finance, and settings — there
+// is no quality/complaints aggregation (no Complaint model in schema.prisma,
+// no rating-distribution or on-time/repeat/cancellation-rate query anywhere
+// in AdminService). This page intentionally stays on mock data from
+// src/data/mockData.ts until that endpoint exists on the backend.
 export function Quality() {
   const { t, pick, num } = useLang();
   const { showToast } = useToast();

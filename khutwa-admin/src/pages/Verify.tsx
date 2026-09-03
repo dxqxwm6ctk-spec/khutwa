@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
 import { PageHeader } from '../components/PageHeader';
-import { checklistDefs, checklistMetaDefs, verificationQueue } from '../data/mockData';
+import { checklistDefs, checklistMetaDefs } from '../data/mockData';
 import { stageTagColor } from '../lib/statusColors';
 import { useRange } from '../lib/useRange';
+import { useApi } from '../lib/useApi';
+import { fetchVerificationQueue, updateVerificationStage } from '../lib/adminApi';
+import { mapVerificationItem } from '../lib/mappers';
 import type { VerifyStage } from '../types';
 
 const stageLabelKey: Record<VerifyStage, 'stageNew' | 'stageReview' | 'stageDocs'> = {
@@ -21,7 +24,18 @@ export function Verify() {
   const { showToast } = useToast();
   const { range, setRange } = useRange();
   const [selApp, setSelApp] = useState(0);
-  const [checks, setChecks] = useState<number[]>(() => [0, 1, 2, 3].slice(0, verificationQueue[0].docsComplete));
+  const [checks, setChecks] = useState<number[]>([]);
+  const [acting, setActing] = useState(false);
+
+  const { data: rawQueue, loading, error, reload } = useApi(fetchVerificationQueue);
+  const verificationQueue = (rawQueue ?? []).map(mapVerificationItem);
+
+  // Reset selection/checklist whenever the queue reloads (e.g. after an
+  // approve/reject removes the currently-selected applicant from the list).
+  useEffect(() => {
+    setSelApp(0);
+    setChecks(rawQueue && rawQueue.length ? [0, 1, 2, 3].slice(0, mapVerificationItem(rawQueue[0]).docsComplete) : []);
+  }, [rawQueue]);
 
   const selectApp = (i: number) => {
     setSelApp(i);
@@ -35,18 +49,41 @@ export function Verify() {
   const app = verificationQueue[selApp];
   const allChecked = checks.length === 4;
 
-  const selRows: { label: string; value: string; fw: string; color: string }[] = [
-    { label: t('rowApplicant'), value: pick(app.name), fw: 'font-semibold', color: '#14312C' },
-    { label: t('rowLicence'), value: pick(app.licence), fw: 'font-medium', color: '#4F6663' },
-    { label: t('rowExp'), value: pick(app.experience), fw: 'font-normal', color: '#4F6663' },
-    { label: t('rowZone'), value: pick(app.area), fw: 'font-normal', color: '#4F6663' },
-    { label: t('rowRate'), value: money(app.requestedRate), fw: 'font-semibold', color: '#0E5F55' },
-  ];
+  const act = async (stage: 'APPROVED' | 'REJECTED') => {
+    if (!rawQueue || !rawQueue[selApp]) return;
+    setActing(true);
+    try {
+      await updateVerificationStage(rawQueue[selApp].userId, stage);
+      showToast(stage === 'APPROVED' ? t('tApprove') : t('tReject'));
+      reload();
+    } catch {
+      showToast(isAr ? 'حدث خطأ أثناء تنفيذ الإجراء' : 'Something went wrong performing this action');
+    } finally {
+      setActing(false);
+    }
+  };
+
+  const selRows: { label: string; value: string; fw: string; color: string }[] = app
+    ? [
+        { label: t('rowApplicant'), value: pick(app.name), fw: 'font-semibold', color: '#14312C' },
+        { label: t('rowLicence'), value: pick(app.licence), fw: 'font-medium', color: '#4F6663' },
+        { label: t('rowExp'), value: pick(app.experience), fw: 'font-normal', color: '#4F6663' },
+        { label: t('rowZone'), value: pick(app.area), fw: 'font-normal', color: '#4F6663' },
+        { label: t('rowRate'), value: money(app.requestedRate), fw: 'font-semibold', color: '#0E5F55' },
+      ]
+    : [];
 
   return (
     <div className="animate-scIn flex flex-1 min-h-0 flex-col">
       <PageHeader title={t('titleVerify')} subtitle={t('subVerify')} range={range} onRangeChange={setRange} />
       <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
+        {loading ? <div className="mb-4 text-sm text-[#6B807C]">Loading…</div> : null}
+        {error ? <div className="mb-4 rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}
+        {!loading && verificationQueue.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-[22px] border border-[#E8E0D5] bg-white px-5 py-16 text-center text-[#6B807C]">
+            {isAr ? 'لا يوجد طلبات توثيق بانتظار المراجعة' : 'No verification requests are pending review'}
+          </div>
+        ) : (
         <div className="grid items-start gap-[18px] [grid-template-columns:1fr_400px]">
           <div className="flex flex-col gap-[13px]">
             {verificationQueue.map((q, i) => {
@@ -105,11 +142,11 @@ export function Verify() {
           <div className="animate-scIn flex flex-col gap-[18px] rounded-[22px] border border-[#E8E0D5] bg-white p-[21px]">
             <div className="flex items-center gap-[13px]">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-[#E3EDE9] text-[16px] font-semibold text-[#0E5F55]">
-                {pick(app.initials)}
+                {app ? pick(app.initials) : ''}
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="text-[17px] font-semibold">{pick(app.name)}</div>
-                <div className="text-[12.5px] font-light leading-[1.5] text-[#6B807C]">{pick(app.spec)}</div>
+                <div className="text-[17px] font-semibold">{app ? pick(app.name) : ''}</div>
+                <div className="text-[12.5px] font-light leading-[1.5] text-[#6B807C]">{app ? pick(app.spec) : ''}</div>
               </div>
             </div>
 
@@ -167,21 +204,24 @@ export function Verify() {
 
             <div className="flex gap-[10px]">
               <button
-                onClick={() => showToast(t('tApprove'))}
-                className="h-12 flex-[2] rounded-[15px] text-[14.5px] font-semibold text-[#F6F2EC] active:scale-[.985]"
+                onClick={() => void act('APPROVED')}
+                disabled={acting || !app}
+                className="h-12 flex-[2] rounded-[15px] text-[14.5px] font-semibold text-[#F6F2EC] active:scale-[.985] disabled:opacity-60"
                 style={{ background: allChecked ? '#0E5F55' : '#7FA39C' }}
               >
                 {t('approve')}
               </button>
               <button
-                onClick={() => showToast(t('tReject'))}
-                className="h-12 flex-1 rounded-[15px] border border-[#E8D3CF] bg-white text-sm font-medium text-[#B3392F] hover:bg-[#FDF4F3]"
+                onClick={() => void act('REJECTED')}
+                disabled={acting || !app}
+                className="h-12 flex-1 rounded-[15px] border border-[#E8D3CF] bg-white text-sm font-medium text-[#B3392F] hover:bg-[#FDF4F3] disabled:opacity-60"
               >
                 {t('reject')}
               </button>
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

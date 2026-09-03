@@ -15,6 +15,10 @@ class VisitRequest {
   final String expiresAr;
   final String expiresEn;
 
+  /// Real backend appointment id (cuid) — used for the accept/decline call.
+  /// Empty for pre-backend mock rows.
+  final String appointmentId;
+
   const VisitRequest({
     required this.key,
     required this.initialsAr,
@@ -30,5 +34,47 @@ class VisitRequest {
     required this.fee,
     required this.expiresAr,
     required this.expiresEn,
+    this.appointmentId = '',
   });
+
+  /// Builds a [VisitRequest] from a PENDING Appointment JSON object (as
+  /// returned within `GET /api/appointments/therapist/today`):
+  /// `{ id, status, scheduledAt, requestExpiresAt, fee, conditionAr,
+  ///    conditionEn, patient: { name } }`.
+  factory VisitRequest.fromJson(Map<String, dynamic> json, {required int key}) {
+    final patient = json['patient'] as Map<String, dynamic>?;
+    final name = (patient?['name'] as String?)?.trim() ?? '';
+    final initials = name.isEmpty ? '?' : name.substring(0, 1);
+    final scheduledAt = DateTime.tryParse(json['scheduledAt'] as String? ?? '');
+    final when = scheduledAt == null
+        ? ''
+        : '${scheduledAt.day}/${scheduledAt.month} ${scheduledAt.hour.toString().padLeft(2, '0')}:${scheduledAt.minute.toString().padLeft(2, '0')}';
+    final expiresAt = DateTime.tryParse(json['requestExpiresAt'] as String? ?? '');
+    final expires = expiresAt == null
+        ? ''
+        : _expiresLabel(expiresAt);
+    return VisitRequest(
+      key: key,
+      initialsAr: initials,
+      initialsEn: initials,
+      nameAr: name,
+      nameEn: name,
+      conditionAr: json['conditionAr'] as String? ?? '',
+      conditionEn: json['conditionEn'] as String? ?? '',
+      whenAr: when,
+      whenEn: when,
+      whereAr: '',
+      whereEn: '',
+      fee: (json['fee'] as num?)?.toInt() ?? 0,
+      expiresAr: expires,
+      expiresEn: expires,
+      appointmentId: json['id'] as String? ?? '',
+    );
+  }
+
+  static String _expiresLabel(DateTime expiresAt) {
+    final mins = expiresAt.difference(DateTime.now()).inMinutes;
+    if (mins <= 0) return 'Expired';
+    return 'Expires in $mins min';
+  }
 }
