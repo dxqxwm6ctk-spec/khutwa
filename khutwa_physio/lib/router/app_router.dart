@@ -14,6 +14,16 @@ import '../screens/notifs/notifs_screen.dart';
 import '../screens/payment/payment_screen.dart';
 import '../screens/physio/physio_screen.dart';
 import '../screens/program/program_screen.dart';
+import '../screens/provider_earnings/provider_earnings_screen.dart';
+import '../screens/provider_me/provider_me_screen.dart';
+import '../screens/provider_notifs/provider_notifs_screen.dart';
+import '../screens/provider_schedule/provider_schedule_screen.dart';
+import '../screens/provider_session/provider_session_screen.dart';
+import '../screens/provider_shell/provider_shell.dart';
+import '../screens/provider_today/provider_today_screen.dart';
+import '../screens/provider_visit/provider_visit_screen.dart';
+import '../screens/provider_wrap/provider_wrap_screen.dart';
+import '../screens/role/role_screen.dart';
 import '../screens/search/search_screen.dart';
 import '../screens/shell/app_shell.dart';
 import '../screens/track/track_screen.dart';
@@ -27,6 +37,7 @@ final appRouter = GoRouter(
   routes: [
     GoRoute(path: '/welcome', builder: (context, state) => const WelcomeScreen()),
     GoRoute(path: '/auth', builder: (context, state) => const AuthScreen()),
+    GoRoute(path: '/role', builder: (context, state) => const RoleScreen()),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
       branches: [
@@ -57,5 +68,28 @@ final appRouter = GoRouter(
     GoRoute(path: '/map', builder: (context, state) => const MapScreen()),
     GoRoute(path: '/family', builder: (context, state) => const FamilyScreen()),
     GoRoute(path: '/program', builder: (context, state) => const ProgramScreen()),
+
+    // ----- provider (therapist/doctor) side, merged from khutwa_provider -----
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) => ProviderShell(navigationShell: navigationShell),
+      branches: [
+        StatefulShellBranch(routes: [
+          GoRoute(path: '/provider/today', builder: (context, state) => const ProviderTodayScreen()),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(path: '/provider/schedule', builder: (context, state) => const ProviderScheduleScreen()),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(path: '/provider/earnings', builder: (context, state) => const ProviderEarningsScreen()),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(path: '/provider/me', builder: (context, state) => const ProviderMeScreen()),
+        ]),
+      ],
+    ),
+    GoRoute(path: '/provider/visit', builder: (context, state) => const ProviderVisitScreen()),
+    GoRoute(path: '/provider/session', builder: (context, state) => const ProviderSessionScreen()),
+    GoRoute(path: '/provider/wrap', builder: (context, state) => const ProviderWrapScreen()),
+    GoRoute(path: '/provider/notifications', builder: (context, state) => const ProviderNotifsScreen()),
   ],
 );

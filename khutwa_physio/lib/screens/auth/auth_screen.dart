@@ -57,7 +57,7 @@ class _AuthScreenState extends State<AuthScreen> {
       setState(() => otpError = true);
       return;
     }
-    context.go('/home');
+    context.go('/role');
   }
 
   @override
