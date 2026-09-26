@@ -1,13 +1,18 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Gender, Prisma } from '@prisma/client';
+import { Gender, Prisma, VerificationStage } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
+// Public (patient-facing) shapes never carry the therapist's phone number:
+// patients reach therapists through in-app chat, and the list/detail
+// endpoints are unauthenticated.
+const PUBLIC_USER_SELECT = { select: { id: true, name: true, avatarInitials: true } };
+
 const THERAPIST_LIST_INCLUDE = {
-  user: { select: { id: true, name: true, phone: true, avatarInitials: true } },
+  user: PUBLIC_USER_SELECT,
 } satisfies Prisma.TherapistProfileInclude;
 
 const THERAPIST_DETAIL_INCLUDE = {
-  user: { select: { id: true, name: true, phone: true, avatarInitials: true } },
+  user: PUBLIC_USER_SELECT,
   reviews: {
     orderBy: { createdAt: 'desc' as const },
     take: 20,
@@ -15,12 +20,33 @@ const THERAPIST_DETAIL_INCLUDE = {
   },
 } satisfies Prisma.TherapistProfileInclude;
 
+/** Strips the fields only the therapist themselves (or an admin) should see,
+ * and coarsens the base location to ~1 km so the public map can place a
+ * pin without revealing a home address. */
+export function toPublic<T extends Record<string, unknown>>(profile: T) {
+  const {
+    licenseNumber: _licenseNumber,
+    licenseValidUntil: _licenseValidUntil,
+    bankAccountLast4: _bankAccountLast4,
+    bankName: _bankName,
+    autoAcceptRequests: _autoAcceptRequests,
+    lat,
+    lng,
+    ...rest
+  } = profile;
+  const coarse = (v: unknown) => (typeof v === 'number' ? Math.round(v * 100) / 100 : null);
+  return { ...rest, lat: coarse(lat), lng: coarse(lng) };
+}
+
 @Injectable()
 export class TherapistsService {
   constructor(private prisma: PrismaService) {}
 
-  list(filters: { category?: string; gender?: Gender; q?: string }) {
+  async list(filters: { category?: string; gender?: Gender; q?: string }) {
     const where: Prisma.TherapistProfileWhereInput = {
+      // Only vetted therapists are bookable; NEW/REVIEW/REJECTED profiles
+      // stay out of patient search until an admin approves them.
+      verificationStage: VerificationStage.APPROVED,
       ...(filters.category ? { category: filters.category } : {}),
       ...(filters.gender ? { gender: filters.gender } : {}),
       ...(filters.q
@@ -35,11 +61,12 @@ export class TherapistsService {
           }
         : {}),
     };
-    return this.prisma.therapistProfile.findMany({
+    const rows = await this.prisma.therapistProfile.findMany({
       where,
       include: THERAPIST_LIST_INCLUDE,
       orderBy: { rating: 'desc' },
     });
+    return rows.map(toPublic);
   }
 
   async detail(id: string) {
@@ -47,7 +74,19 @@ export class TherapistsService {
       where: { userId: id },
       include: THERAPIST_DETAIL_INCLUDE,
     });
-    if (!therapist) throw new NotFoundException('Therapist not found');
+    if (!therapist || therapist.verificationStage !== VerificationStage.APPROVED) {
+      throw new NotFoundException('Therapist not found');
+    }
+    return toPublic(therapist);
+  }
+
+  /** The signed-in therapist's full own profile, private fields included. */
+  async me(userId: string) {
+    const therapist = await this.prisma.therapistProfile.findUnique({
+      where: { userId },
+      include: { user: { select: { id: true, name: true, phone: true, avatarInitials: true } } },
+    });
+    if (!therapist) throw new NotFoundException('Therapist profile not found');
     return therapist;
   }
 

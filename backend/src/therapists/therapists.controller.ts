@@ -22,6 +22,13 @@ export class TherapistsController {
     return this.therapists.list({ category, gender, q });
   }
 
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.THERAPIST)
+  me(@CurrentUser() user: AuthUser) {
+    return this.therapists.me(user.id);
+  }
+
   @Patch('me')
   @UseGuards(JwtAuthGuard)
   @Roles(Role.THERAPIST)

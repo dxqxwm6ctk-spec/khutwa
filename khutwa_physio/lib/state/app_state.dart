@@ -620,10 +620,9 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> loadMyProfile() async {
-    final id = userId;
-    if (id == null) return;
+    if (userId == null) return;
     try {
-      final json = await _therapists.rawDetail(id);
+      final json = await _therapists.me();
       myProfile = model.Provider.fromJson(json);
       myProfileRaw = json;
       avail = json['isAvailable'] as bool? ?? avail;

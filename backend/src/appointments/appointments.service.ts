@@ -10,6 +10,7 @@ import {
   PaymentCollection,
   Prisma,
   Role,
+  VerificationStage,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -93,7 +94,9 @@ export class AppointmentsService {
     const therapist = await this.prisma.therapistProfile.findUnique({
       where: { userId: input.therapistId },
     });
-    if (!therapist) throw new NotFoundException('Therapist not found');
+    if (!therapist || therapist.verificationStage !== VerificationStage.APPROVED) {
+      throw new NotFoundException('Therapist not found');
+    }
     if (!therapist.isAvailable) {
       throw new BadRequestException('This therapist is not currently accepting requests');
     }
