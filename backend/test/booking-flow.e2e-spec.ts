@@ -266,6 +266,45 @@ describe('Booking lifecycle (e2e)', () => {
     expect(plain).not.toHaveProperty('nextAvailable');
   });
 
+  it('lets the patient attach files the therapist can open via signed links', async () => {
+    const { body } = await book(at(15, 9)).expect(201);
+    const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fe0dc7b2d40000000049454e44ae426082', 'hex');
+
+    const uploaded = await http()
+      .post(`/api/appointments/${body.id}/files`)
+      .set(patient.auth)
+      .field('title', 'X-ray')
+      .attach('file', png, { filename: 'xray.png', contentType: 'image/png' })
+      .expect(201);
+    expect(uploaded.body).toMatchObject({ titleEn: 'X-ray', kind: 'IMAGE', sizeBytes: png.length });
+    expect(uploaded.body).not.toHaveProperty('data');
+
+    // Wrong type, too big, and the therapist can't upload.
+    await http().post(`/api/appointments/${body.id}/files`).set(patient.auth)
+      .attach('file', Buffer.from('<svg/>'), { filename: 'x.svg', contentType: 'image/svg+xml' }).expect(400);
+    await http().post(`/api/appointments/${body.id}/files`).set(patient.auth)
+      .attach('file', Buffer.alloc(5 * 1024 * 1024 + 10), { filename: 'big.pdf', contentType: 'application/pdf' }).expect(413);
+    await http().post(`/api/appointments/${body.id}/files`).set(therapist.auth)
+      .attach('file', png, { filename: 'a.png', contentType: 'image/png' }).expect(403);
+
+    // The therapist sees it on the appointment and opens it through a link.
+    const appt = await http().get(`/api/appointments/${body.id}`).set(therapist.auth).expect(200);
+    expect(appt.body.files).toHaveLength(1);
+    expect(appt.body.files[0]).not.toHaveProperty('data');
+    const link = await http().post(`/api/appointments/${body.id}/files/${uploaded.body.id}/link`).set(therapist.auth).expect(201);
+    const file = await http().get(link.body.url).expect(200);
+    expect(file.headers['content-type']).toBe('image/png');
+    expect(Buffer.compare(file.body as Buffer, png)).toBe(0);
+
+    // A bad token is refused, and a file link can't be used as a login.
+    await http().get(`/api/appointments/${body.id}/files/${uploaded.body.id}?token=nope`).expect(403);
+    const token = decodeURIComponent(link.body.url.split('token=')[1]);
+    await http().get('/api/notifications').set({ Authorization: `Bearer ${token}` }).expect(401);
+
+    await http().delete(`/api/appointments/${body.id}/files/${uploaded.body.id}`).set(therapist.auth).expect(404);
+    await http().delete(`/api/appointments/${body.id}/files/${uploaded.body.id}`).set(patient.auth).expect(200);
+  });
+
   it('never double-books a slot, even under concurrent requests', async () => {
     const slot = at(3, 10);
     const results = await Promise.all(Array.from({ length: 5 }, () => book(slot)));

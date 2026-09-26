@@ -42,6 +42,9 @@ export class JwtAuthGuard implements CanActivate {
     if (!token) throw new UnauthorizedException('Login required');
     try {
       const payload = await this.jwt.verifyAsync(token);
+      // Only session tokens authenticate. Other signed tokens (e.g. the
+      // short-lived file-download links, which carry a `typ`) must not.
+      if (!payload.sub || payload.typ) throw new Error('not a session token');
       req.user = {
         id: payload.sub,
         role: payload.role,

@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/visit.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
+import '../../widgets/attachments.dart';
 import '../../widgets/khutwa_map.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/reschedule_sheet.dart';
@@ -193,46 +194,7 @@ class ProviderVisitScreen extends StatelessWidget {
                     const SizedBox(height: 22),
                     Text(t.providerAttachments, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 11),
-                    if (visit.files.isEmpty)
-                      Text(t.providerNoAttachments, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
-                    for (final f in visit.files) ...[
-                      InkWell(
-                        onTap: () => app.showToast(t.providerTFile),
-                        borderRadius: BorderRadius.circular(18),
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: KColors.cardBorder)),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 38,
-                                height: 38,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: f.isImage ? KColors.orangeTint : KColors.tealTint,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(arabic ? f.kindAr : f.kindEn,
-                                    style: TextStyle(color: f.isImage ? KColors.orange : KColors.teal, fontSize: 11.5, fontWeight: FontWeight.w600)),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(arabic ? f.titleAr : f.titleEn, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                                    const SizedBox(height: 3),
-                                    Text(arabic ? f.metaAr : f.metaEn, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
+                    AttachmentList(appointmentId: visit.appointmentId, files: visit.files),
                   ],
                 ),
               ),

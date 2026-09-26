@@ -244,7 +244,15 @@ model AppointmentFile {
   titleAr       String
   titleEn       String
   kind          String
-  url           String
+  /// External location for files not stored here; empty for uploads, which
+  /// are served from GET /appointments/:id/files/:fileId with a signed link.
+  url           String      @default("")
+  /// Uploaded bytes (images/PDF, capped at 5 MB — small enough for Postgres,
+  /// and no extra storage service to run).
+  data          Bytes?
+  mimeType      String      @default("")
+  sizeBytes     Int         @default(0)
+  uploadedById  String?
   createdAt     DateTime    @default(now())
 }
 

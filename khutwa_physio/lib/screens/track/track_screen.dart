@@ -10,6 +10,8 @@ import '../../l10n/app_localizations.dart';
 import '../../models/bi.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
+import '../../models/visit.dart';
+import '../../widgets/attachments.dart';
 import '../../widgets/fake_map.dart';
 import '../../widgets/khutwa_map.dart';
 import '../../widgets/reschedule_sheet.dart';
@@ -279,6 +281,17 @@ class _TrackScreenState extends State<TrackScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
+                  Text(ar ? 'المرفقات' : 'Attachments', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
+                  AttachmentList(
+                    appointmentId: a['id'] as String,
+                    files: [
+                      for (final f in (a['files'] as List<dynamic>? ?? const []))
+                        VisitFile.fromJson(f as Map<String, dynamic>),
+                    ],
+                    canUpload: !ended && status != 'DONE',
+                  ),
+                  const SizedBox(height: 12),
                   if (canCancel)
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,

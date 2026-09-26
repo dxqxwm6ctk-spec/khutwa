@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Backend base URL.
@@ -176,6 +177,23 @@ class ApiClient {
           body: jsonEncode(body ?? {}),
         ),
       );
+
+  /// Uploads one file as multipart/form-data (field "file") with extra text
+  /// [fields]. The request is rebuilt on a token-refresh retry.
+  Future<dynamic> postFile(
+    String path, {
+    required List<int> bytes,
+    required String filename,
+    required String mimeType,
+    Map<String, String> fields = const {},
+  }) =>
+      _send(() async {
+        final req = http.MultipartRequest('POST', Uri.parse('$apiBase/api$path'))
+          ..fields.addAll(fields)
+          ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename, contentType: MediaType.parse(mimeType)));
+        if (_accessToken != null) req.headers['Authorization'] = 'Bearer $_accessToken';
+        return http.Response.fromStream(await req.send());
+      });
 
   Future<dynamic> delete(String path) => _send(
         () => http.delete(Uri.parse('$apiBase/api$path'), headers: _headers),

@@ -633,6 +633,51 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  // ----- booking attachments -----
+
+  /// Attaches a report/photo (patient only). Refreshes the tracked booking so
+  /// the new file shows up.
+  Future<bool> uploadAttachment(String appointmentId, {required List<int> bytes, required String name, String? title}) async {
+    final ext = name.split('.').last.toLowerCase();
+    final mime = switch (ext) {
+      'pdf' => 'application/pdf',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'heic' => 'image/heic',
+      _ => 'image/jpeg',
+    };
+    try {
+      await api.postFile('/appointments/$appointmentId/files',
+          bytes: bytes, filename: name, mimeType: mime, fields: {if (title != null && title.isNotEmpty) 'title': title});
+      if (trackedAppointmentId == appointmentId) await loadTrackedAppointment();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  Future<void> deleteAttachment(String appointmentId, String fileId) async {
+    try {
+      await api.delete('/appointments/$appointmentId/files/$fileId');
+      if (trackedAppointmentId == appointmentId) await loadTrackedAppointment();
+    } catch (e) {
+      showToast(describeError(e));
+    }
+  }
+
+  /// A 10-minute link that opens the file without an auth header (image
+  /// widgets, the browser, PDF viewers).
+  Future<String?> attachmentLink(String appointmentId, String fileId) async {
+    try {
+      final res = await api.post('/appointments/$appointmentId/files/$fileId/link') as Map<String, dynamic>;
+      return '$apiBase${res['url']}';
+    } catch (e) {
+      showToast(describeError(e));
+      return null;
+    }
+  }
+
   Future<bool> cancelAppointment(String id) async {
     try {
       final updated = await _appointments.cancel(id);

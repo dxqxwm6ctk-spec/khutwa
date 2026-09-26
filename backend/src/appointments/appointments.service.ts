@@ -18,6 +18,7 @@ import {
 } from '@prisma/client';
 import { LATE_CANCEL_WINDOW_HOURS, SettingsService } from '../config/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { FILE_META_SELECT } from './files.service';
 import { lockAndAssertFree } from './slots';
 
 const REQUEST_TTL_MS = 15 * 60 * 1000;
@@ -61,7 +62,7 @@ const APPOINTMENT_INCLUDE = {
   statusHistory: { orderBy: { createdAt: 'asc' as const } },
   exerciseChecks: true,
   homePlanItems: true,
-  files: true,
+  files: { select: FILE_META_SELECT, orderBy: { createdAt: 'asc' as const } },
   review: true,
 } satisfies Prisma.AppointmentInclude;
 

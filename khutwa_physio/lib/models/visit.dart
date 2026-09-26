@@ -201,14 +201,20 @@ class VisitFile {
     required this.metaEn,
     required this.isImage,
     this.url = '',
+    this.id = '',
+    this.uploadedById = '',
   });
 
+  /// Only set for files not stored by the API (legacy); uploads open through
+  /// a signed link from AppState.openFileLink.
   final String url;
+  final String id;
+  final String uploadedById;
 
   /// From an `AppointmentFile`: `{ id, titleAr, titleEn, kind, url, createdAt }`.
   factory VisitFile.fromJson(Map<String, dynamic> json) {
     final kind = (json['kind'] as String? ?? '').toUpperCase();
-    final isImage = kind == 'IMAGE' || kind == 'PHOTO' || kind == 'XRAY';
+    final isImage = kind == 'IMAGE' || kind == 'PHOTO' || kind == 'XRAY' || (json['mimeType'] as String? ?? '').startsWith('image/');
     final createdAt = DateTime.tryParse(json['createdAt'] as String? ?? '')?.toLocal();
     final meta = createdAt == null ? '' : '${createdAt.day}/${createdAt.month}/${createdAt.year}';
     return VisitFile(
@@ -220,6 +226,8 @@ class VisitFile {
       metaEn: meta,
       isImage: isImage,
       url: json['url'] as String? ?? '',
+      id: json['id'] as String? ?? '',
+      uploadedById: json['uploadedById'] as String? ?? '',
     );
   }
 }
