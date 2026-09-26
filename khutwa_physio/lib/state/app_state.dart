@@ -272,17 +272,37 @@ class AppState extends ChangeNotifier {
   List<model.Provider> providers = [];
   bool providersLoading = false;
 
+  /// The last load failed; screens show an error block with a retry.
+  bool providersError = false;
+
   Future<void> loadProviders({String? category, String? gender, String? q}) async {
     providersLoading = true;
+    providersError = false;
     notifyListeners();
     try {
       providers = await _therapists.list(category: category, gender: gender, q: q);
     } catch (_) {
-      // Keep whatever was loaded before; caller can retry / show a toast.
+      // Keep whatever was loaded before; caller can retry.
+      providersError = true;
     } finally {
       providersLoading = false;
       notifyListeners();
     }
+  }
+
+  /// A specialty picked on the home screen for the search tab to apply.
+  String? _searchSpecialty;
+
+  void openSearchFor(String category) {
+    _searchSpecialty = category;
+    notifyListeners();
+  }
+
+  /// Returns the pending specialty once, then clears it.
+  String? takeSearchSpecialty() {
+    final s = _searchSpecialty;
+    _searchSpecialty = null;
+    return s;
   }
 
   // ----- bookmarks -----

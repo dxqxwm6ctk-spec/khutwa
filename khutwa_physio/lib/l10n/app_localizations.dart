@@ -137,7 +137,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Book licensed physiotherapists for home visits anywhere in Amman.'**
+  /// **'Licensed therapists visit you at home or online, and you pay cash after the session.'**
   String get welcomeSubtitle;
 
   /// No description provided for @getStarted.
@@ -161,7 +161,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneEntrySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'We\'ll send you a verification code'**
+  /// **'We\'ll text you a 6-digit code.'**
   String get phoneEntrySubtitle;
 
   /// No description provided for @sendCode.
@@ -173,13 +173,13 @@ abstract class AppLocalizations {
   /// No description provided for @otpTitle.
   ///
   /// In en, this message translates to:
-  /// **'Enter verification code'**
+  /// **'Enter the code'**
   String get otpTitle;
 
   /// No description provided for @otpSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sent to +962'**
+  /// **'Sent to'**
   String get otpSubtitle;
 
   /// No description provided for @resendCode.
@@ -191,13 +191,13 @@ abstract class AppLocalizations {
   /// No description provided for @resendIn.
   ///
   /// In en, this message translates to:
-  /// **'Resend in {seconds}s'**
-  String resendIn(int seconds);
+  /// **'Resend in {time}'**
+  String resendIn(String time);
 
   /// No description provided for @wrongCode.
   ///
   /// In en, this message translates to:
-  /// **'Incorrect code, please try again'**
+  /// **'Wrong code. Check the message and try again.'**
   String get wrongCode;
 
   /// No description provided for @confirm.
@@ -833,7 +833,7 @@ abstract class AppLocalizations {
   /// No description provided for @roleSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Choose the experience that matches you — you can\'t switch later in this demo.'**
+  /// **'Choose what fits you and we\'ll set the app up for you.'**
   String get roleSubtitle;
 
   /// No description provided for @rolePatient.
@@ -845,7 +845,7 @@ abstract class AppLocalizations {
   /// No description provided for @rolePatientMeta.
   ///
   /// In en, this message translates to:
-  /// **'Book home physiotherapy visits and track your sessions'**
+  /// **'Book visits and follow your sessions and home plan.'**
   String get rolePatientMeta;
 
   /// No description provided for @roleProvider.
@@ -857,7 +857,7 @@ abstract class AppLocalizations {
   /// No description provided for @roleProviderMeta.
   ///
   /// In en, this message translates to:
-  /// **'Manage your schedule, visits and earnings'**
+  /// **'Manage your schedule, visits and earnings.'**
   String get roleProviderMeta;
 
   /// No description provided for @providerBrand.
@@ -1639,6 +1639,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get providerRetry;
+
+  /// No description provided for @roleLockNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This choice is fixed for this account and can\'t be changed later.'**
+  String get roleLockNote;
+
+  /// No description provided for @verifyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get verifyCode;
+
+  /// No description provided for @phoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get phoneLabel;
+
+  /// No description provided for @phoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 7X XXX XXXX · without the leading zero'**
+  String get phoneHint;
+
+  /// No description provided for @phoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 9-digit Jordanian mobile number starting with 7.'**
+  String get phoneInvalid;
+
+  /// No description provided for @termsPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing you agree to the '**
+  String get termsPrefix;
+
+  /// No description provided for @termsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get termsLink;
+
+  /// No description provided for @termsAnd.
+  ///
+  /// In en, this message translates to:
+  /// **' and '**
+  String get termsAnd;
+
+  /// No description provided for @privacyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get privacyLink;
+
+  /// No description provided for @editPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editPhone;
+
+  /// No description provided for @upcomingSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next session'**
+  String get upcomingSession;
+
+  /// No description provided for @seeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAll;
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetingEvening;
+
+  /// No description provided for @guest.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get guest;
+
+  /// No description provided for @allSpecialties.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get allSpecialties;
+
+  /// No description provided for @noTherapistsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No therapists yet'**
+  String get noTherapistsYet;
+
+  /// No description provided for @noTherapistsYetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Top-rated therapists will show here as soon as they are available in your area.'**
+  String get noTherapistsYetBody;
 }
 
 class _AppLocalizationsDelegate

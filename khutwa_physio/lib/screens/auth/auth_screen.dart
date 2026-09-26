@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
 import '../../core/api_client.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/k_ui.dart';
 
 enum _Step { phone, otp }
 
@@ -15,10 +18,21 @@ enum _Step { phone, otp }
 /// `crypto.randomInt(100000, 1000000)` — always six digits.
 const _otpLength = 6;
 
-/// Phone entry (custom numeric keypad) then a [_otpLength]-cell OTP step,
-/// matching the source design's PIN-pad flow. [roleHint] comes from
-/// RoleScreen and is sent to the backend's otp/verify call (honored only for
-/// a brand-new phone number).
+/// A Jordanian mobile number without the leading zero: 9 digits from 7.
+bool _validJordanMobile(String digits) => digits.length == 9 && digits.startsWith('7');
+
+/// `795550142` → `79 555 0142`.
+String _groupPhone(String digits) {
+  final b = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i == 2 || i == 5) b.write(' ');
+    b.write(digits[i]);
+  }
+  return b.toString();
+}
+
+/// 02a phone, then 02b code. [roleHint] comes from RoleScreen and is sent to
+/// the backend's otp/verify call (honored only for a brand-new phone number).
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key, required this.roleHint});
 
@@ -29,40 +43,36 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
+  final _phone = TextEditingController();
+  final _otp = TextEditingController();
+  final _phoneFocus = FocusNode();
+  final _otpFocus = FocusNode();
+
   _Step step = _Step.phone;
-  String phone = '';
-  String otp = '';
+  bool phoneError = false;
   bool otpError = false;
   bool submitting = false;
   String? devCode;
   int resend = 59;
   Timer? _resendTimer;
 
+  String get _digits => _phone.text.replaceAll(' ', '');
+
+  @override
+  void initState() {
+    super.initState();
+    _phone.addListener(() => setState(() => phoneError = false));
+    _otp.addListener(() => setState(() => otpError = false));
+  }
+
   @override
   void dispose() {
     _resendTimer?.cancel();
+    _phone.dispose();
+    _otp.dispose();
+    _phoneFocus.dispose();
+    _otpFocus.dispose();
     super.dispose();
-  }
-
-  void _tapKey(String k) {
-    if (submitting) return;
-    setState(() {
-      if (step == _Step.phone) {
-        if (k == 'del') {
-          if (phone.isNotEmpty) phone = phone.substring(0, phone.length - 1);
-        } else if (phone.length < 9) {
-          phone += k;
-        }
-        return;
-      }
-      if (k == 'del') {
-        if (otp.isNotEmpty) otp = otp.substring(0, otp.length - 1);
-        otpError = false;
-      } else if (otp.length < _otpLength) {
-        otp += k;
-        otpError = false;
-      }
-    });
   }
 
   void _startResendCountdown() {
@@ -82,312 +92,385 @@ class _AuthScreenState extends State<AuthScreen> {
     });
   }
 
-  Future<void> _next() async {
+  void _showError(Object e) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(describeError(e))));
+  }
+
+  Future<void> _sendCode() async {
     final app = pv.Provider.of<AppState>(context, listen: false);
-    if (step == _Step.phone) {
-      if (phone.length != 9 || submitting) return;
-      setState(() => submitting = true);
-      try {
-        devCode = await app.requestOtp('0$phone');
-        setState(() => step = _Step.otp);
-        _startResendCountdown();
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(describeError(e))));
-        }
-      } finally {
-        if (mounted) setState(() => submitting = false);
-      }
+    if (!_validJordanMobile(_digits)) {
+      setState(() => phoneError = true);
       return;
     }
-    if (otp.length < _otpLength || submitting) {
-      if (otp.length < _otpLength) setState(() => otpError = true);
-      return;
-    }
+    if (submitting) return;
     setState(() => submitting = true);
     try {
-      await app.verifyOtpAndLogin('0$phone', otp, roleHint: widget.roleHint);
+      devCode = await app.requestOtp('0$_digits');
       if (!mounted) return;
-      if (app.isTherapist) {
-        context.go('/provider/today');
-      } else {
-        context.go('/home');
-      }
+      setState(() => step = _Step.otp);
+      _otp.clear();
+      _startResendCountdown();
+      _otpFocus.requestFocus();
     } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
+  Future<void> _verify() async {
+    final app = pv.Provider.of<AppState>(context, listen: false);
+    if (_otp.text.length < _otpLength) {
+      setState(() => otpError = true);
+      return;
+    }
+    if (submitting) return;
+    setState(() => submitting = true);
+    try {
+      await app.verifyOtpAndLogin('0$_digits', _otp.text, roleHint: widget.roleHint);
+      if (!mounted) return;
+      context.go(app.isTherapist ? '/provider/today' : '/home');
+    } catch (e) {
+      if (!mounted) return;
       setState(() {
         otpError = true;
         submitting = false;
       });
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(describeError(e))));
-      }
+      _showError(e);
       return;
     }
     if (mounted) setState(() => submitting = false);
   }
 
+  void _back() {
+    // /role navigates here with `go`, so there is no route to pop back to —
+    // step back to the phone entry, then out to the role picker.
+    if (step == _Step.otp) {
+      setState(() => step = _Step.phone);
+    } else {
+      context.go('/role');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final isAr = pv.Provider.of<AppState>(context).isArabic;
+    final k = context.k;
+    final text = Theme.of(context).textTheme;
     final isPhone = step == _Step.phone;
-    final canGo =
-        (isPhone ? phone.length == 9 : otp.length == _otpLength) && !submitting;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: Icon(isAr ? Icons.arrow_forward : Icons.arrow_back),
-          // /role navigates here with `go`, so there is no route to pop back
-          // to — step back to the phone entry, then out to the role picker.
-          onPressed: () => step == _Step.otp
-              ? setState(() => step = _Step.phone)
-              : context.go('/role'),
-        ),
-      ),
+      appBar: KTopBar(onBack: _back),
       body: SafeArea(
+        top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(26, 0, 26, 26),
+          padding: const EdgeInsets.fromLTRB(KSpace.screen, 16, KSpace.screen, 16),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                isPhone ? t.phoneEntryTitle : t.otpTitle,
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w600,
-                  color: KColors.ink,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                isPhone ? t.phoneEntrySubtitle : t.otpSubtitle,
-                style: const TextStyle(
-                  fontSize: 15,
-                  color: KColors.muted,
-                  height: 1.6,
-                ),
-              ),
-              const SizedBox(height: 22),
-              if (isPhone)
-                _PhoneField(phone: phone)
-              else
-                _OtpRow(otp: otp, error: otpError),
-              if (!isPhone) ...[
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Expanded(
+                child: ListView(
                   children: [
-                    Text(
-                      otpError
-                          ? t.wrongCode
-                          : (devCode != null ? 'Dev code: $devCode' : ''),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: otpError ? KColors.error : KColors.muted,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: resend > 0 ? null : _next,
-                      child: Text(
-                        resend > 0 ? t.resendIn(resend) : t.resendCode,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: KColors.muted,
-                        ),
-                      ),
-                    ),
+                    Text(isPhone ? t.phoneEntryTitle : t.otpTitle, style: text.headlineSmall?.copyWith(fontSize: 28)),
+                    const SizedBox(height: 8),
+                    if (isPhone)
+                      Text(t.phoneEntrySubtitle, style: text.bodyLarge?.copyWith(color: k.ink2))
+                    else
+                      _SentTo(phone: _groupPhone(_digits), onEdit: _back),
+                    const SizedBox(height: 28),
+                    if (isPhone) ..._phoneStep(t, k) else ..._otpStep(t, k),
                   ],
                 ),
-              ],
-              const Spacer(),
-              _Keypad(onTap: _tapKey),
-              const SizedBox(height: 14),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: canGo ? KColors.teal : KColors.disabled,
-                ),
-                onPressed: canGo ? _next : null,
-                child: submitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(isPhone ? t.sendCode : t.confirm),
               ),
+              KPrimaryButton(
+                label: isPhone ? t.sendCode : t.verifyCode,
+                loading: submitting,
+                onPressed: isPhone ? _sendCode : _verify,
+              ),
+              if (isPhone) ...[
+                const SizedBox(height: 12),
+                _TermsLine(t: t),
+              ],
             ],
           ),
         ),
       ),
     );
   }
-}
 
-class _PhoneField extends StatelessWidget {
-  const _PhoneField({required this.phone});
+  List<Widget> _phoneStep(AppLocalizations t, KhutwaColors k) => [
+        Text(t.phoneLabel, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: k.ink)),
+        const SizedBox(height: 8),
+        _PhoneField(controller: _phone, focusNode: _phoneFocus, error: phoneError, onSubmitted: _sendCode),
+        const SizedBox(height: 8),
+        if (phoneError)
+          _FieldError(message: t.phoneInvalid)
+        else
+          Text(t.phoneHint, style: TextStyle(fontSize: 13, color: k.ink2)),
+      ];
 
-  final String phone;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: KColors.teal, width: 1.5),
-      ),
-      child: Row(
+  List<Widget> _otpStep(AppLocalizations t, KhutwaColors k) {
+    final m = resend ~/ 60, s = resend % 60;
+    return [
+      _OtpBoxes(controller: _otp, focusNode: _otpFocus, error: otpError, onCompleted: _verify),
+      if (otpError) ...[
+        const SizedBox(height: 10),
+        _FieldError(message: t.wrongCode),
+      ],
+      const SizedBox(height: 20),
+      Row(
         children: [
-          const Text(
-            '+962',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w500,
-              color: KColors.muted,
-            ),
-          ),
-          Container(
-            width: 1,
-            height: 24,
-            color: KColors.cardBorder,
-            margin: const EdgeInsets.symmetric(horizontal: 14),
-          ),
-          Expanded(
-            child: Text(
-              phone.isEmpty ? '79 000 0000' : phone,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 2,
-                color: phone.isEmpty ? KColors.dashedBorder : KColors.ink,
+          Icon(TablerIcons.clock, size: 18, color: k.ink2),
+          const SizedBox(width: 8),
+          if (resend > 0)
+            Text.rich(
+              TextSpan(
+                style: TextStyle(fontSize: 14, color: k.ink2),
+                children: [
+                  TextSpan(text: t.resendIn('')),
+                  TextSpan(
+                    text: '$m:${s.toString().padLeft(2, '0')}',
+                    style: TextStyle(fontWeight: FontWeight.w600, color: k.ink, fontFeatures: const [FontFeature.tabularFigures()]),
+                  ),
+                ],
               ),
+            )
+          else
+            TextButton(
+              onPressed: submitting ? null : _sendCode,
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(44, 36)),
+              child: Text(t.resendCode),
             ),
-          ),
         ],
       ),
+      if (devCode != null) ...[
+        const SizedBox(height: 8),
+        Text('Dev code: $devCode', style: TextStyle(fontSize: 13, color: k.ink3)),
+      ],
+    ];
+  }
+}
+
+class _SentTo extends StatelessWidget {
+  const _SentTo({required this.phone, required this.onEdit});
+
+  final String phone;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final k = context.k;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('${t.otpSubtitle} ', style: TextStyle(fontSize: 17, color: k.ink2)),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text('+962 $phone', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: k.ink)),
+        ),
+        Text(' · ', style: TextStyle(fontSize: 17, color: k.ink2)),
+        GestureDetector(
+          onTap: onEdit,
+          child: Text(t.editPhone, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: k.accent)),
+        ),
+      ],
     );
   }
 }
 
-class _OtpRow extends StatelessWidget {
-  const _OtpRow({required this.otp, required this.error});
+class _FieldError extends StatelessWidget {
+  const _FieldError({required this.message});
 
-  final String otp;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(padding: const EdgeInsets.only(top: 2), child: Icon(TablerIcons.alert_circle, size: 16, color: k.error)),
+        const SizedBox(width: 6),
+        Expanded(child: Text(message, style: TextStyle(fontSize: 14, color: k.error, height: 1.5))),
+      ],
+    );
+  }
+}
+
+/// The phone field: always LTR, a `+962` segment with a divider, and the
+/// digits grouped as `79 555 0142`.
+class _PhoneField extends StatelessWidget {
+  const _PhoneField({required this.controller, required this.focusNode, required this.error, required this.onSubmitted});
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
   final bool error;
+  final VoidCallback onSubmitted;
 
   @override
   Widget build(BuildContext context) {
-    // Six boxes have to share the row, so they flex rather than taking a
-    // fixed width — at a fixed 60px they overflow narrow phones.
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: List.generate(_otpLength, (i) {
-          final filled = i < otp.length;
-          final active = i == otp.length;
-          return Expanded(
-            child: Container(
-              height: 72,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: error
-                      ? KColors.error
-                      : (active ? KColors.teal : KColors.cardBorder),
-                  width: 1.5,
-                ),
-              ),
-              child: Text(
-                filled ? otp[i] : '',
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                  color: KColors.ink,
-                ),
-              ),
+    final k = context.k;
+    return ListenableBuilder(
+      listenable: focusNode,
+      builder: (context, _) {
+        final focused = focusNode.hasFocus;
+        final borderColor = error ? k.error : (focused ? k.accent : k.lineStrong);
+        return Directionality(
+          textDirection: TextDirection.ltr,
+          child: AnimatedContainer(
+            duration: KMotion.state,
+            height: 56,
+            decoration: BoxDecoration(
+              color: k.surface,
+              borderRadius: BorderRadius.circular(KRadius.md),
+              border: Border.all(color: borderColor, width: error || focused ? 1.5 : 1),
+              boxShadow: focused && !error ? [BoxShadow(color: k.accentSoft, spreadRadius: 3)] : null,
             ),
-          );
-        }),
-      ),
-    );
-  }
-}
-
-class _Keypad extends StatelessWidget {
-  const _Keypad({required this.onTap});
-
-  final ValueChanged<String> onTap;
-
-  static const _keys = [
-    '1',
-    '2',
-    '3',
-    '4',
-    '5',
-    '6',
-    '7',
-    '8',
-    '9',
-    '',
-    '0',
-    'del',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 3,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 1.7,
-      children: _keys.map((k) {
-        if (k.isEmpty) return const SizedBox.shrink();
-        return Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => onTap(k),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: KColors.cardBorder),
-              ),
-              alignment: Alignment.center,
-              child: k == 'del'
-                  ? const Icon(
-                      Icons.backspace_outlined,
-                      size: 20,
-                      color: KColors.ink,
-                    )
-                  : Text(
-                      k,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w500,
-                        color: KColors.ink,
-                      ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 68,
+                  child: Center(child: Text('+962', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: k.ink2))),
+                ),
+                Container(width: 1, color: k.line),
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    autofocus: true,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.telephoneNumberNational],
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10), _JordanPhoneFormatter()],
+                    onSubmitted: (_) => onSubmitted(),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: k.ink, letterSpacing: .5),
+                    decoration: InputDecoration(
+                      hintText: '79 000 0000',
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                     ),
+                  ),
+                ),
+              ],
             ),
           ),
         );
-      }).toList(),
+      },
+    );
+  }
+}
+
+/// Drops a leading 0 (people often type 079…), caps at 9 digits and groups
+/// them as `79 555 0142`.
+class _JordanPhoneFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    var digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.startsWith('0')) digits = digits.substring(1);
+    if (digits.length > 9) digits = digits.substring(0, 9);
+    final grouped = _groupPhone(digits);
+    return TextEditingValue(text: grouped, selection: TextSelection.collapsed(offset: grouped.length));
+  }
+}
+
+/// Six equal boxes, laid out LTR, fed by one hidden field so paste and SMS
+/// autofill work. In the error state every box turns `error`.
+class _OtpBoxes extends StatelessWidget {
+  const _OtpBoxes({required this.controller, required this.focusNode, required this.error, required this.onCompleted});
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool error;
+  final VoidCallback onCompleted;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: SizedBox(
+        height: 60,
+        child: Stack(
+          children: [
+            ListenableBuilder(
+              listenable: Listenable.merge([controller, focusNode]),
+              builder: (context, _) {
+                final code = controller.text;
+                return Row(
+                  children: List.generate(_otpLength, (i) {
+                    final active = focusNode.hasFocus && i == code.length.clamp(0, _otpLength - 1);
+                    final color = error ? k.error : (active ? k.accent : k.lineStrong);
+                    return Expanded(
+                      child: Container(
+                        margin: EdgeInsets.only(left: i == 0 ? 0 : 5, right: i == _otpLength - 1 ? 0 : 5),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: k.surface,
+                          borderRadius: BorderRadius.circular(KRadius.md),
+                          border: Border.all(color: color, width: error || active ? 1.5 : 1),
+                        ),
+                        child: Text(
+                          i < code.length ? code[i] : '',
+                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: k.ink),
+                        ),
+                      ),
+                    );
+                  }),
+                );
+              },
+            ),
+            Positioned.fill(
+              child: Opacity(
+                opacity: 0,
+                child: TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  keyboardType: TextInputType.number,
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  showCursor: false,
+                  enableInteractiveSelection: false,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(_otpLength)],
+                  onChanged: (v) {
+                    if (v.length == _otpLength) onCompleted();
+                  },
+                  decoration: const InputDecoration(border: InputBorder.none, filled: false),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TermsLine extends StatelessWidget {
+  const _TermsLine({required this.t});
+
+  final AppLocalizations t;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final link = TextStyle(color: k.ink, decoration: TextDecoration.underline, decorationColor: k.ink);
+    return Text.rich(
+      TextSpan(
+        style: TextStyle(fontSize: 13, color: k.ink2, height: 1.5),
+        children: [
+          TextSpan(text: t.termsPrefix),
+          TextSpan(text: t.termsLink, style: link),
+          TextSpan(text: t.termsAnd),
+          TextSpan(text: t.privacyLink, style: link),
+          const TextSpan(text: '.'),
+        ],
+      ),
+      textAlign: TextAlign.center,
     );
   }
 }

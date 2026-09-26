@@ -24,49 +24,49 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navMe => 'حسابي';
 
   @override
-  String get welcomeTitle => 'علاج طبيعي على باب بيتك';
+  String get welcomeTitle => 'العلاج الطبيعي، عند بابك';
 
   @override
   String get welcomeSubtitle =>
-      'احجز مع أخصائيي علاج طبيعي مرخّصين لزيارات منزلية في أي مكان في عمّان.';
+      'معالجون مرخّصون يزورونك في البيت أو عبر الإنترنت، والدفع نقداً بعد الجلسة.';
 
   @override
   String get getStarted => 'ابدأ الآن';
 
   @override
-  String get continueAsGuest => 'المتابعة كزائر';
+  String get continueAsGuest => 'المتابعة كضيف';
 
   @override
   String get phoneEntryTitle => 'أدخل رقم هاتفك';
 
   @override
-  String get phoneEntrySubtitle => 'سنرسل لك رمز التحقق';
+  String get phoneEntrySubtitle => 'سنرسل لك رمز تحقق من 6 أرقام برسالة نصية.';
 
   @override
   String get sendCode => 'إرسال الرمز';
 
   @override
-  String get otpTitle => 'أدخل رمز التحقق';
+  String get otpTitle => 'أدخل الرمز';
 
   @override
-  String get otpSubtitle => 'تم الإرسال إلى +962';
+  String get otpSubtitle => 'أُرسل إلى';
 
   @override
   String get resendCode => 'إعادة إرسال الرمز';
 
   @override
-  String resendIn(int seconds) {
-    return 'إعادة الإرسال خلال $seconds ث';
+  String resendIn(String time) {
+    return 'إعادة الإرسال بعد $time';
   }
 
   @override
-  String get wrongCode => 'الرمز غير صحيح، حاول مجددًا';
+  String get wrongCode => 'الرمز غير صحيح. تحقّق من الرسالة وحاول مرة أخرى.';
 
   @override
   String get confirm => 'تأكيد';
 
   @override
-  String get searchHint => 'ابحث عن حالة أو تخصص';
+  String get searchHint => 'ابحث حسب الحالة أو التخصص';
 
   @override
   String get filters => 'الفلاتر';
@@ -99,7 +99,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nearest => 'الأقرب';
 
   @override
-  String get topRated => 'الأعلى تقييمًا';
+  String get topRated => 'الأعلى تقييماً';
 
   @override
   String get priceLowToHigh => 'السعر';
@@ -108,7 +108,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noResults => 'لا يوجد أخصائيون مطابقون لفلاترك';
 
   @override
-  String get quickSpecialtiesTitle => 'تصفح حسب التخصص';
+  String get quickSpecialtiesTitle => 'تصفّح حسب التخصص';
 
   @override
   String get nearbyTherapists => 'أخصائيون قريبون منك';
@@ -215,7 +215,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reference => 'الرقم المرجعي';
 
   @override
-  String get trackSession => 'تتبع الجلسة';
+  String get trackSession => 'تتبّع الجلسة';
 
   @override
   String get backToHome => 'العودة للرئيسية';
@@ -385,23 +385,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get viewProfile => 'عرض الملف الشخصي';
 
   @override
-  String get roleTitle => 'كيف بدك تستخدم خطوة؟';
+  String get roleTitle => 'كيف ستستخدم خِطوة؟';
 
   @override
-  String get roleSubtitle =>
-      'اختر التجربة المناسبة لك — ما رح تقدر تبدلها لاحقًا بهذه النسخة التجريبية.';
+  String get roleSubtitle => 'اختر ما يناسبك لنجهّز لك التطبيق.';
 
   @override
   String get rolePatient => 'أنا مريض';
 
   @override
-  String get rolePatientMeta => 'احجز زيارات علاج طبيعي منزلية وتابع جلساتك';
+  String get rolePatientMeta => 'احجز زيارات وتابع جلساتك وبرنامجك المنزلي.';
 
   @override
-  String get roleProvider => 'أنا أخصائي';
+  String get roleProvider => 'أنا معالج';
 
   @override
-  String get roleProviderMeta => 'أدر جدولك وزياراتك وأرباحك';
+  String get roleProviderMeta => 'أدر جدولك وزياراتك وأرباحك.';
 
   @override
   String get providerBrand => 'خِطوة';
@@ -803,4 +802,60 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get providerRetry => 'إعادة المحاولة';
+
+  @override
+  String get roleLockNote =>
+      'هذا الاختيار ثابت لهذا الحساب ولا يمكن تغييره لاحقاً.';
+
+  @override
+  String get verifyCode => 'تحقّق';
+
+  @override
+  String get phoneLabel => 'رقم الهاتف';
+
+  @override
+  String get phoneHint => 'مثال: 7X XXX XXXX · بدون الصفر في البداية';
+
+  @override
+  String get phoneInvalid => 'أدخل رقم جوال أردني من 9 أرقام يبدأ بـ 7.';
+
+  @override
+  String get termsPrefix => 'بالمتابعة، أنت توافق على ';
+
+  @override
+  String get termsLink => 'الشروط';
+
+  @override
+  String get termsAnd => ' و';
+
+  @override
+  String get privacyLink => 'سياسة الخصوصية';
+
+  @override
+  String get editPhone => 'تعديل';
+
+  @override
+  String get upcomingSession => 'جلستك القادمة';
+
+  @override
+  String get seeAll => 'عرض الكل';
+
+  @override
+  String get greetingMorning => 'صباح الخير';
+
+  @override
+  String get greetingEvening => 'مساء الخير';
+
+  @override
+  String get guest => 'ضيف';
+
+  @override
+  String get allSpecialties => 'الكل';
+
+  @override
+  String get noTherapistsYet => 'لا يوجد معالجون بعد';
+
+  @override
+  String get noTherapistsYetBody =>
+      'سنعرض هنا المعالجين الأعلى تقييماً فور توفّرهم في منطقتك.';
 }

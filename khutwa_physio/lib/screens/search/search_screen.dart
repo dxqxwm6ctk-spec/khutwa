@@ -86,6 +86,9 @@ class _SearchScreenState extends State<SearchScreen> {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final lang = app.lang;
+    // A specialty tile on the home screen opens this tab pre-filtered.
+    final picked = app.takeSearchSpecialty();
+    if (picked != null) specialty = picked;
     final results = _results;
 
     return Scaffold(

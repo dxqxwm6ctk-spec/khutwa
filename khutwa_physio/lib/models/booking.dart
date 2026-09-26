@@ -1,4 +1,5 @@
 import 'bi.dart';
+import 'visit_stage.dart';
 
 enum BookingTab { upcoming, past }
 
@@ -18,7 +19,16 @@ class Booking {
     this.providerInitials = const Bi('', ''),
     this.scheduledAt,
     this.durationMinutes = 60,
+    this.stage = VisitStage.confirmed,
+    this.isHome = true,
   });
+
+  /// The full status (on the way, arrived, …), for status chips. [status]
+  /// groups these for the bookings list's actions.
+  final VisitStage stage;
+
+  /// A home visit, as opposed to an online session.
+  final bool isHome;
 
   final DateTime? scheduledAt;
   final int durationMinutes;
@@ -57,6 +67,8 @@ class Booking {
       providerInitials: Bi(initials, initials),
       scheduledAt: scheduledAt,
       durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 60,
+      stage: visitStageFromBackend(json['status'] as String? ?? ''),
+      isHome: json['mode'] != 'ONLINE',
     );
   }
 

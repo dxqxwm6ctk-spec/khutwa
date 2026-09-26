@@ -28,7 +28,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeSubtitle =>
-      'Book licensed physiotherapists for home visits anywhere in Amman.';
+      'Licensed therapists visit you at home or online, and you pay cash after the session.';
 
   @override
   String get getStarted => 'Get started';
@@ -40,27 +40,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneEntryTitle => 'Enter your mobile number';
 
   @override
-  String get phoneEntrySubtitle => 'We\'ll send you a verification code';
+  String get phoneEntrySubtitle => 'We\'ll text you a 6-digit code.';
 
   @override
   String get sendCode => 'Send code';
 
   @override
-  String get otpTitle => 'Enter verification code';
+  String get otpTitle => 'Enter the code';
 
   @override
-  String get otpSubtitle => 'Sent to +962';
+  String get otpSubtitle => 'Sent to';
 
   @override
   String get resendCode => 'Resend code';
 
   @override
-  String resendIn(int seconds) {
-    return 'Resend in ${seconds}s';
+  String resendIn(String time) {
+    return 'Resend in $time';
   }
 
   @override
-  String get wrongCode => 'Incorrect code, please try again';
+  String get wrongCode => 'Wrong code. Check the message and try again.';
 
   @override
   String get confirm => 'Confirm';
@@ -389,20 +389,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roleSubtitle =>
-      'Choose the experience that matches you — you can\'t switch later in this demo.';
+      'Choose what fits you and we\'ll set the app up for you.';
 
   @override
   String get rolePatient => 'I\'m a patient';
 
   @override
   String get rolePatientMeta =>
-      'Book home physiotherapy visits and track your sessions';
+      'Book visits and follow your sessions and home plan.';
 
   @override
   String get roleProvider => 'I\'m a therapist';
 
   @override
-  String get roleProviderMeta => 'Manage your schedule, visits and earnings';
+  String get roleProviderMeta => 'Manage your schedule, visits and earnings.';
 
   @override
   String get providerBrand => 'Khutwa';
@@ -809,4 +809,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get providerRetry => 'Retry';
+
+  @override
+  String get roleLockNote =>
+      'This choice is fixed for this account and can\'t be changed later.';
+
+  @override
+  String get verifyCode => 'Verify';
+
+  @override
+  String get phoneLabel => 'Mobile number';
+
+  @override
+  String get phoneHint => 'e.g. 7X XXX XXXX · without the leading zero';
+
+  @override
+  String get phoneInvalid =>
+      'Enter a 9-digit Jordanian mobile number starting with 7.';
+
+  @override
+  String get termsPrefix => 'By continuing you agree to the ';
+
+  @override
+  String get termsLink => 'Terms';
+
+  @override
+  String get termsAnd => ' and ';
+
+  @override
+  String get privacyLink => 'Privacy Policy';
+
+  @override
+  String get editPhone => 'Edit';
+
+  @override
+  String get upcomingSession => 'Your next session';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingEvening => 'Good evening';
+
+  @override
+  String get guest => 'Guest';
+
+  @override
+  String get allSpecialties => 'All';
+
+  @override
+  String get noTherapistsYet => 'No therapists yet';
+
+  @override
+  String get noTherapistsYetBody =>
+      'Top-rated therapists will show here as soon as they are available in your area.';
 }
