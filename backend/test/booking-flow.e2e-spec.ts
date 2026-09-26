@@ -87,6 +87,25 @@ describe('Booking lifecycle (e2e)', () => {
     expect(titles).toEqual(expect.arrayContaining(['Booking confirmed', 'Your therapist is on the way', 'Your therapist has arrived']));
   });
 
+  it('only takes cash for now', async () => {
+    const res = await book(at(2, 15), { paymentMethod: 'CARD' }).expect(400);
+    expect(JSON.stringify(res.body.message)).toContain('Only cash');
+    const { body } = await book(at(2, 15), { paymentMethod: 'CASH' }).expect(201);
+    await http().patch(`/api/appointments/${body.id}/accept`).set(therapist.auth).expect(200);
+    await http().patch(`/api/appointments/${body.id}/arrived`).set(therapist.auth).expect(200);
+    await http().patch(`/api/appointments/${body.id}/start-session`).set(therapist.auth).expect(200);
+    await http()
+      .patch(`/api/appointments/${body.id}/wrap-up`)
+      .set(therapist.auth)
+      .send({ homePlanSelected: [], paymentCollection: 'APP' })
+      .expect(400);
+    await http()
+      .patch(`/api/appointments/${body.id}/wrap-up`)
+      .set(therapist.auth)
+      .send({ homePlanSelected: [], paymentCollection: 'CASH' })
+      .expect(200);
+  });
+
   it('never double-books a slot, even under concurrent requests', async () => {
     const slot = at(3, 10);
     const results = await Promise.all(Array.from({ length: 5 }, () => book(slot)));

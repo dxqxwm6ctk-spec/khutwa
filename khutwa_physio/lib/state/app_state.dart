@@ -1095,7 +1095,6 @@ class AppState extends ChangeNotifier {
   String sessionNote = '';
 
   List<int> planSelected = [];
-  String collectMethod = 'cash';
 
   /// Selected day in the schedule strip, as an offset from [weekStart].
   int selectedDay = 0;
@@ -1394,11 +1393,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setCollectMethod(String m) {
-    collectMethod = m;
-    notifyListeners();
-  }
-
   bool wrapUpSubmitting = false;
 
   /// Flushes the final elapsed time, submits the wrap-up (selected home-plan
@@ -1418,7 +1412,8 @@ class AppState extends ChangeNotifier {
           for (final i in planSelected)
             if (i < homePlanExercises.length) homePlanExercises[i].id,
         ],
-        paymentCollection: collectMethod == 'app' ? 'APP' : 'CASH',
+        // Cash only for now: the therapist collects the fee in person.
+        paymentCollection: 'CASH',
       );
       stopSessionTimer();
       resetSessionForNextVisit();
@@ -1441,7 +1436,6 @@ class AppState extends ChangeNotifier {
     pain = 0;
     sessionNote = '';
     planSelected = [];
-    collectMethod = 'cash';
   }
 
   void setDay(int i) {

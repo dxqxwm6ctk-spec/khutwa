@@ -17,12 +17,10 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
-  /// Only cash is processed today; the others need a payment gateway and
-  /// are shown as coming soon rather than silently booked as unpaid.
+  /// Patients pay the therapist in cash after the session. Card/CliQ need a
+  /// payment gateway; add them here (with `available: true`) once one exists.
   static const _methods = [
     PaymentMethod(id: 'cash', title: Bi('الدفع عند الوصول', 'Cash on arrival'), meta: Bi('تدفع للأخصائي بعد الجلسة', 'Pay the therapist after the session')),
-    PaymentMethod(id: 'card', title: Bi('بطاقة ائتمان', 'Credit / debit card'), meta: Bi('فيزا وماستركارد', 'Visa & Mastercard'), available: false),
-    PaymentMethod(id: 'cliq', title: Bi('كليك', 'CliQ'), meta: Bi('تحويل فوري', 'Instant transfer'), available: false),
   ];
 
   @override

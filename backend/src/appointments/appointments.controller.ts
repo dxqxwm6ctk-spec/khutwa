@@ -14,6 +14,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsISO8601,
   IsLatitude,
@@ -33,6 +34,11 @@ import {
 } from '../auth/jwt-auth.guard';
 import { AppointmentsService } from './appointments.service';
 
+// Patients pay the therapist in cash after the session; there is no payment
+// gateway yet. Add CARD/CLIQ (and APP collection) here once one is wired up.
+const ACCEPTED_PAYMENT_METHODS: PaymentMethodType[] = [PaymentMethodType.CASH];
+const ACCEPTED_COLLECTIONS: PaymentCollection[] = [PaymentCollection.CASH];
+
 class CreateAppointmentDto {
   @IsString() @IsNotEmpty() therapistId!: string;
   @IsOptional() @IsString() familyMemberId?: string;
@@ -44,7 +50,9 @@ class CreateAppointmentDto {
   @IsString() @IsNotEmpty() conditionEn!: string;
   @IsOptional() @IsString() patientNoteAr?: string;
   @IsOptional() @IsString() patientNoteEn?: string;
-  @IsOptional() @IsEnum(PaymentMethodType) paymentMethod?: PaymentMethodType;
+  @IsOptional()
+  @IsIn(ACCEPTED_PAYMENT_METHODS, { message: 'Only cash payment is available for now' })
+  paymentMethod?: PaymentMethodType;
 }
 
 class ExerciseCheckDto {
@@ -71,7 +79,8 @@ class WrapUpDto {
   @IsString({ each: true })
   homePlanSelected!: string[];
 
-  @IsEnum(PaymentCollection) paymentCollection!: PaymentCollection;
+  @IsIn(ACCEPTED_COLLECTIONS, { message: 'Only cash collection is available for now' })
+  paymentCollection!: PaymentCollection;
 }
 
 class RescheduleDto {

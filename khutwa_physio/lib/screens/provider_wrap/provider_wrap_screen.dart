@@ -107,22 +107,12 @@ class ProviderWrapScreen extends StatelessWidget {
               const SizedBox(height: 11),
               Text(t.providerCollect, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               const SizedBox(height: 11),
-              Row(
-                children: [
-                  Expanded(child: _CollectOption(
-                    selected: app.collectMethod == 'cash',
-                    title: t.providerCollectCash,
-                    meta: t.providerCollectCashMeta(app.currentVisit.fee),
-                    onTap: () => app.setCollectMethod('cash'),
-                  )),
-                  const SizedBox(width: 9),
-                  Expanded(child: _CollectOption(
-                    selected: app.collectMethod == 'app',
-                    title: t.providerCollectApp,
-                    meta: t.providerCollectAppMeta,
-                    onTap: () => app.setCollectMethod('app'),
-                  )),
-                ],
+              // Cash is the only payment method for now, so there's nothing
+              // to choose — this just reminds the therapist what to collect.
+              _CollectOption(
+                selected: true,
+                title: t.providerCollectCash,
+                meta: t.providerCollectCashMeta(app.currentVisit.fee),
               ),
               const SizedBox(height: 24),
               PrimaryButton(
@@ -148,15 +138,11 @@ class _CollectOption extends StatelessWidget {
   final bool selected;
   final String title;
   final String meta;
-  final VoidCallback onTap;
-  const _CollectOption({required this.selected, required this.title, required this.meta, required this.onTap});
+  const _CollectOption({required this.selected, required this.title, required this.meta});
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
+    return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: selected ? KColors.tealTint : Colors.white,
@@ -172,7 +158,6 @@ class _CollectOption extends StatelessWidget {
             Text(meta, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: selected ? const Color(0xFF3D5B56) : KColors.mutedFaint)),
           ],
         ),
-      ),
     );
   }
 }
