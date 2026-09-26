@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/address_sheet.dart';
+import '../family/family_screen.dart' show showAddFamilySheet;
 import '../../widgets/k_ui.dart';
 
 /// 08 Choose appointment (step 1 of 2): session type, address, a day strip,
@@ -169,7 +170,7 @@ class _BookingScreenState extends State<BookingScreen> {
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
                 final open = AppState.bookingSlotIds.any((s) => app.isSlotOpen(days[i], s));
-                return _DayTile(
+                return KDayTile(
                   name: _dayName(i, days[i], ar),
                   number: '${days[i].day}',
                   selected: app.bookingDayIndex == i,
@@ -196,7 +197,7 @@ class _BookingScreenState extends State<BookingScreen> {
             mainAxisExtent: 44,
             children: [
               for (final id in AppState.bookingSlotIds)
-                _SlotTile(
+                KSlotTile(
                   label: _slotLabel(id, ar),
                   open: app.isSlotOpen(app.bookingDay, id),
                   selected: app.bookingSlot == id,
@@ -220,7 +221,9 @@ class _BookingScreenState extends State<BookingScreen> {
                 } else if (app.familyMembers.isNotEmpty) {
                   app.selectFamilyMember(app.familyMembers.first.id);
                 } else {
-                  context.push('/family');
+                  showAddFamilySheet(context).then((id) {
+                    if (id != null) app.selectFamilyMember(id);
+                  });
                 }
               },
             ),
@@ -241,7 +244,9 @@ class _BookingScreenState extends State<BookingScreen> {
                     icon: TablerIcons.plus,
                     dashed: true,
                     selected: false,
-                    onTap: () => context.push('/family'),
+                    onTap: () => showAddFamilySheet(context).then((id) {
+                      if (id != null) app.selectFamilyMember(id);
+                    }),
                   ),
                 ],
               ),
@@ -389,103 +394,6 @@ class _RadioRow extends StatelessWidget {
               const SizedBox(width: 12),
               KRadioDot(selected: selected),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A 56×72 day tile: selected is an `ink` fill; a day with no free slot has
-/// `ink3` text and can't be picked.
-class _DayTile extends StatelessWidget {
-  const _DayTile({required this.name, required this.number, required this.selected, required this.enabled, required this.onTap});
-
-  final String name;
-  final String number;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final k = context.k;
-    final fg = selected ? k.bg : (enabled ? k.ink : k.ink3);
-    return Semantics(
-      selected: selected,
-      enabled: enabled,
-      button: true,
-      child: Material(
-        color: selected ? k.ink : k.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(KRadius.md),
-          side: BorderSide(color: selected ? k.ink : k.line),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(KRadius.md),
-          onTap: enabled ? onTap : null,
-          child: SizedBox(
-            width: 56,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(name, maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: TextStyle(fontSize: 12, color: selected ? k.bg : k.ink2)),
-                const SizedBox(height: 2),
-                Text(number, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: fg)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A 44px time slot. Booked slots are sunken, struck through and disabled;
-/// the selected slot is `accent`.
-class _SlotTile extends StatelessWidget {
-  const _SlotTile({required this.label, required this.open, required this.selected, required this.takenLabel, required this.onTap});
-
-  final String label;
-  final bool open;
-  final bool selected;
-  final String takenLabel;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final k = context.k;
-    final Color bg, fg, border;
-    if (!open) {
-      (bg, fg, border) = (k.surfaceSunken, k.ink3, k.surfaceSunken);
-    } else if (selected) {
-      (bg, fg, border) = (k.accent, k.onAccent, k.accent);
-    } else {
-      (bg, fg, border) = (k.surface, k.ink, k.lineStrong);
-    }
-    return Semantics(
-      selected: selected,
-      enabled: open,
-      button: true,
-      label: open ? label : '$label, $takenLabel',
-      excludeSemantics: true,
-      child: Material(
-        color: bg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: border)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: open ? onTap : null,
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                color: fg,
-                decoration: open ? null : TextDecoration.lineThrough,
-                decorationColor: fg,
-              ),
-            ),
           ),
         ),
       ),

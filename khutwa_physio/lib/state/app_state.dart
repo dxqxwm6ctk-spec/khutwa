@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api_client.dart';
+import '../core/format.dart';
 import '../core/location.dart';
 import '../core/realtime.dart';
 import '../data/appointments_repository.dart';
@@ -17,6 +18,7 @@ import '../data/notifications_repository.dart';
 import '../data/patients_repository.dart';
 import '../data/therapists_repository.dart';
 import '../models/booking.dart';
+import '../models/visit_stage.dart';
 import '../models/chat_message.dart';
 import '../models/address.dart';
 import '../models/exercise.dart';
@@ -584,8 +586,12 @@ class AppState extends ChangeNotifier {
   List<Booking> pastBookings = [];
   bool bookingsLoading = false;
 
+  /// The last load failed; the bookings screen shows an error with a retry.
+  bool bookingsError = false;
+
   Future<void> loadBookings() async {
     bookingsLoading = true;
+    bookingsError = false;
     notifyListeners();
     try {
       final upcomingJson = await _appointments.mine(past: false);
@@ -597,6 +603,7 @@ class AppState extends ChangeNotifier {
           pastJson.map((e) => Booking.fromJson(e as Map<String, dynamic>, BookingTab.past)).toList();
     } catch (_) {
       // Keep whatever was loaded before.
+      bookingsError = true;
     } finally {
       bookingsLoading = false;
       notifyListeners();
@@ -847,14 +854,71 @@ class AppState extends ChangeNotifier {
   List<Exercise> exercisesCatalog = [];
   bool exercisesLoading = false;
 
-  /// Loads the exercise catalog and today's completion log together, so the
-  /// program screen can render its checklist in one pass.
+  /// The visit whose home plan is current: the latest completed booking the
+  /// therapist attached exercises to. Null when there is no plan yet.
+  Booking? get homePlanVisit {
+    for (final b in pastBookings) {
+      if (b.stage == VisitStage.completed && homePlanIdsOf(b).isNotEmpty) return b;
+    }
+    return null;
+  }
+
+  static List<String> homePlanIdsOf(Booking b) => [
+        for (final i in (b.raw['homePlanItems'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+          if (i['selected'] != false) i['exerciseId'] as String,
+      ];
+
+  /// The exercises of the current home plan, in the therapist's order.
+  List<Exercise> get homePlanExercisesForPatient {
+    final visit = homePlanVisit;
+    if (visit == null) return const [];
+    final byId = {for (final e in exercisesCatalog) e.id: e};
+    return [for (final id in homePlanIdsOf(visit)) ?byId[id]];
+  }
+
+  /// Whether anything was ticked on each of the last 7 days, oldest first
+  /// (index 6 is today).
+  List<bool> weekLog = List.filled(7, false);
+
+  static const _loggedDayKey = 'homePlanLoggedDay';
+  String? _loggedDay;
+
+  static String _dayKey(DateTime d) => '${d.year}-${d.month}-${d.day}';
+
+  /// The patient pressed "Log today's progress"; holds until local midnight.
+  bool get loggedToday => _loggedDay == _dayKey(DateTime.now());
+
+  Future<void> setLoggedToday(bool logged) async {
+    _loggedDay = logged ? _dayKey(DateTime.now()) : null;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    if (logged) {
+      await prefs.setString(_loggedDayKey, _loggedDay!);
+    } else {
+      await prefs.remove(_loggedDayKey);
+    }
+  }
+
+  /// Loads the exercise catalog, today's ticks, the past week's log and the
+  /// visit the plan came from, so the plan screen renders in one pass.
   Future<void> loadExerciseProgram({String kind = 'HOME_PLAN'}) async {
     exercisesLoading = true;
     notifyListeners();
     try {
-      exercisesCatalog = await _exercisesRepo.list(kind: kind);
-      exercisesDoneToday = await _exercisesRepo.dayLog();
+      final prefs = await SharedPreferences.getInstance();
+      _loggedDay = prefs.getString(_loggedDayKey);
+      final now = DateTime.now();
+      String iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      final days = [for (var i = 6; i >= 0; i--) DateTime(now.year, now.month, now.day - i)];
+      final results = await Future.wait([
+        _exercisesRepo.list(kind: kind),
+        _exercisesRepo.dayLog(),
+        for (final d in days.take(6)) _exercisesRepo.dayLog(date: iso(d)),
+      ]);
+      exercisesCatalog = results[0] as List<Exercise>;
+      exercisesDoneToday = results[1] as Set<String>;
+      weekLog = [for (var i = 0; i < 6; i++) (results[2 + i] as Set<String>).isNotEmpty, exercisesDoneToday.isNotEmpty];
+      if (pastBookings.isEmpty) await loadBookings();
     } catch (_) {
       // Keep whatever was loaded before.
     } finally {
@@ -937,19 +1001,17 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<bool> addFamilyMember({required String name, required String relation, required int age}) async {
+  /// Saves a family member. [relationEn] defaults to [relation] when the
+  /// relation was typed rather than picked.
+  Future<bool> addFamilyMember({required String name, required String relation, String? relationEn, required int age}) async {
     try {
-      final parts = name.trim().split(RegExp(r'\s+'));
-      final initials = parts.length > 1
-          ? parts.first.substring(0, 1) + parts.last.substring(0, 1)
-          : parts.first.substring(0, 1);
       final member = await _patients.createFamilyMember(
         nameAr: name.trim(),
         nameEn: name.trim(),
         relationAr: relation.trim(),
-        relationEn: relation.trim(),
+        relationEn: (relationEn ?? relation).trim(),
         age: age,
-        initials: initials,
+        initials: initialsOf(name),
       );
       familyMembers = [...familyMembers, member];
       notifyListeners();

@@ -1184,3 +1184,135 @@ class KField extends StatelessWidget {
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// Day strip and time slots
+
+/// A 56×72 day tile: selected is an `ink` fill; a day with no free slot has
+/// `ink3` text and can't be picked.
+class KDayTile extends StatelessWidget {
+  const KDayTile({super.key, required this.name, required this.number, required this.selected, required this.enabled, required this.onTap});
+
+  final String name;
+  final String number;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final fg = selected ? k.bg : (enabled ? k.ink : k.ink3);
+    return Semantics(
+      selected: selected,
+      enabled: enabled,
+      button: true,
+      child: Material(
+        color: selected ? k.ink : k.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(KRadius.md),
+          side: BorderSide(color: selected ? k.ink : k.line),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(KRadius.md),
+          onTap: enabled ? onTap : null,
+          child: SizedBox(
+            width: 56,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(name, maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: TextStyle(fontSize: 12, color: selected ? k.bg : k.ink2)),
+                const SizedBox(height: 2),
+                Text(number, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: fg)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A 44px time slot. Booked slots are sunken, struck through and disabled;
+/// the selected slot is `accent`.
+class KSlotTile extends StatelessWidget {
+  const KSlotTile({super.key, required this.label, required this.open, required this.selected, required this.takenLabel, required this.onTap});
+
+  final String label;
+  final bool open;
+  final bool selected;
+  final String takenLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final Color bg, fg, border;
+    if (!open) {
+      (bg, fg, border) = (k.surfaceSunken, k.ink3, k.surfaceSunken);
+    } else if (selected) {
+      (bg, fg, border) = (k.accent, k.onAccent, k.accent);
+    } else {
+      (bg, fg, border) = (k.surface, k.ink, k.lineStrong);
+    }
+    return Semantics(
+      selected: selected,
+      enabled: open,
+      button: true,
+      label: open ? label : '$label, $takenLabel',
+      excludeSemantics: true,
+      child: Material(
+        color: bg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: border)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: open ? onTap : null,
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                color: fg,
+                decoration: open ? null : TextDecoration.lineThrough,
+                decorationColor: fg,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Toast
+
+/// Toast: 52px, radius 12, `surface` with a `line` border; a 24px accent
+/// circle with a check, the message, and an optional "Undo". Dismisses
+/// after 4 s.
+void showKToast(BuildContext context, String message, {VoidCallback? onUndo}) {
+  final k = context.k;
+  final ar = Localizations.localeOf(context).languageCode == 'ar';
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 4),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 40),
+        content: Row(
+          children: [
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(color: k.accent, shape: BoxShape.circle),
+              child: Icon(TablerIcons.check, size: 14, color: k.onAccent),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(message, style: TextStyle(fontSize: 15, color: k.ink))),
+          ],
+        ),
+        action: onUndo == null ? null : SnackBarAction(label: ar ? 'تراجع' : 'Undo', onPressed: onUndo),
+      ),
+    );
+}

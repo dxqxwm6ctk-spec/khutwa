@@ -1,11 +1,12 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart' as pv;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/visit.dart';
 import '../state/app_state.dart';
-import '../theme/colors.dart';
+import '../theme/tokens.dart';
 
 /// Opens an attachment: images in an in-app viewer, PDFs in the device's
 /// viewer/browser, both through a short-lived signed link.
@@ -26,7 +27,7 @@ Future<void> openAttachment(BuildContext context, String appointmentId, VisitFil
         children: [
           ListTile(
             title: Text(app.isArabic ? f.titleAr : f.titleEn, style: const TextStyle(fontWeight: FontWeight.w600)),
-            trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(ctx).pop()),
+            trailing: IconButton(icon: const Icon(TablerIcons.x), onPressed: () => Navigator.of(ctx).pop()),
           ),
           Flexible(
             child: InteractiveViewer(
@@ -48,29 +49,30 @@ Future<void> openAttachment(BuildContext context, String appointmentId, VisitFil
   );
 }
 
-/// Lets the patient pick a photo or PDF (≤ 5 MB) and attach it to a booking.
-Future<void> pickAndUploadAttachment(BuildContext context, String appointmentId) async {
+/// Lets the patient pick a photo or PDF and attach it to a booking. Returns
+/// an error message for the caller to show inline (the file is over 5 MB),
+/// or null.
+Future<String?> pickAndUploadAttachment(BuildContext context, String appointmentId) async {
   final app = pv.Provider.of<AppState>(context, listen: false);
   final ar = app.isArabic;
   final file = await FilePicker.pickFile(
     type: FileType.custom,
     allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp', 'heic', 'pdf'],
   );
-  if (file == null) return;
+  if (file == null) return null;
   final size = await file.length() ?? 0;
-  if (size > 5 * 1024 * 1024) {
-    app.showToast(ar ? 'الحد الأقصى 5 ميجابايت للملف' : 'Files must be 5 MB or smaller');
-    return;
-  }
+  if (size > 5 * 1024 * 1024) return ar ? 'الملف أكبر من 5 ميغابايت' : 'The file is larger than 5 MB';
   final bytes = await file.readAsBytes();
   if (await app.uploadAttachment(appointmentId, bytes: bytes, name: file.name)) {
     app.showToast(ar ? 'تم إرفاق الملف' : 'File attached');
   }
+  return null;
 }
 
-/// A list of a booking's attachments; tapping opens one. With [canUpload]
-/// (the patient), shows an add button and lets them remove their own files.
-class AttachmentList extends StatelessWidget {
+/// A booking's attachments as file chips; tapping one opens it. With
+/// [canUpload] (the patient) there is a paperclip button to add a photo or
+/// PDF, and their own files can be removed.
+class AttachmentList extends StatefulWidget {
   const AttachmentList({super.key, required this.appointmentId, required this.files, this.canUpload = false});
 
   final String appointmentId;
@@ -78,66 +80,122 @@ class AttachmentList extends StatelessWidget {
   final bool canUpload;
 
   @override
+  State<AttachmentList> createState() => _AttachmentListState();
+}
+
+class _AttachmentListState extends State<AttachmentList> {
+  String? _error;
+
+  @override
   Widget build(BuildContext context) {
     final app = pv.Provider.of<AppState>(context);
+    final k = context.k;
     final ar = app.isArabic;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (files.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              canUpload
-                  ? (ar ? 'أرفق صور أشعة أو تقارير ليطّلع عليها الأخصائي قبل الزيارة' : 'Attach X-rays or reports for the therapist to review before the visit')
-                  : (ar ? 'لا توجد مرفقات' : 'No attachments'),
-              style: const TextStyle(fontSize: 12.5, color: KColors.mutedFaint),
-            ),
-          ),
-        for (final f in files)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => openAttachment(context, appointmentId, f),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: KColors.cardBorder)),
-                  child: Row(
-                    children: [
-                      Icon(f.isImage ? Icons.image_outlined : Icons.picture_as_pdf_outlined, color: f.isImage ? KColors.orange : KColors.teal),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(ar ? f.titleAr : f.titleEn, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                            if ((ar ? f.metaAr : f.metaEn).isNotEmpty)
-                              Text(ar ? f.metaAr : f.metaEn, style: const TextStyle(fontSize: 11.5, color: KColors.mutedFaint)),
-                          ],
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final f in widget.files)
+              Material(
+                color: k.surfaceSunken,
+                borderRadius: BorderRadius.circular(KRadius.sm),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(KRadius.sm),
+                  onTap: () => openAttachment(context, widget.appointmentId, f),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 36),
+                    padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(f.isImage ? TablerIcons.photo : TablerIcons.file_type_pdf, size: 18, color: k.ink2),
+                        const SizedBox(width: 6),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 180),
+                          child: Text(
+                            ar ? f.titleAr : f.titleEn,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: k.ink),
+                          ),
                         ),
-                      ),
-                      if (canUpload && f.uploadedById == app.userId)
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded, size: 20, color: KColors.mutedFaint),
-                          onPressed: () => app.deleteAttachment(appointmentId, f.id),
-                        ),
-                    ],
+                        if (widget.canUpload && f.uploadedById == app.userId)
+                          IconButton(
+                            tooltip: ar ? 'حذف' : 'Remove',
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(TablerIcons.x, size: 16, color: k.ink3),
+                            onPressed: () => app.deleteAttachment(widget.appointmentId, f.id),
+                          )
+                        else
+                          const SizedBox(width: 6),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            if (widget.canUpload)
+              Tooltip(
+                message: ar ? 'إرفاق صورة أو تقرير' : 'Attach a photo or report',
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(KRadius.md),
+                  onTap: () async {
+                    final error = await pickAndUploadAttachment(context, widget.appointmentId);
+                    if (mounted) setState(() => _error = error);
+                  },
+                  child: CustomPaint(
+                    painter: _DashedBorder(color: k.lineStrong),
+                    child: SizedBox.square(dimension: 40, child: Icon(TablerIcons.paperclip, size: 20, color: k.ink2)),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        if (widget.files.isEmpty && !widget.canUpload)
+          Text(ar ? 'لا توجد مرفقات' : 'No attachments', style: TextStyle(fontSize: 14, color: k.ink3)),
+        if (widget.canUpload && widget.files.isEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            ar ? 'صور أو ملفات PDF، حتى 5 ميغابايت.' : 'Images or PDF, up to 5 MB.',
+            style: TextStyle(fontSize: 13, color: k.ink3),
           ),
-        if (canUpload)
-          OutlinedButton.icon(
-            onPressed: () => pickAndUploadAttachment(context, appointmentId),
-            icon: const Icon(Icons.attach_file_rounded, size: 18),
-            label: Text(ar ? 'إرفاق صورة أو تقرير' : 'Attach a photo or report'),
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(TablerIcons.alert_circle, size: 16, color: k.error),
+              const SizedBox(width: 6),
+              Expanded(child: Text(_error!, style: TextStyle(fontSize: 14, color: k.error))),
+            ],
           ),
+        ],
       ],
     );
   }
+}
+
+class _DashedBorder extends CustomPainter {
+  _DashedBorder({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(KRadius.md)));
+    for (final metric in path.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 7) {
+        canvas.drawPath(metric.extractPath(d, d + 4), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorder old) => old.color != color;
 }

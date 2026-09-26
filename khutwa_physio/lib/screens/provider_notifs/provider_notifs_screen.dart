@@ -31,7 +31,7 @@ class _ProviderNotifsScreenState extends State<ProviderNotifsScreen> {
         NotificationKind.message => arabic ? 'ر' : 'M',
         NotificationKind.review => arabic ? 'ت' : 'R',
         NotificationKind.promo => arabic ? 'ع' : 'P',
-        NotificationKind.reminder => arabic ? 'ح' : 'B',
+        NotificationKind.reminder || NotificationKind.request || NotificationKind.payout || NotificationKind.license => arabic ? 'ح' : 'B',
       };
 
   @override

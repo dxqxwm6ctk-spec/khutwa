@@ -22,7 +22,27 @@ class Booking {
     this.durationMinutes = 60,
     this.stage = VisitStage.confirmed,
     this.isHome = true,
+    this.total = 0,
+    this.lateCancelFee = 0,
+    this.familyMemberId,
+    this.reviewed = false,
+    this.raw = const {},
   });
+
+  /// What the patient pays in cash: fee + transport + carried late fees.
+  final int total;
+
+  /// Charged when this booking was cancelled late; added to the next one.
+  final int lateCancelFee;
+
+  /// Set when the booking is for a family member.
+  final String? familyMemberId;
+
+  /// The patient has already rated this visit.
+  final bool reviewed;
+
+  /// The appointment as the API returned it (for the receipt).
+  final Map<String, dynamic> raw;
 
   /// The full status (on the way, arrived, …), for status chips. [status]
   /// groups these for the bookings list's actions.
@@ -55,6 +75,7 @@ class Booking {
     final name = (therapistUser?['name'] as String?)?.trim() ?? '';
     final initials = initialsOf(name);
     final scheduledAt = DateTime.tryParse(json['scheduledAt'] as String? ?? '')?.toLocal();
+    int n(String k) => (json[k] as num?)?.toInt() ?? 0;
     final detailText = scheduledAt == null
         ? ''
         : '${scheduledAt.day}/${scheduledAt.month} ${scheduledAt.hour.toString().padLeft(2, '0')}:${scheduledAt.minute.toString().padLeft(2, '0')}';
@@ -70,6 +91,11 @@ class Booking {
       durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 60,
       stage: visitStageFromBackend(json['status'] as String? ?? ''),
       isHome: json['mode'] != 'ONLINE',
+      total: n('fee') + n('transportFee') + n('carriedLateFees') - n('promoDiscount'),
+      lateCancelFee: n('lateCancelFee'),
+      familyMemberId: json['familyMemberId'] as String?,
+      reviewed: json['review'] != null,
+      raw: json,
     );
   }
 

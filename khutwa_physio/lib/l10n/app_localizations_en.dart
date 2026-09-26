@@ -229,7 +229,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepConfirmed => 'Booking confirmed';
 
   @override
-  String get stepOnTheWay => 'Therapist on the way';
+  String get stepOnTheWay => 'On the way';
 
   @override
   String get stepArrived => 'Session started';
@@ -247,7 +247,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelBooking => 'Cancel booking';
 
   @override
-  String get typeMessage => 'Type a message';
+  String get typeMessage => 'Write a message…';
 
   @override
   String get upcoming => 'Upcoming';
@@ -283,7 +283,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myProfile => 'My profile';
 
   @override
-  String get myAddresses => 'Addresses';
+  String get myAddresses => 'My addresses';
 
   @override
   String get paymentMethods => 'Payment methods';
@@ -343,7 +343,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todaysExercises => 'Today\'s exercises';
 
   @override
-  String get therapistNote => 'Therapist\'s note';
+  String therapistNote(String name) {
+    return '$name\'s note';
+  }
 
   @override
   String get logDay => 'Log today\'s progress';
@@ -1098,4 +1100,462 @@ class AppLocalizationsEn extends AppLocalizations {
   String minutesShort(int minutes) {
     return '$minutes min';
   }
+
+  @override
+  String rateTitle(String name) {
+    return 'How was your session with $name?';
+  }
+
+  @override
+  String get rate1 => 'Poor';
+
+  @override
+  String get rate2 => 'Fair';
+
+  @override
+  String get rate3 => 'Good';
+
+  @override
+  String get rate4 => 'Very good';
+
+  @override
+  String get rate5 => 'Excellent';
+
+  @override
+  String get commentLabel => 'Comment';
+
+  @override
+  String get rateFirstNameNote =>
+      'Your rating shows with your first name only.';
+
+  @override
+  String get sendRating => 'Send rating';
+
+  @override
+  String get ratingSent => 'Thanks, your rating was sent';
+
+  @override
+  String get cancelTitle => 'Cancel this booking?';
+
+  @override
+  String get cancelRequestTitle => 'Cancel this request?';
+
+  @override
+  String get cancelFreeBody => 'Cancelling now is free; no fee is added.';
+
+  @override
+  String cancelLateBody(int hours) {
+    return 'The visit is less than $hours hours away, past the free cancellation window.';
+  }
+
+  @override
+  String cancelFeeWarning(String fee) {
+    return 'A $fee JOD fee will be added to your next booking and paid in cash with it.';
+  }
+
+  @override
+  String get keepBooking => 'Keep the booking';
+
+  @override
+  String get cancelWithFee => 'Cancel with the fee';
+
+  @override
+  String get cancelRequest => 'Cancel request';
+
+  @override
+  String get rescheduleTitle => 'Pick a new time';
+
+  @override
+  String currentTime(String when) {
+    return 'Current: $when';
+  }
+
+  @override
+  String rescheduleNote(String name) {
+    return 'We will let $name know the new time; they may need to confirm it.';
+  }
+
+  @override
+  String confirmNewTime(String when) {
+    return 'Confirm new time · $when';
+  }
+
+  @override
+  String get pickNewTime => 'Pick a time';
+
+  @override
+  String rescheduledToast(String name) {
+    return 'Moved, and $name has been told';
+  }
+
+  @override
+  String get paidCash => 'Paid in cash';
+
+  @override
+  String get paymentTitle => 'Payment';
+
+  @override
+  String get appointmentTitle => 'Appointment';
+
+  @override
+  String get attachments => 'Attachments';
+
+  @override
+  String trackPendingTitle(String name) {
+    return 'Waiting for $name to reply';
+  }
+
+  @override
+  String get trackPendingBody =>
+      'Usually within 15 minutes. We\'ll tell you as soon as they accept.';
+
+  @override
+  String trackConfirmedTitle(String name) {
+    return '$name confirmed your visit';
+  }
+
+  @override
+  String get trackConfirmedBody => 'We\'ll tell you when they\'re on the way.';
+
+  @override
+  String trackArrivedTitle(String name) {
+    return '$name has arrived';
+  }
+
+  @override
+  String get trackArrivedBody => 'The session starts in a few minutes.';
+
+  @override
+  String get trackInSessionTitle => 'Session in progress';
+
+  @override
+  String get trackCancelledTitle => 'This booking was cancelled';
+
+  @override
+  String trackDeclinedTitle(String name) {
+    return '$name couldn\'t take this request';
+  }
+
+  @override
+  String get trackEndedBody => 'You can book another available therapist.';
+
+  @override
+  String get stepRequested => 'Request sent';
+
+  @override
+  String get stepAwaiting => 'Waiting for the therapist';
+
+  @override
+  String get stepAccepted => 'Confirmed';
+
+  @override
+  String get stepBooked => 'Booked';
+
+  @override
+  String get stepStarted => 'Session started';
+
+  @override
+  String get stepCompleted => 'Completed';
+
+  @override
+  String stepOnTheWayMeta(String name) {
+    return 'We\'ll show $name on the map';
+  }
+
+  @override
+  String requestExpiresIn(int minutes) {
+    return 'The request expires in $minutes min';
+  }
+
+  @override
+  String get awaitingAcceptance => 'Awaiting acceptance';
+
+  @override
+  String get etaLabel => 'Expected arrival';
+
+  @override
+  String etaMeta(int minutes, String km) {
+    return '$minutes min · $km km';
+  }
+
+  @override
+  String get afterTitle => 'Session done. Get well soon.';
+
+  @override
+  String get rowDuration => 'Duration';
+
+  @override
+  String get rowPainAfter => 'Pain after the session';
+
+  @override
+  String get rowPaidCash => 'Paid in cash';
+
+  @override
+  String painOf10(int score, String band) {
+    return '$score of 10 · $band';
+  }
+
+  @override
+  String get painNone => 'No pain';
+
+  @override
+  String get painMild => 'Mild';
+
+  @override
+  String get painModerate => 'Moderate';
+
+  @override
+  String get painSevere => 'Severe';
+
+  @override
+  String get homePlanReady => 'Your home plan is ready';
+
+  @override
+  String exercisesDaily(int count) {
+    return '$count exercises · daily';
+  }
+
+  @override
+  String get rated => 'You rated this session';
+
+  @override
+  String get tabUpcoming => 'Upcoming';
+
+  @override
+  String get tabPast => 'Past';
+
+  @override
+  String get noBookingsTitle => 'No bookings yet';
+
+  @override
+  String get noBookingsBody =>
+      'Find a therapist near you and book your first session.';
+
+  @override
+  String get findTherapist => 'Find a therapist';
+
+  @override
+  String get noPastTitle => 'No past sessions';
+
+  @override
+  String get noPastBody => 'Your sessions show here once they are done.';
+
+  @override
+  String get bookingsErrorTitle => 'Couldn\'t load your bookings';
+
+  @override
+  String get bookingsErrorBody =>
+      'Something went wrong on our side. Your bookings are safe.';
+
+  @override
+  String cancelledWithFee(String fee) {
+    return 'Cancelled · $fee fee';
+  }
+
+  @override
+  String get feeAddedNext => 'The fee is added to your next booking';
+
+  @override
+  String forPerson(String name) {
+    return 'for $name';
+  }
+
+  @override
+  String get sayHello => 'Say hello';
+
+  @override
+  String chatEmptyBody(String name) {
+    return 'You and $name can chat for as long as you share a booking. Your message arrives when they are online.';
+  }
+
+  @override
+  String get onlineNow => 'Online now';
+
+  @override
+  String get offline => 'Offline';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get messageSent => 'Sent';
+
+  @override
+  String get notSent => 'Not sent';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String bookingContext(String ref, String when) {
+    return 'Booking $ref · $when';
+  }
+
+  @override
+  String get chatOpenError => 'Couldn\'t open this chat';
+
+  @override
+  String get noNotificationsTitle => 'No notifications';
+
+  @override
+  String get noNotificationsBody =>
+      'We\'ll tell you about your visits and your therapist\'s messages here.';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get homePlanTitle => 'Home plan';
+
+  @override
+  String fromTherapistSince(String name, String date) {
+    return 'From $name · since $date';
+  }
+
+  @override
+  String get thisWeek => 'This week';
+
+  @override
+  String daysOf7(int count) {
+    return '$count of 7 days';
+  }
+
+  @override
+  String logTodayCount(int done, int total) {
+    return 'Log today\'s progress · $done of $total';
+  }
+
+  @override
+  String get loggedTodayTitle => 'Today\'s progress is logged';
+
+  @override
+  String loggedTodayBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count of 7 days',
+      one: '1 of 7 days',
+    );
+    return '$_temp0 this week. Well done.';
+  }
+
+  @override
+  String loggedToast(String name) {
+    return 'Logged. $name will see your progress.';
+  }
+
+  @override
+  String get noPlanTitle => 'No plan yet';
+
+  @override
+  String get noPlanBody =>
+      'Your therapist sends your home exercises after your first session.';
+
+  @override
+  String get signInForPlan => 'Sign in to see your plan';
+
+  @override
+  String get tickAtLeastOne => 'Tick at least one exercise';
+
+  @override
+  String removeMemberTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get keep => 'Keep';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get familyIntro =>
+      'Book sessions for your family; you get all the updates.';
+
+  @override
+  String get familyUnavailable => 'Family bookings are unavailable';
+
+  @override
+  String get familyUnavailableBody =>
+      'Khutwa has paused family bookings for now.';
+
+  @override
+  String get noFamilyTitle => 'You haven\'t added anyone yet';
+
+  @override
+  String get noFamilyBody => 'Add family members to book for them easily.';
+
+  @override
+  String yearsOld(int age) {
+    return '$age yrs';
+  }
+
+  @override
+  String get addFamilyTitle => 'Add a family member';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get nameLabel => 'Name';
+
+  @override
+  String get relationLabel => 'Relation';
+
+  @override
+  String get otherRelation => 'Other';
+
+  @override
+  String get relationHint => 'e.g. Grandmother';
+
+  @override
+  String get ageLabel => 'Age';
+
+  @override
+  String get familyFormError => 'Fill in the name, relation and age.';
+
+  @override
+  String get myAccount => 'My account';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get addressesRow => 'Addresses';
+
+  @override
+  String get homePlanRow => 'Home plan';
+
+  @override
+  String exercisesCount(int count) {
+    return '$count exercises';
+  }
+
+  @override
+  String get signInPrompt =>
+      'Sign in to book sessions and save your addresses.';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get addYourName => 'Add your name';
+
+  @override
+  String get noAddresses => 'No saved addresses';
+
+  @override
+  String get yourName => 'Your name';
+
+  @override
+  String get fullName => 'Full name';
+
+  @override
+  String get cancelAction => 'Cancel';
 }

@@ -515,7 +515,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepOnTheWay.
   ///
   /// In en, this message translates to:
-  /// **'Therapist on the way'**
+  /// **'On the way'**
   String get stepOnTheWay;
 
   /// No description provided for @stepArrived.
@@ -551,7 +551,7 @@ abstract class AppLocalizations {
   /// No description provided for @typeMessage.
   ///
   /// In en, this message translates to:
-  /// **'Type a message'**
+  /// **'Write a message…'**
   String get typeMessage;
 
   /// No description provided for @upcoming.
@@ -623,7 +623,7 @@ abstract class AppLocalizations {
   /// No description provided for @myAddresses.
   ///
   /// In en, this message translates to:
-  /// **'Addresses'**
+  /// **'My addresses'**
   String get myAddresses;
 
   /// No description provided for @paymentMethods.
@@ -743,8 +743,8 @@ abstract class AppLocalizations {
   /// No description provided for @therapistNote.
   ///
   /// In en, this message translates to:
-  /// **'Therapist\'s note'**
-  String get therapistNote;
+  /// **'{name}\'s note'**
+  String therapistNote(String name);
 
   /// No description provided for @logDay.
   ///
@@ -2137,6 +2137,780 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{minutes} min'**
   String minutesShort(int minutes);
+
+  /// No description provided for @rateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was your session with {name}?'**
+  String rateTitle(String name);
+
+  /// No description provided for @rate1.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor'**
+  String get rate1;
+
+  /// No description provided for @rate2.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get rate2;
+
+  /// No description provided for @rate3.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get rate3;
+
+  /// No description provided for @rate4.
+  ///
+  /// In en, this message translates to:
+  /// **'Very good'**
+  String get rate4;
+
+  /// No description provided for @rate5.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get rate5;
+
+  /// No description provided for @commentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get commentLabel;
+
+  /// No description provided for @rateFirstNameNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating shows with your first name only.'**
+  String get rateFirstNameNote;
+
+  /// No description provided for @sendRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Send rating'**
+  String get sendRating;
+
+  /// No description provided for @ratingSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks, your rating was sent'**
+  String get ratingSent;
+
+  /// No description provided for @cancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this booking?'**
+  String get cancelTitle;
+
+  /// No description provided for @cancelRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this request?'**
+  String get cancelRequestTitle;
+
+  /// No description provided for @cancelFreeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling now is free; no fee is added.'**
+  String get cancelFreeBody;
+
+  /// No description provided for @cancelLateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The visit is less than {hours} hours away, past the free cancellation window.'**
+  String cancelLateBody(int hours);
+
+  /// No description provided for @cancelFeeWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'A {fee} JOD fee will be added to your next booking and paid in cash with it.'**
+  String cancelFeeWarning(String fee);
+
+  /// No description provided for @keepBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the booking'**
+  String get keepBooking;
+
+  /// No description provided for @cancelWithFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel with the fee'**
+  String get cancelWithFee;
+
+  /// No description provided for @cancelRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get cancelRequest;
+
+  /// No description provided for @rescheduleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a new time'**
+  String get rescheduleTitle;
+
+  /// No description provided for @currentTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Current: {when}'**
+  String currentTime(String when);
+
+  /// No description provided for @rescheduleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We will let {name} know the new time; they may need to confirm it.'**
+  String rescheduleNote(String name);
+
+  /// No description provided for @confirmNewTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new time · {when}'**
+  String confirmNewTime(String when);
+
+  /// No description provided for @pickNewTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time'**
+  String get pickNewTime;
+
+  /// No description provided for @rescheduledToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved, and {name} has been told'**
+  String rescheduledToast(String name);
+
+  /// No description provided for @paidCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in cash'**
+  String get paidCash;
+
+  /// No description provided for @paymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get paymentTitle;
+
+  /// No description provided for @appointmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment'**
+  String get appointmentTitle;
+
+  /// No description provided for @attachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments'**
+  String get attachments;
+
+  /// No description provided for @trackPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name} to reply'**
+  String trackPendingTitle(String name);
+
+  /// No description provided for @trackPendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually within 15 minutes. We\'ll tell you as soon as they accept.'**
+  String get trackPendingBody;
+
+  /// No description provided for @trackConfirmedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} confirmed your visit'**
+  String trackConfirmedTitle(String name);
+
+  /// No description provided for @trackConfirmedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll tell you when they\'re on the way.'**
+  String get trackConfirmedBody;
+
+  /// No description provided for @trackArrivedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has arrived'**
+  String trackArrivedTitle(String name);
+
+  /// No description provided for @trackArrivedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The session starts in a few minutes.'**
+  String get trackArrivedBody;
+
+  /// No description provided for @trackInSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session in progress'**
+  String get trackInSessionTitle;
+
+  /// No description provided for @trackCancelledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking was cancelled'**
+  String get trackCancelledTitle;
+
+  /// No description provided for @trackDeclinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} couldn\'t take this request'**
+  String trackDeclinedTitle(String name);
+
+  /// No description provided for @trackEndedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can book another available therapist.'**
+  String get trackEndedBody;
+
+  /// No description provided for @stepRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get stepRequested;
+
+  /// No description provided for @stepAwaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the therapist'**
+  String get stepAwaiting;
+
+  /// No description provided for @stepAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get stepAccepted;
+
+  /// No description provided for @stepBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked'**
+  String get stepBooked;
+
+  /// No description provided for @stepStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Session started'**
+  String get stepStarted;
+
+  /// No description provided for @stepCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get stepCompleted;
+
+  /// No description provided for @stepOnTheWayMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll show {name} on the map'**
+  String stepOnTheWayMeta(String name);
+
+  /// No description provided for @requestExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'The request expires in {minutes} min'**
+  String requestExpiresIn(int minutes);
+
+  /// No description provided for @awaitingAcceptance.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting acceptance'**
+  String get awaitingAcceptance;
+
+  /// No description provided for @etaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected arrival'**
+  String get etaLabel;
+
+  /// No description provided for @etaMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min · {km} km'**
+  String etaMeta(int minutes, String km);
+
+  /// No description provided for @afterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session done. Get well soon.'**
+  String get afterTitle;
+
+  /// No description provided for @rowDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get rowDuration;
+
+  /// No description provided for @rowPainAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Pain after the session'**
+  String get rowPainAfter;
+
+  /// No description provided for @rowPaidCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in cash'**
+  String get rowPaidCash;
+
+  /// No description provided for @painOf10.
+  ///
+  /// In en, this message translates to:
+  /// **'{score} of 10 · {band}'**
+  String painOf10(int score, String band);
+
+  /// No description provided for @painNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No pain'**
+  String get painNone;
+
+  /// No description provided for @painMild.
+  ///
+  /// In en, this message translates to:
+  /// **'Mild'**
+  String get painMild;
+
+  /// No description provided for @painModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get painModerate;
+
+  /// No description provided for @painSevere.
+  ///
+  /// In en, this message translates to:
+  /// **'Severe'**
+  String get painSevere;
+
+  /// No description provided for @homePlanReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your home plan is ready'**
+  String get homePlanReady;
+
+  /// No description provided for @exercisesDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} exercises · daily'**
+  String exercisesDaily(int count);
+
+  /// No description provided for @rated.
+  ///
+  /// In en, this message translates to:
+  /// **'You rated this session'**
+  String get rated;
+
+  /// No description provided for @tabUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get tabUpcoming;
+
+  /// No description provided for @tabPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Past'**
+  String get tabPast;
+
+  /// No description provided for @noBookingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookings yet'**
+  String get noBookingsTitle;
+
+  /// No description provided for @noBookingsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a therapist near you and book your first session.'**
+  String get noBookingsBody;
+
+  /// No description provided for @findTherapist.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a therapist'**
+  String get findTherapist;
+
+  /// No description provided for @noPastTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No past sessions'**
+  String get noPastTitle;
+
+  /// No description provided for @noPastBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sessions show here once they are done.'**
+  String get noPastBody;
+
+  /// No description provided for @bookingsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your bookings'**
+  String get bookingsErrorTitle;
+
+  /// No description provided for @bookingsErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on our side. Your bookings are safe.'**
+  String get bookingsErrorBody;
+
+  /// No description provided for @cancelledWithFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled · {fee} fee'**
+  String cancelledWithFee(String fee);
+
+  /// No description provided for @feeAddedNext.
+  ///
+  /// In en, this message translates to:
+  /// **'The fee is added to your next booking'**
+  String get feeAddedNext;
+
+  /// No description provided for @forPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'for {name}'**
+  String forPerson(String name);
+
+  /// No description provided for @sayHello.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hello'**
+  String get sayHello;
+
+  /// No description provided for @chatEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You and {name} can chat for as long as you share a booking. Your message arrives when they are online.'**
+  String chatEmptyBody(String name);
+
+  /// No description provided for @onlineNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Online now'**
+  String get onlineNow;
+
+  /// No description provided for @offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get offline;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @messageSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get messageSent;
+
+  /// No description provided for @notSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent'**
+  String get notSent;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @bookingContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking {ref} · {when}'**
+  String bookingContext(String ref, String when);
+
+  /// No description provided for @chatOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open this chat'**
+  String get chatOpenError;
+
+  /// No description provided for @noNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications'**
+  String get noNotificationsTitle;
+
+  /// No description provided for @noNotificationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll tell you about your visits and your therapist\'s messages here.'**
+  String get noNotificationsBody;
+
+  /// No description provided for @yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// No description provided for @notificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsTitle;
+
+  /// No description provided for @homePlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Home plan'**
+  String get homePlanTitle;
+
+  /// No description provided for @fromTherapistSince.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name} · since {date}'**
+  String fromTherapistSince(String name, String date);
+
+  /// No description provided for @thisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get thisWeek;
+
+  /// No description provided for @daysOf7.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 7 days'**
+  String daysOf7(int count);
+
+  /// No description provided for @logTodayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Log today\'s progress · {done} of {total}'**
+  String logTodayCount(int done, int total);
+
+  /// No description provided for @loggedTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s progress is logged'**
+  String get loggedTodayTitle;
+
+  /// No description provided for @loggedTodayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 of 7 days} other{{count} of 7 days}} this week. Well done.'**
+  String loggedTodayBody(int count);
+
+  /// No description provided for @loggedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged. {name} will see your progress.'**
+  String loggedToast(String name);
+
+  /// No description provided for @noPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No plan yet'**
+  String get noPlanTitle;
+
+  /// No description provided for @noPlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your therapist sends your home exercises after your first session.'**
+  String get noPlanBody;
+
+  /// No description provided for @signInForPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see your plan'**
+  String get signInForPlan;
+
+  /// No description provided for @tickAtLeastOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick at least one exercise'**
+  String get tickAtLeastOne;
+
+  /// No description provided for @removeMemberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String removeMemberTitle(String name);
+
+  /// No description provided for @keep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get keep;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @familyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Book sessions for your family; you get all the updates.'**
+  String get familyIntro;
+
+  /// No description provided for @familyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Family bookings are unavailable'**
+  String get familyUnavailable;
+
+  /// No description provided for @familyUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Khutwa has paused family bookings for now.'**
+  String get familyUnavailableBody;
+
+  /// No description provided for @noFamilyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t added anyone yet'**
+  String get noFamilyTitle;
+
+  /// No description provided for @noFamilyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add family members to book for them easily.'**
+  String get noFamilyBody;
+
+  /// No description provided for @yearsOld.
+  ///
+  /// In en, this message translates to:
+  /// **'{age} yrs'**
+  String yearsOld(int age);
+
+  /// No description provided for @addFamilyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a family member'**
+  String get addFamilyTitle;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get nameLabel;
+
+  /// No description provided for @relationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation'**
+  String get relationLabel;
+
+  /// No description provided for @otherRelation.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get otherRelation;
+
+  /// No description provided for @relationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Grandmother'**
+  String get relationHint;
+
+  /// No description provided for @ageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Age'**
+  String get ageLabel;
+
+  /// No description provided for @familyFormError.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the name, relation and age.'**
+  String get familyFormError;
+
+  /// No description provided for @myAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'My account'**
+  String get myAccount;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @addressesRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses'**
+  String get addressesRow;
+
+  /// No description provided for @homePlanRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Home plan'**
+  String get homePlanRow;
+
+  /// No description provided for @exercisesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} exercises'**
+  String exercisesCount(int count);
+
+  /// No description provided for @signInPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to book sessions and save your addresses.'**
+  String get signInPrompt;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @addYourName.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your name'**
+  String get addYourName;
+
+  /// No description provided for @noAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved addresses'**
+  String get noAddresses;
+
+  /// No description provided for @yourName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get yourName;
+
+  /// No description provided for @fullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get fullName;
+
+  /// No description provided for @cancelAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelAction;
 }
 
 class _AppLocalizationsDelegate

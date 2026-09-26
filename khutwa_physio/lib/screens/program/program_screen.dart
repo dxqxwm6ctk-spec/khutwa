@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
+import '../../core/format.dart';
 import '../../l10n/app_localizations.dart';
-import '../../models/bi.dart';
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
-import '../../widgets/sticky_bottom_bar.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/k_ui.dart';
 
+/// 16 Home plan: who sent it and when, a 7-day adherence strip, the
+/// exercises as checkboxes with their dose, and a sticky "Log today's
+/// progress · N of M". 16b: the logged-today confirmation, the toast with
+/// undo, and the "no plan yet" empty state. Ticks are saved as they happen;
+/// logging marks the day done until local midnight.
 class ProgramScreen extends StatefulWidget {
   const ProgramScreen({super.key});
 
@@ -16,6 +22,9 @@ class ProgramScreen extends StatefulWidget {
 }
 
 class _ProgramScreenState extends State<ProgramScreen> {
+  static const _dayLettersAr = ['ن', 'ث', 'ر', 'خ', 'ج', 'س', 'ح'];
+  static const _dayLettersEn = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
   @override
   void initState() {
     super.initState();
@@ -31,251 +40,218 @@ class _ProgramScreenState extends State<ProgramScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
+    final k = context.k;
     final lang = app.lang;
-    final ar = lang == 'ar';
-    final exercises = app.exercisesCatalog;
-    final total = exercises.length;
-    final done = app.exercisesDoneToday.length;
-    final pct = total == 0 ? 0.0 : done / total;
-    // The programme is attributed to whichever therapist the patient last
-    // opened; null until one is loaded, in which case the byline is hidden.
-    final therapist = app.selectedProviderDetail;
-    final therapistName = therapist?.name.pick(lang);
-    // Real next appointment, if the patient has one; the banner is hidden
-    // rather than showing an invented date.
-    final nextVisitLabel = app.upcomingBookings.isNotEmpty
-        ? app.upcomingBookings.first.detail.pick(lang)
-        : null;
+    final ar = app.isArabic;
+    final visit = app.homePlanVisit;
+    final exercises = app.homePlanExercisesForPatient;
+    final done = exercises.where((e) => app.exercisesDoneToday.contains(e.id)).length;
+    final logged = app.loggedToday;
+    final now = DateTime.now();
+    final days = [for (var i = 6; i >= 0; i--) DateTime(now.year, now.month, now.day - i)];
+    final week = [...app.weekLog.take(6), logged || app.exercisesDoneToday.isNotEmpty];
+    final activeDays = week.where((d) => d).length;
+    final therapist = visit?.providerName.pick(lang) ?? '';
 
-    return Scaffold(
-      body: Column(
+    Widget body;
+    if (!app.isLoggedIn) {
+      body = KEmptyState(
+        icon: TablerIcons.list_check,
+        title: t.signInForPlan,
+        body: t.noPlanBody,
+        actionLabel: t.getStarted,
+        onAction: () => context.go('/welcome'),
+      );
+    } else if (app.exercisesLoading && exercises.isEmpty) {
+      body = const Column(
         children: [
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                Container(
-                  padding: const EdgeInsets.fromLTRB(22, 8, 22, 26),
-                  decoration: const BoxDecoration(
-                    color: KColors.teal,
-                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
-                  ),
-                  child: SafeArea(
-                    bottom: false,
+          KSkeleton(height: 48),
+          SizedBox(height: 16),
+          KSkeleton(height: 72),
+          SizedBox(height: 12),
+          KSkeleton(height: 72),
+        ],
+      );
+    } else if (exercises.isEmpty) {
+      body = KEmptyState(icon: TablerIcons.list_check, title: t.noPlanTitle, body: t.noPlanBody);
+    } else {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (visit?.scheduledAt != null)
+            Text(t.fromTherapistSince(therapist, dayMonth(visit!.scheduledAt!, ar)), style: TextStyle(fontSize: 14, color: k.ink2)),
+          if (logged) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: k.accentSoft, borderRadius: BorderRadius.circular(KRadius.md)),
+              child: Row(
+                children: [
+                  Icon(TablerIcons.circle_check, size: 26, color: k.accentStrong),
+                  const SizedBox(width: 10),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Material(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(13),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(13),
-                                onTap: () => context.pop(),
-                                child: const SizedBox(width: 40, height: 40, child: Icon(Icons.arrow_back_rounded, color: KColors.orangeTint)),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(t.exerciseProgram, style: const TextStyle(color: KColors.orangeTint, fontWeight: FontWeight.w700, fontSize: 18)),
-                                  if (therapistName != null)
-                                    Text(
-                                      ar ? 'من $therapistName' : 'from $therapistName',
-                                      style: TextStyle(color: KColors.orangeTint.withValues(alpha: 0.76), fontSize: 12),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        // Only today's completion is tracked server-side;
-                        // session-count and streak have no backing data yet,
-                        // so they are not shown rather than invented.
-                        Row(
-                          children: [
-                            _statTile(
-                              '${localizeNumber(done, lang)} / ${localizeNumber(total, lang)}',
-                              t.todaysExercises,
-                            ),
-                          ],
-                        ),
+                        Text(t.loggedTodayTitle, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: k.accentStrong)),
+                        Text(t.loggedTodayBody(activeDays), style: TextStyle(fontSize: 14, color: k.accentStrong)),
                       ],
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(22),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(t.todaysExercises, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                          Text('${localizeNumber(done, lang)} / ${localizeNumber(total, lang)}',
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: KColors.orange)),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(value: pct, minHeight: 8, backgroundColor: KColors.hoverBg, color: KColors.orange),
-                      ),
-                      const SizedBox(height: 12),
-                      if (!app.isLoggedIn)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 28),
-                          child: Center(
-                            child: Column(
-                              children: [
-                                Text(
-                                  ar
-                                      ? 'سجّل الدخول لعرض برنامجك'
-                                      : 'Sign in to see your programme',
-                                  style: const TextStyle(color: KColors.muted),
-                                ),
-                                const SizedBox(height: 12),
-                                ElevatedButton(
-                                  onPressed: () => context.go('/welcome'),
-                                  child: Text(t.getStarted),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      else if (app.exercisesLoading && exercises.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 28),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      else if (exercises.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 28),
-                          child: Center(
-                            child: Text(
-                              ar ? 'لا توجد تمارين بعد' : 'No exercises yet',
-                              style: const TextStyle(color: KColors.muted),
-                            ),
-                          ),
-                        )
-                      else
-                        for (final ex in exercises) ...[
-                          _ExerciseTile(
-                            title: ex.title.pick(lang),
-                            meta: ex.meta.pick(lang),
-                            done: app.exercisesDoneToday.contains(ex.id),
-                            onTap: () => app.toggleExercise(ex.id),
-                          ),
-                          const SizedBox(height: 10),
-                        ],
-                      if (nextVisitLabel != null) ...[
-                        const SizedBox(height: 14),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(18)),
-                          child: Text(
-                            ar ? 'الجلسة المنزلية القادمة: $nextVisitLabel' : 'Next home visit: $nextVisitLabel',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: KColors.tealDark),
-                          ),
-                        ),
-                      ],
-                    ],
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(child: Text(t.thisWeek, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: k.ink))),
+              Text(t.daysOf7(activeDays), style: TextStyle(fontSize: 14, color: k.ink2)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              for (var i = 0; i < 7; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: _DayCell(
+                    letter: (ar ? _dayLettersAr : _dayLettersEn)[days[i].weekday - 1],
+                    state: week[i] ? _Adherence.done : (i == 6 ? _Adherence.today : _Adherence.missed),
                   ),
                 ),
               ],
-            ),
+            ],
           ),
-          // Each tick is saved to the server as it happens, so this is a
-          // status line rather than a submit button.
-          StickyBottomBar(
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: app.dayLogged ? KColors.disabled : KColors.teal,
-              ),
-              onPressed: null,
-              child: Text(app.dayLogged ? t.loggedToday : t.logDay),
+          const SizedBox(height: 16),
+          Divider(color: k.line),
+          for (final ex in exercises)
+            _ExerciseRow(
+              title: ex.title.pick(lang),
+              dose: ex.meta.pick(lang),
+              done: app.exercisesDoneToday.contains(ex.id),
+              onTap: () => app.toggleExercise(ex.id),
             ),
-          ),
         ],
-      ),
-    );
-  }
+      );
+    }
 
-  Widget _statTile(String value, String label) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.only(right: 9),
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(color: KColors.orangeTint.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(17)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: KColors.orangeTint)),
-            Text(label, style: TextStyle(fontSize: 11, color: KColors.orangeTint.withValues(alpha: 0.7))),
-          ],
-        ),
+    return Scaffold(
+      appBar: KTopBar(title: t.homePlanTitle, onBack: () => context.canPop() ? context.pop() : context.go('/me')),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          if (app.isLoggedIn) await app.loadExerciseProgram();
+        },
+        child: ListView(padding: const EdgeInsets.fromLTRB(KSpace.screen, 4, KSpace.screen, 24), children: [body]),
       ),
+      bottomNavigationBar: exercises.isEmpty || logged
+          ? null
+          : KStickyBar(
+              action: FilledButton(
+                onPressed: () async {
+                  if (done == 0) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.tickAtLeastOne)));
+                    return;
+                  }
+                  await app.setLoggedToday(true);
+                  if (!context.mounted) return;
+                  showKToast(context, t.loggedToast(firstNameOf(therapist)), onUndo: () => app.setLoggedToday(false));
+                },
+                child: Text(t.logTodayCount(done, exercises.length)),
+              ),
+            ),
     );
   }
 }
 
-class _ExerciseTile extends StatelessWidget {
-  const _ExerciseTile({required this.title, required this.meta, required this.done, required this.onTap});
+enum _Adherence { done, today, missed }
+
+/// Done = accent with a check; today = an `ink` outline; missed = sunken
+/// with a dash.
+class _DayCell extends StatelessWidget {
+  const _DayCell({required this.letter, required this.state});
+
+  final String letter;
+  final _Adherence state;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final box = switch (state) {
+      _Adherence.done => Container(
+          height: 36,
+          decoration: BoxDecoration(color: k.accent, borderRadius: BorderRadius.circular(8)),
+          child: Icon(TablerIcons.check, size: 16, color: k.onAccent),
+        ),
+      _Adherence.today => Container(
+          height: 36,
+          decoration: BoxDecoration(color: k.surface, borderRadius: BorderRadius.circular(8), border: Border.all(color: k.ink, width: 1.5)),
+          child: Center(child: Container(width: 6, height: 6, decoration: BoxDecoration(color: k.ink, shape: BoxShape.circle))),
+        ),
+      _Adherence.missed => Container(
+          height: 36,
+          decoration: BoxDecoration(color: k.surfaceSunken, borderRadius: BorderRadius.circular(8)),
+          child: Icon(TablerIcons.minus, size: 16, color: k.ink3),
+        ),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        box,
+        const SizedBox(height: 4),
+        Text(letter, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: state == _Adherence.today ? FontWeight.w600 : FontWeight.w400, color: k.ink2)),
+      ],
+    );
+  }
+}
+
+/// A 28px checkbox (accent when checked), the exercise name, and its dose in
+/// `accentStrong` 14/500.
+class _ExerciseRow extends StatelessWidget {
+  const _ExerciseRow({required this.title, required this.dose, required this.done, required this.onTap});
 
   final String title;
-  final String meta;
+  final String dose;
   final bool done;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: done ? KColors.tealTint : Colors.white,
-          borderRadius: BorderRadius.circular(19),
-          border: Border.all(color: done ? KColors.tealTintBorder : KColors.cardBorder, width: 1.5),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: done ? KColors.teal : Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: done ? KColors.teal : KColors.dashedBorder, width: 2),
+    final k = context.k;
+    return Semantics(
+      checked: done,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: k.line))),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnimatedContainer(
+                duration: KMotion.state,
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: done ? k.accent : k.surface,
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(color: done ? k.accent : k.lineStrong, width: 2),
+                ),
+                child: done ? Icon(TablerIcons.check, size: 18, color: k.onAccent) : null,
               ),
-              child: done ? const Icon(Icons.check_rounded, size: 14, color: Colors.white) : null,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      color: done ? KColors.tealDark : KColors.ink,
-                      decoration: done ? TextDecoration.lineThrough : null,
-                    ),
-                  ),
-                  Text(meta, style: const TextStyle(fontSize: 12, color: KColors.mutedFaint)),
-                ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink)),
+                    if (dose.isNotEmpty) Text(dose, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: k.accentStrong)),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

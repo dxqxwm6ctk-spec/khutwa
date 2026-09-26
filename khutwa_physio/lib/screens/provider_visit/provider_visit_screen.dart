@@ -14,7 +14,7 @@ import '../../theme/colors.dart';
 import '../../widgets/attachments.dart';
 import '../../widgets/khutwa_map.dart';
 import '../../widgets/primary_button.dart';
-import '../../widgets/reschedule_sheet.dart';
+import '../../widgets/booking_sheets.dart';
 
 /// Provider (therapist) visit detail: patient card, note, attachments, and
 /// arrive/start-session actions. Ported from khutwa_provider's
