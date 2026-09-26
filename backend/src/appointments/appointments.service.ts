@@ -1,5 +1,8 @@
 import {
   BadRequestException,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -91,12 +94,67 @@ export interface WrapUpInput {
   paymentCollection: PaymentCollection;
 }
 
+const EXPIRY_SWEEP_MS = 60 * 1000;
+
 @Injectable()
-export class AppointmentsService {
+export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(AppointmentsService.name);
+  private sweepTimer?: NodeJS.Timeout;
+
   constructor(
     private prisma: PrismaService,
     private settings: SettingsService,
   ) {}
+
+  onModuleInit() {
+    this.sweepTimer = setInterval(() => {
+      this.expireStaleRequests().catch((e) => this.logger.error('Request expiry sweep failed', e));
+    }, EXPIRY_SWEEP_MS);
+    this.sweepTimer.unref();
+  }
+
+  onModuleDestroy() {
+    clearInterval(this.sweepTimer);
+  }
+
+  /**
+   * Declines PENDING requests whose response window has passed, freeing the
+   * slot and telling the patient. Each row is claimed with a conditional
+   * update, so running this on several instances (or racing an accept)
+   * never double-notifies. Returns how many requests were expired.
+   */
+  async expireStaleRequests(): Promise<number> {
+    const stale = await this.prisma.appointment.findMany({
+      where: { status: AppointmentStatus.PENDING, requestExpiresAt: { lt: new Date() } },
+      select: { id: true },
+      take: 200,
+    });
+    let expired = 0;
+    for (const { id } of stale) {
+      const { count } = await this.prisma.appointment.updateMany({
+        where: { id, status: AppointmentStatus.PENDING, requestExpiresAt: { lt: new Date() } },
+        data: { status: AppointmentStatus.DECLINED },
+      });
+      if (count === 0) continue;
+      expired++;
+      await this.appendStatusEvent(id, AppointmentStatus.DECLINED);
+      const appointment = await this.prisma.appointment.findUniqueOrThrow({
+        where: { id },
+        include: { therapist: { include: { user: { select: { name: true } } } } },
+      });
+      await this.prisma.notification.create({
+        data: {
+          userId: appointment.patientId,
+          kind: NotificationKind.REMINDER,
+          titleAr: 'انتهت مهلة الطلب',
+          titleEn: 'Request expired',
+          bodyAr: `لم يرد ${appointment.therapist.user.name} على طلبك في الوقت المحدد — اختر موعداً أو أخصائياً آخر`,
+          bodyEn: `${appointment.therapist.user.name} didn't respond in time — please pick another time or therapist`,
+        },
+      });
+    }
+    return expired;
+  }
 
   // ============== Patient ==============
 
@@ -220,7 +278,8 @@ export class AppointmentsService {
    * - "past" = terminal status (DONE/CANCELLED/DECLINED), regardless of
    *   when scheduledAt was.
    */
-  myAppointments(patientId: string, tab: 'upcoming' | 'past') {
+  async myAppointments(patientId: string, tab: 'upcoming' | 'past') {
+    await this.expireStaleRequests();
     const where: Prisma.AppointmentWhereInput =
       tab === 'upcoming'
         ? { patientId, status: { in: ACTIVE_STATUSES } }
@@ -243,7 +302,8 @@ export class AppointmentsService {
    * the product's "new requests always surface" behavior. "Today" is the
    * caller's local day when [range] is given (the client knows its own
    * timezone; the server usually runs in UTC), else the server's day. */
-  therapistToday(therapistId: string, range?: { from?: string; to?: string }) {
+  async therapistToday(therapistId: string, range?: { from?: string; to?: string }) {
+    await this.expireStaleRequests();
     const { start, end } = range?.from || range?.to
       ? parseRange(range.from, range.to)
       : serverDay(new Date());
@@ -313,7 +373,13 @@ export class AppointmentsService {
     // owned by this therapist at the moment of the write — protects against
     // a race with a concurrent decline/expiry.
     const { count } = await this.prisma.appointment.updateMany({
-      where: { id, therapistId, status: AppointmentStatus.PENDING },
+      where: {
+        id,
+        therapistId,
+        status: AppointmentStatus.PENDING,
+        // An expired request can't be accepted even before the sweep runs.
+        OR: [{ requestExpiresAt: null }, { requestExpiresAt: { gt: new Date() } }],
+      },
       data: { status: AppointmentStatus.CONFIRMED },
     });
     if (count === 0) {
