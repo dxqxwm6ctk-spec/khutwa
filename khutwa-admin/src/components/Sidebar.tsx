@@ -1,129 +1,151 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
+import {
+  IconCalendarEvent,
+  IconLayoutDashboard,
+  IconLogout,
+  IconReceipt,
+  IconRosetteDiscountCheck,
+  IconSettings,
+  IconStar,
+  type Icon,
+} from '@tabler/icons-react';
 import { useLang } from '../i18n/LangContext';
 import { useAuth } from '../auth/AuthContext';
 import { useApi } from '../lib/useApi';
-import { fetchVerificationQueue } from '../lib/adminApi';
+import { fetchInsights, fetchSettings, fetchVerificationQueue } from '../lib/adminApi';
+import { initialsOf } from '../lib/format';
+import { openFollowUps } from '../lib/followUps';
+import { Logo, Segmented } from './ui';
 
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '—';
-  if (parts.length === 1) return parts[0].slice(0, 2);
-  return `${parts[0][0]}${parts[1][0]}`;
-}
+type NavKey = '/' | '/ops' | '/verify' | '/finance' | '/quality' | '/settings';
 
-const navItems: { to: string; labelKey: 'navOverview' | 'navOps' | 'navVerify' | 'navFinance' | 'navQuality' | 'navSettings'; icon: string }[] = [
-  { to: '/', labelKey: 'navOverview', icon: 'M4 13h7V4H4v9zM13 20h7v-9h-7v9zM4 20h7v-4H4v4zM13 8h7V4h-7v4z' },
-  { to: '/ops', labelKey: 'navOps', icon: 'M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM8 3v4M16 3v4M3 11h18' },
-  { to: '/verify', labelKey: 'navVerify', icon: 'M12 3l7 3v6c0 4.3-3 7.6-7 8.8C8 19.6 5 16.3 5 12V6l7-3zM9 12l2.2 2.2L15.5 10' },
-  { to: '/finance', labelKey: 'navFinance', icon: 'M4 19V9M10 19V5M16 19v-7M22 19H2' },
-  { to: '/quality', labelKey: 'navQuality', icon: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z' },
-  { to: '/settings', labelKey: 'navSettings', icon: 'M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM19.4 15a7.9 7.9 0 000-6l2-1.2-2-3.4-2 1.2a8 8 0 00-5.2-3L12 .4 8.8 2.6a8 8 0 00-5.2 3l-2-1.2-2 3.4 2 1.2a7.9 7.9 0 000 6l-2 1.2 2 3.4 2-1.2a8 8 0 005.2 3l3.2 2.2 3.2-2.2a8 8 0 005.2-3l2 1.2 2-3.4-2-1.2z' },
+const navItems: { to: NavKey; label: [string, string]; icon: Icon }[] = [
+  { to: '/', label: ['نظرة عامة', 'Overview'], icon: IconLayoutDashboard },
+  { to: '/ops', label: ['الحجوزات', 'Bookings'], icon: IconCalendarEvent },
+  { to: '/verify', label: ['التحقق', 'Verification'], icon: IconRosetteDiscountCheck },
+  { to: '/finance', label: ['المالية', 'Finance'], icon: IconReceipt },
+  { to: '/quality', label: ['الجودة', 'Quality'], icon: IconStar },
+  { to: '/settings', label: ['الإعدادات', 'Settings'], icon: IconSettings },
 ];
 
+/**
+ * 248px sidebar on the inline-start side; an icon rail (72px) at ≤1100px.
+ * Badges: unfilled requests, applications waiting, open low ratings. They
+ * refresh on every navigation so they follow what was just handled.
+ */
 export function Sidebar() {
-  const { t, pick, num, lang, setLang } = useLang();
+  const { pick, lang, setLang } = useLang();
   const { user, logout } = useAuth();
-  // Doubles as the API health check shown in the status card.
-  const { data: queue, error: apiError, loading } = useApi(fetchVerificationQueue);
-  const badges: Partial<Record<string, number>> = { '/verify': queue?.length ?? 0 };
+  const { pathname } = useLocation();
+  // The queue call doubles as the platform health check.
+  const { data: queue, error: apiError, loading, reload } = useApi(fetchVerificationQueue, [pathname]);
+  const { data: insights } = useApi(() => fetchInsights('month'), [pathname]);
+  const { data: settings } = useApi(fetchSettings, [pathname]);
+
+  const unfilled = insights?.alerts.find((a) => a.kind === 'unfilled')?.count ?? 0;
+  const badges: Partial<Record<NavKey, number>> = {
+    '/ops': unfilled,
+    '/verify': queue?.length ?? 0,
+    '/quality': insights && settings ? openFollowUps(insights.quality.lowReviews, settings).length : 0,
+  };
 
   return (
-    <div className="flex w-[250px] shrink-0 flex-col bg-[#1C1B18] p-4 pt-6 pb-5 text-[#F6F4EF]">
-      <div className="flex items-center gap-[11px] px-2 pb-[26px]">
-        <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/[.16] text-[17px] font-semibold">
-          خ
-        </div>
-        <div className="flex min-w-0 flex-col gap-[1px]">
-          <div className="text-[16px] font-semibold tracking-[-.2px]">{t('brand')}</div>
-          <div className="text-[10px] font-semibold tracking-[1.4px] text-[#E0906F]">{t('console')}</div>
-        </div>
+    <aside className="sticky top-0 flex h-screen w-[72px] shrink-0 flex-col border-e border-line bg-surface px-2 py-5 wide:w-[248px] wide:px-3">
+      <div className="flex items-center justify-center gap-2.5 px-2 pb-5 wide:justify-start">
+        <Logo />
+        <span className="hidden text-lg font-semibold wide:inline">{pick(['خِطوة', 'Khutwa'])}</span>
+        <span className="ms-auto hidden text-xs text-ink-3 wide:inline">{pick(['إدارة', 'Admin'])}</span>
       </div>
 
-      <nav className="flex flex-col gap-[3px]">
-        {navItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === '/'}
-            className={({ isActive }) =>
-              `flex items-center gap-[11px] rounded-xl px-3 py-[11px] text-sm hover:bg-white/[.09] ${
-                isActive ? 'bg-white/[.13] font-semibold text-[#F6F4EF]' : 'font-normal text-white/70'
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={isActive ? 2.2 : 1.8}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={isActive ? 'opacity-100' : 'opacity-75'}
-                >
-                  <path d={item.icon} />
-                </svg>
-                <span className="flex-1">{t(item.labelKey)}</span>
-                {badges[item.to] ? (
-                  <div className="rounded-full bg-[#B4613D] px-2 py-[3px] text-[10.5px] font-semibold text-[#F5EBD3]">
-                    {num(badges[item.to]!)}
-                  </div>
-                ) : null}
-              </>
-            )}
-          </NavLink>
-        ))}
+      <nav className="flex flex-col gap-0.5">
+        {navItems.map((item) => {
+          const badge = badges[item.to] ?? 0;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              title={pick(item.label)}
+              className={({ isActive }) =>
+                `relative flex h-10 items-center justify-center gap-2.5 rounded-control px-2.5 text-sm wide:justify-start ${
+                  isActive ? 'bg-accent-soft font-semibold text-accent-strong' : 'text-ink hover:bg-surface-alt'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <item.icon size={19} stroke={1.8} className="shrink-0" />
+                  <span className="hidden flex-1 wide:inline">{pick(item.label)}</span>
+                  {badge ? (
+                    <>
+                      <span className={`hidden text-xs wide:inline ${isActive ? 'text-accent-strong' : 'text-ink-3'}`}>{badge}</span>
+                      <span className="absolute end-3 top-2 h-2 w-2 rounded-full bg-clay wide:hidden" />
+                    </>
+                  ) : null}
+                </>
+              )}
+            </NavLink>
+          );
+        })}
       </nav>
 
-      <div className="flex-1" />
-
-      <div className="flex flex-col gap-[11px] rounded-2xl border border-white/[.13] bg-white/[.07] p-[14px]">
-        <div className="flex items-center justify-between gap-2">
-          <div className="text-[11.5px] font-medium text-white/70">{t('systemStatus')}</div>
-          <div className="flex items-center gap-[6px]">
-            <div className={`h-[7px] w-[7px] rounded-full ${apiError ? 'bg-[#EF8C82]' : 'bg-[#8CC0A2]'}`} />
-            <span className={`text-[11px] font-semibold ${apiError ? 'text-[#EF8C82]' : 'text-[#8CC0A2]'}`}>
-              {loading ? '…' : apiError ? pick(['لا يوجد اتصال', 'Unreachable']) : t('healthy')}
-            </span>
+      <div className="mt-auto flex flex-col gap-3 wide:px-1">
+        {apiError ? (
+          <button
+            type="button"
+            onClick={reload}
+            title={pick(['لا يوجد اتصال · إعادة المحاولة', 'Offline · Retry'])}
+            className="flex items-center justify-center gap-2 rounded-control bg-error-soft px-2.5 py-2 text-[13px] text-error wide:justify-start"
+          >
+            <span className="h-2 w-2 shrink-0 rounded-full bg-error" />
+            <span className="hidden text-start wide:inline">{pick(['لا يوجد اتصال · إعادة المحاولة', 'Offline · Retry'])}</span>
+          </button>
+        ) : (
+          <div
+            title={pick(['المنصة تعمل', 'Platform healthy'])}
+            className="flex items-center justify-center gap-2 rounded-control bg-accent-soft px-2.5 py-2 text-[13px] text-accent-strong wide:justify-start"
+          >
+            <span className={`h-2 w-2 shrink-0 rounded-full ${loading && !queue ? 'bg-line-strong' : 'bg-accent'}`} />
+            <span className="hidden wide:inline">{pick(['المنصة تعمل', 'Platform healthy'])}</span>
           </div>
-        </div>
-        <div className="h-px bg-white/[.13]" />
-        <div className="flex gap-[3px] rounded-[11px] bg-white/10 p-[3px]">
-          {(['ar', 'en'] as const).map((l) => (
-            <button
-              key={l}
-              onClick={() => setLang(l)}
-              className={`flex-1 rounded-[9px] py-[7px] text-xs font-semibold ${
-                lang === l ? 'bg-[#2F5B45] text-[#F6F4EF]' : 'text-white/60'
-              }`}
-            >
-              {l === 'ar' ? pick(['عربي', 'ع']) : 'EN'}
-            </button>
-          ))}
-        </div>
-      </div>
+        )}
 
-      <div className="flex items-center gap-[10px] px-2 pt-[14px]">
-        <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[11px] bg-[#B4613D] text-xs font-semibold text-[#F5EBD3]">
-          {user ? initialsOf(user.name) : t('ownerInitials')}
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-[1px]">
-          <div className="truncate text-[12.5px] font-semibold">{user?.name ?? t('ownerName')}</div>
-          <div className="text-[10.5px] font-light text-white/55">{t('ownerRole')}</div>
-        </div>
+        <Segmented
+          className="hidden wide:flex"
+          value={lang}
+          onChange={setLang}
+          options={[
+            { value: 'ar', label: 'عربي' },
+            { value: 'en', label: 'English' },
+          ]}
+        />
         <button
-          onClick={() => void logout()}
-          title={t('logout')}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/55 hover:bg-white/[.09] hover:text-white/85"
+          type="button"
+          onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+          className="flex h-9 items-center justify-center rounded-control border border-line-strong text-[13px] wide:hidden"
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
-          </svg>
+          {lang === 'ar' ? 'EN' : 'ع'}
         </button>
+
+        <div className="flex flex-col items-center gap-2 border-t border-line pt-3 wide:flex-row wide:gap-2.5">
+          <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-surface-sunken text-[13px] font-semibold" title={user?.name}>
+            {user ? initialsOf(user.name) : '—'}
+          </div>
+          <div className="hidden min-w-0 flex-1 flex-col wide:flex">
+            <span className="truncate text-sm font-medium">{user?.name}</span>
+            <span className="text-xs text-ink-3">{pick(['فريق الإدارة', 'Admin team'])}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void logout()}
+            title={pick(['تسجيل الخروج', 'Log out'])}
+            aria-label={pick(['تسجيل الخروج', 'Log out'])}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-ink-3 hover:bg-surface-alt hover:text-ink"
+          >
+            <IconLogout size={17} stroke={1.8} className="rtl:-scale-x-100" />
+          </button>
+        </div>
       </div>
-    </div>
+    </aside>
   );
 }

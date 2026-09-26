@@ -1,213 +1,186 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { IconArrowLeft, IconArrowRight, IconReceipt } from '@tabler/icons-react';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
-import { PageHeader } from '../components/PageHeader';
-import { useRange } from '../lib/useRange';
 import { useApi } from '../lib/useApi';
-import { fetchFinance, fetchInsights, settleCommissions } from '../lib/adminApi';
+import { fetchFinance, fetchInsights, settleCommission } from '../lib/adminApi';
+import { amount, currency, dayMonth, dayOffset, int, relativeDay } from '../lib/format';
+import { Button, Card, EmptyState, ErrorBanner, Kpi, KpiStrip, Page, PageHeader, Pill, Skeleton } from '../components/ui';
+
+/** Commission unpaid for longer than this is shown as overdue. */
+const OVERDUE_DAYS = 14;
+const LEDGER_STEP = 12;
 
 /**
- * Patients pay therapists in cash, so money flows therapist -> Khutwa:
- * each completed session leaves the therapist owing the commission (at the
- * rate in effect when it was booked) until an admin records it received.
+ * E · Finance & commissions. Patients pay therapists in cash, so money flows
+ * therapist → Khutwa: each completed session leaves the therapist owing the
+ * commission until an admin marks it received.
  */
 export function Finance() {
-  const { t, pick, money, pct, num, lang } = useLang();
+  const { pick, isAr } = useLang();
   const { showToast } = useToast();
-  const navigate = useNavigate();
-  const { range, setRange } = useRange();
-  const [settling, setSettling] = useState<string | null>(null);
   const { data: finance, loading, error, reload } = useApi(fetchFinance);
-  const { data: insights } = useApi(() => fetchInsights(range), [range]);
-  const takeRate = insights?.takeRate;
-  const totals = finance?.totals;
+  const { data: insights } = useApi(() => fetchInsights('month'));
+  const [settling, setSettling] = useState<string | null>(null);
+  const [shown, setShown] = useState(LEDGER_STEP);
+
+  const cur = currency(isAr);
+  const ageDays = (iso: string | null) => (iso ? -dayOffset(iso) : 0);
   const therapists = finance?.therapists ?? [];
-  const recent = finance?.recent ?? [];
-  const gmv = insights?.kpis.find((k) => k.key === 'gmv')?.value ?? 0;
-  const date = (iso: string) => new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-JO' : 'en-GB');
+  const owing = therapists.filter((t) => t.owed > 0);
+  const late = owing.filter((t) => ageDays(t.oldestOwedAt) > OVERDUE_DAYS);
+  const lastSettled = (finance?.recent ?? [])
+    .map((c) => c.settledAt)
+    .filter((d): d is string => !!d)
+    .sort()
+    .pop();
+  const gmv = insights?.kpis.find((k) => k.key === 'gmv');
+  const done = insights?.kpis.find((k) => k.key === 'done');
+  const ledger = finance?.recent ?? [];
 
-  const cards = [
-    {
-      label: t('finGmv'),
-      value: money(gmv),
-      meta: pick(['دفعها المرضى نقداً للأخصائيين في هذه الفترة', 'Paid by patients to therapists in cash, this period']),
-      dark: false,
-      tint: false,
-    },
-    {
-      label: t('finOwed'),
-      value: money(totals?.owedAmount ?? 0),
-      meta: pick([`عن ${num(totals?.owedCount ?? 0)} جلسة لم تُستلم عمولتها بعد`, `from ${totals?.owedCount ?? 0} sessions not yet paid`]),
-      dark: false,
-      tint: true,
-    },
-    {
-      label: t('finNet'),
-      value: money(totals?.receivedAmount ?? 0),
-      meta: pick([`عن ${num(totals?.receivedCount ?? 0)} جلسة`, `from ${totals?.receivedCount ?? 0} sessions`]),
-      dark: true,
-      tint: false,
-    },
-  ];
-
-  const settle = async (therapistId: string, name: string, owed: number) => {
-    const question = pick([
-      `تأكيد استلام ${money(owed)} من ${name}؟`,
-      `Confirm you received ${money(owed)} from ${name}?`,
-    ]);
-    if (!window.confirm(question)) return;
-    setSettling(therapistId);
+  const settle = async (id: string, value: number) => {
+    setSettling(id);
     try {
-      const res = await settleCommissions(therapistId);
-      showToast(pick([`تم تسجيل استلام ${money(res.settledAmount)}`, `Recorded ${money(res.settledAmount)} received`]));
+      await settleCommission(id);
+      showToast(pick([`سُجّل استلام ${amount(value)} ${cur}`, `Recorded ${amount(value)} ${cur} received`]));
       reload();
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Something went wrong');
+      showToast(e instanceof Error ? e.message : pick(['تعذّر الحفظ', 'Could not save']), { tone: 'error' });
     } finally {
       setSettling(null);
     }
   };
 
+  const Arrow = isAr ? IconArrowLeft : IconArrowRight;
+  const cols = 'grid-cols-[64px_minmax(0,1.2fr)_64px_104px_120px] wide:grid-cols-[68px_minmax(0,1.2fr)_minmax(0,1fr)_60px_64px_56px_84px_124px]';
+
   return (
-    <div className="animate-scIn flex flex-1 min-h-0 flex-col">
-      <PageHeader title={t('titleFinance')} subtitle={t('subFinance')} range={range} onRangeChange={setRange} />
-      <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
-        <div className="flex flex-col gap-[18px]">
-          {loading ? <div className="text-sm text-[#57534A]">Loading…</div> : null}
-          {error ? <div className="rounded-xl bg-[#F8E2DF] px-3 py-2 text-[12.5px] text-[#B0281F]">{error}</div> : null}
-          <div className="grid grid-cols-3 gap-4">
-            {cards.map((f) => (
-              <div
-                key={f.label}
-                className="flex flex-col gap-[11px] rounded-[20px] border p-5"
-                style={{
-                  background: f.dark ? '#1C1B18' : f.tint ? '#F5EBD3' : '#fff',
-                  borderColor: f.dark ? '#1C1B18' : f.tint ? '#CFC8BB' : '#E4DFD5',
-                  color: f.dark ? '#F6F4EF' : f.tint ? '#5E3E00' : '#1C1B18',
-                }}
-              >
-                <div className="text-[12.5px]" style={{ color: f.dark ? 'rgba(246,242,236,.62)' : f.tint ? '#7D5300' : '#57534A' }}>
-                  {f.label}
-                </div>
-                <div className="text-[28px] font-semibold leading-none tracking-[-.7px]">{f.value}</div>
-                <div className="text-[11.5px] font-light leading-[1.55]" style={{ color: f.dark ? 'rgba(246,242,236,.55)' : f.tint ? '#7D5300' : '#767166' }}>
-                  {f.meta}
-                </div>
-              </div>
-            ))}
+    <Page gap="gap-5">
+      <PageHeader title={pick(['المالية والعمولات', 'Finance & commissions'])} subtitle={pick(['العمولات المستحقة والمستلمة من المعالجين', 'Commission owed and received from therapists'])} />
+      {error ? <ErrorBanner message={error} onRetry={reload} /> : null}
+
+      <KpiStrip>
+        <Kpi
+          label={pick(['قيمة الجلسات المحصّلة نقداً', 'Session value collected in cash'])}
+          value={gmv ? int(gmv.value) : <Skeleton className="mt-2 h-7 w-24" />}
+          unit={gmv ? cur : undefined}
+          foot={<span className="text-[13px] text-ink-3">{pick([`آخر 30 يوماً · ${done?.value ?? 0} جلسة مكتملة`, `Last 30 days · ${done?.value ?? 0} completed sessions`])}</span>}
+        />
+        <Kpi
+          label={pick(['عمولة مستحقة على المعالجين', 'Commission owed by therapists'])}
+          value={finance ? <span className="text-warning">{amount(finance.totals.owedAmount)}</span> : <Skeleton className="mt-2 h-7 w-24" />}
+          unit={finance ? cur : undefined}
+          foot={
+            <span className="text-[13px] text-ink-3">
+              {pick([`${owing.length} معالجين · ${late.length} متأخرين`, `${owing.length} therapists · ${late.length} overdue`])}
+            </span>
+          }
+        />
+        <Kpi
+          label={pick(['عمولة مستلمة', 'Commission received'])}
+          value={finance ? amount(finance.totals.receivedAmount) : <Skeleton className="mt-2 h-7 w-24" />}
+          unit={finance ? cur : undefined}
+          foot={
+            <span className="text-[13px] text-ink-3">
+              {lastSettled ? pick([`آخر استلام: ${relativeDay(lastSettled, true)}`, `Last received: ${relativeDay(lastSettled, false)}`]) : pick(['لا استلامات بعد', 'Nothing received yet'])}
+            </span>
+          }
+        />
+        <div className="flex flex-col gap-2 bg-surface-alt px-5 py-[18px]">
+          <span className="text-[13px] text-ink-2">{pick(['نسب العمولة الحالية', 'Current commission rates'])}</span>
+          <div className="flex gap-[18px]">
+            <span className="flex flex-col">
+              <span className="text-[22px] font-semibold">{insights ? `${insights.takeRate.homePct}%` : '—'}</span>
+              <span className="text-xs text-ink-3">{pick(['زيارة منزلية', 'Home visit'])}</span>
+            </span>
+            <span className="flex flex-col">
+              <span className="text-[22px] font-semibold">{insights ? `${insights.takeRate.onlinePct}%` : '—'}</span>
+              <span className="text-xs text-ink-3">{pick(['عبر الإنترنت', 'Online'])}</span>
+            </span>
           </div>
+          <Link to="/settings" className="flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-strong">
+            {pick(['تغيير من الإعدادات', 'Change in Settings'])}
+            <Arrow size={14} stroke={2} />
+          </Link>
+        </div>
+      </KpiStrip>
 
-          <div className="grid items-start gap-[18px] [grid-template-columns:1.4fr_1fr]">
-            <div className="overflow-hidden rounded-[22px] border border-[#E4DFD5] bg-white">
-              <div className="flex flex-col gap-[3px] border-b border-[#E4DFD5] px-5 py-[18px]">
-                <div className="text-base font-semibold">{t('payoutQueue')}</div>
-                <div className="text-[12.5px] font-light text-[#57534A]">{t('payoutQueueSub')}</div>
+      <div className="grid items-start gap-5 wide:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]">
+        <Card className="flex flex-col px-[18px] py-4">
+          <span className="pb-2 text-base font-semibold">{pick(['الرصيد حسب المعالج', 'Balance by therapist'])}</span>
+          {loading && !finance ? Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="my-2.5 h-3.5 w-full" />) : null}
+          {finance && therapists.length === 0 ? <span className="py-6 text-center text-sm text-ink-2">{pick(['لا جلسات مكتملة بعد', 'No completed sessions yet'])}</span> : null}
+          {therapists.map((t) => {
+            const days = ageDays(t.oldestOwedAt);
+            const overdue = t.owed > 0 && days > OVERDUE_DAYS;
+            return (
+              <div key={t.therapistId} className="flex items-center gap-2.5 border-b border-surface-sunken py-[9px] text-sm last:border-0">
+                <span className="min-w-0 flex-1 truncate">{t.name}</span>
+                <span className={`whitespace-nowrap text-xs ${overdue ? 'text-error' : 'text-ink-3'}`}>
+                  {t.owed === 0
+                    ? pick(['لا مستحقات', 'Nothing owed'])
+                    : overdue
+                      ? pick([`متأخرة ${days} يوماً`, `${days} days overdue`])
+                      : pick([`${t.owedCount} جلسة`, `${t.owedCount} sessions`])}
+                </span>
+                <span className="w-16 text-end font-semibold">{amount(t.owed)}</span>
               </div>
-              {therapists.length === 0 ? (
-                <div className="px-5 py-8 text-center text-[12.5px] font-light text-[#767166]">
-                  {pick(['لا توجد جلسات مكتملة بعد', 'No completed sessions yet'])}
-                </div>
-              ) : null}
-              {therapists.map((th) => (
-                <div key={th.therapistId} className="flex items-center gap-[13px] border-b border-[#E4DFD5] px-5 py-[15px] last:border-0">
-                  <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl bg-[#E3EBE5] text-xs font-semibold text-[#2F5B45]">
-                    {th.name.replace(/^(د\.|Dr\.)\s*/, '').slice(0, 1)}
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                    <div className="text-[13.5px] font-semibold">{th.name}</div>
-                    <div className="text-[11.5px] font-light text-[#767166]" dir="ltr">
-                      {th.phone}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-[3px] text-end">
-                    <div className="text-sm font-semibold" style={{ color: th.owed ? '#B4613D' : '#2F5B45' }}>
-                      {money(th.owed)}
-                    </div>
-                    <div className="text-[11px] font-light text-[#767166]">
-                      {th.owed
-                        ? pick([`${num(th.owedCount)} جلسة`, `${th.owedCount} sessions`])
-                        : pick([`مُستلم ${money(th.received)}`, `${money(th.received)} received`])}
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => settle(th.therapistId, th.name, th.owed)}
-                    disabled={!th.owed || settling === th.therapistId}
-                    className="shrink-0 rounded-[11px] bg-[#2F5B45] px-[13px] py-2 text-xs font-semibold text-[#F6F4EF] active:scale-[.97] disabled:opacity-40"
-                  >
-                    {pick(['تم الاستلام', 'Mark received'])}
-                  </button>
-                </div>
-              ))}
-            </div>
+            );
+          })}
+        </Card>
 
-            <div className="flex flex-col gap-[14px] rounded-[22px] bg-[#1C1B18] p-[21px] text-[#F6F4EF]">
-              <div className="text-[15.5px] font-semibold">{t('takeRate')}</div>
-              <div className="flex gap-6">
-                <div className="flex flex-col gap-1">
-                  <div className="text-[30px] font-semibold leading-none">{pct(takeRate?.homePct ?? 0)}</div>
-                  <div className="text-xs font-light text-white/60">{pick(['الزيارة المنزلية', 'Home visits'])}</div>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <div className="text-[30px] font-semibold leading-none">{pct(takeRate?.onlinePct ?? 0)}</div>
-                  <div className="text-xs font-light text-white/60">{pick(['الأونلاين', 'Online'])}</div>
-                </div>
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between px-[18px] py-3.5">
+            <span className="text-base font-semibold">{pick(['سجل الجلسات المكتملة', 'Completed sessions ledger'])}</span>
+            {ledger.length ? <span className="text-[13px] text-ink-2">{pick([`آخر ${ledger.length}`, `Latest ${ledger.length}`])}</span> : null}
+          </div>
+          <div className={`grid ${cols} gap-2.5 border-y border-line bg-surface-alt px-[18px] py-[9px] text-xs font-medium text-ink-2`}>
+            <span>{pick(['التاريخ', 'Date'])}</span>
+            <span>{pick(['المعالج', 'Therapist'])}</span>
+            <span className="hidden wide:block">{pick(['المريض', 'Patient'])}</span>
+            <span className="hidden wide:block">{pick(['الرسوم', 'Fee'])}</span>
+            <span>{pick(['العمولة', 'Commission'])}</span>
+            <span className="hidden wide:block">{pick(['متأخر', 'Late fee'])}</span>
+            <span>{pick(['الحالة', 'Status'])}</span>
+            <span />
+          </div>
+          {loading && !finance ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="mx-[18px] my-3.5 h-3" />) : null}
+          {finance && ledger.length === 0 ? <EmptyState icon={IconReceipt} title={pick(['لا جلسات مكتملة بعد', 'No completed sessions yet'])} /> : null}
+          {ledger.slice(0, shown).map((c) => {
+            const received = c.status === 'SETTLED';
+            return (
+              <div key={c.id} className={`grid ${cols} items-center gap-2.5 border-b border-surface-sunken px-[18px] py-[9px] text-sm`}>
+                <span className="text-ink-2">{dayMonth(c.appointment.scheduledAt, isAr)}</span>
+                <span className="truncate">{c.therapist.user.name}</span>
+                <span className="hidden truncate wide:block">{c.appointment.patient.name}</span>
+                <span className="hidden wide:block">{amount(c.baseAmount)}</span>
+                <span className="font-semibold" title={`${c.pct}%`}>
+                  {amount(c.amount)}
+                </span>
+                <span className="hidden text-xs text-ink-2 wide:block">{c.lateFees ? amount(c.lateFees) : '—'}</span>
+                <span>
+                  <Pill tone={received ? 'accent' : 'warning'}>{received ? pick(['مستلمة', 'Received']) : pick(['مستحقة', 'Owed'])}</Pill>
+                </span>
+                {received ? (
+                  <span />
+                ) : (
+                  <Button size={32} disabled={settling === c.id} onClick={() => void settle(c.id, c.amount)}>
+                    {pick(['تحديد كمستلم', 'Mark received'])}
+                  </Button>
+                )}
               </div>
-              <div className="text-xs font-light leading-[1.7] text-white/66">
-                {pick([
-                  `من رسوم الجلسة (بدون المواصلات). عمولة هذه الفترة ${money(takeRate?.revenue ?? 0)}. التغيير ينطبق على الحجوزات الجديدة فقط.`,
-                  `Of the session fee (transport excluded). This period: ${money(takeRate?.revenue ?? 0)}. Changes apply to new bookings only.`,
-                ])}
-              </div>
-              <button
-                onClick={() => navigate('/settings')}
-                className="self-start rounded-[11px] bg-white/[.12] px-[13px] py-2 text-xs font-semibold text-[#F6F4EF] hover:bg-white/[.18]"
-              >
-                {pick(['تعديل النسب من الإعدادات', 'Change rates in Settings'])}
+            );
+          })}
+          {ledger.length > shown ? (
+            <div className="px-[18px] py-2.5">
+              <button type="button" onClick={() => setShown(shown + LEDGER_STEP)} className="text-[13px] font-medium text-accent hover:text-accent-strong">
+                {pick([`عرض المزيد (${ledger.length - shown})`, `Show more (${ledger.length - shown})`])}
               </button>
             </div>
-          </div>
-
-          <div className="overflow-hidden rounded-[22px] border border-[#E4DFD5] bg-white">
-            <div className="border-b border-[#E4DFD5] px-5 py-[18px] text-base font-semibold">
-              {pick(['آخر الجلسات المكتملة', 'Latest completed sessions'])}
-            </div>
-            <table className="w-full text-[12.5px]">
-              <thead className="text-[#767166]">
-                <tr className="border-b border-[#E4DFD5]">
-                  <th className="px-5 py-2 text-start font-normal">{pick(['التاريخ', 'Date'])}</th>
-                  <th className="px-2 py-2 text-start font-normal">{pick(['الأخصائي', 'Therapist'])}</th>
-                  <th className="px-2 py-2 text-start font-normal">{pick(['المريض', 'Patient'])}</th>
-                  <th className="px-2 py-2 text-end font-normal">{pick(['رسوم الجلسة', 'Session fee'])}</th>
-                  <th className="px-2 py-2 text-end font-normal">{pick(['العمولة', 'Commission'])}</th>
-                  <th className="px-5 py-2 text-end font-normal">{pick(['الحالة', 'Status'])}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recent.map((c) => (
-                  <tr key={c.id} className="border-b border-[#E4DFD5] last:border-0">
-                    <td className="px-5 py-[10px]">{date(c.appointment.scheduledAt)}</td>
-                    <td className="px-2 py-[10px] font-medium">{c.therapist.user.name}</td>
-                    <td className="px-2 py-[10px]">{c.appointment.patient.name}</td>
-                    <td className="px-2 py-[10px] text-end">{money(c.baseAmount)}</td>
-                    <td className="px-2 py-[10px] text-end">
-                      {money(c.amount)} <span className="text-[#767166]">({pct(c.pct)})</span>
-                      {c.lateFees ? (
-                        <div className="text-[11px] text-[#767166]">
-                          {pick([`يشمل رسم إلغاء متأخر ${money(c.lateFees)}`, `incl. ${money(c.lateFees)} late-cancel fee`])}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="px-5 py-[10px] text-end font-medium" style={{ color: c.status === 'SETTLED' ? '#2F5B45' : '#B4613D' }}>
-                      {c.status === 'SETTLED' ? pick(['مُستلمة', 'Received']) : pick(['مستحقة', 'Due'])}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+          ) : null}
+        </Card>
       </div>
-    </div>
+    </Page>
   );
 }

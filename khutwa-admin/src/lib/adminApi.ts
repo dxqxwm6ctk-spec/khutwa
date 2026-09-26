@@ -4,16 +4,11 @@ import type {
   ApiAppointmentStatus,
   ApiFinance,
   ApiInsights,
-  ApiOverview,
   ApiSettings,
   ApiTeamMember,
   ApiZone,
   ApiVerificationQueueItem,
 } from '../types';
-
-export function fetchOverview() {
-  return api.get<ApiOverview>('/api/admin/overview');
-}
 
 export function fetchAppointments(status?: ApiAppointmentStatus) {
   const qs = status ? `?status=${encodeURIComponent(status)}` : '';
@@ -49,6 +44,11 @@ export function fetchInsights(range: 'week' | 'month' | 'quarter') {
 /** Records that a therapist paid all the commission they owed. */
 export function settleCommissions(therapistId: string) {
   return api.post<{ settledCount: number; settledAmount: number }>(`/api/admin/commissions/${therapistId}/settle`, {});
+}
+
+/** Records one session's commission as received. */
+export function settleCommission(commissionId: string) {
+  return api.post<unknown>(`/api/admin/commissions/entry/${commissionId}/settle`, {});
 }
 
 export function fetchZones() {

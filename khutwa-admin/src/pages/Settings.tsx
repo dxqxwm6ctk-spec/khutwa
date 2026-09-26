@@ -1,114 +1,105 @@
 import { useEffect, useState } from 'react';
+import { IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
-import { PageHeader } from '../components/PageHeader';
 import { useAuth } from '../auth/AuthContext';
-import { defaultPrices, defaultToggles, priceSettingsDefs, toggleDefs } from '../data/mockData';
 import { useApi } from '../lib/useApi';
-import {
-  addZone,
-  fetchSettings,
-  fetchTeam,
-  fetchZones,
-  inviteTeamMember,
-  removeTeamMember,
-  setZoneActive,
-  updateSettings,
-} from '../lib/adminApi';
-import type { PriceSetting, ToggleSetting } from '../types';
+import { addZone, fetchSettings, fetchTeam, fetchZones, inviteTeamMember, removeTeamMember, setZoneActive, updateSettings } from '../lib/adminApi';
+import { currency, initialsOf, localPhone } from '../lib/format';
+import { Avatar, Button, Card, ErrorBanner, Page, Skeleton, Switch } from '../components/ui';
+import type { ApiZone } from '../types';
 
-// PlatformSetting is a flat, open-ended key-value store on the backend (no
-// fixed schema) — these string keys are the contract this page writes/reads.
-// Prices are persisted as strings (parsed back to numbers on load); toggles
-// as 'true'/'false' strings. Service zones and the team (ADMIN accounts)
-// have their own endpoints.
-const PRICE_SETTING_KEYS: Record<PriceSetting['key'], string> = {
-  home: 'commission_home_pct',
-  online: 'commission_online_pct',
-  travel: 'travel_allowance_jod',
-  cancel: 'late_cancel_fee_jod',
-};
+// PlatformSetting keys (backend src/config/settings.service.ts has the
+// defaults used until something is saved).
+const pricing: { key: string; label: [string, string]; unit: '%' | 'jod'; def: string; min: number; max: number }[] = [
+  { key: 'commission_home_pct', label: ['عمولة الزيارة المنزلية', 'Home-visit commission'], unit: '%', def: '22', min: 0, max: 60 },
+  { key: 'commission_online_pct', label: ['عمولة الجلسة عبر الإنترنت', 'Online-session commission'], unit: '%', def: '15', min: 0, max: 60 },
+  { key: 'travel_allowance_jod', label: ['رسوم المواصلات', 'Transport fee'], unit: 'jod', def: '3', min: 0, max: 20 },
+  { key: 'late_cancel_fee_jod', label: ['رسوم الإلغاء المتأخر', 'Late-cancellation fee'], unit: 'jod', def: '5', min: 0, max: 50 },
+];
 
-const TOGGLE_SETTING_KEYS: Record<ToggleSetting['key'], string> = {
-  auto: 'auto_assign_requests',
-  plan: 'require_home_plan',
-  family: 'allow_family_bookings',
-};
+const policies: { key: string; def: boolean; title: [string, string]; body: [string, string] }[] = [
+  { key: 'allow_family_bookings', def: true, title: ['السماح بالحجز لأفراد العائلة', 'Allow family bookings'], body: ['حجز لشخص آخر من نفس الحساب.', 'Booking for someone else from the same account.'] },
+  { key: 'require_home_plan', def: true, title: ['إلزام البرنامج المنزلي لإغلاق الزيارة', 'Require a home plan to close a visit'], body: ['لا تُغلق الزيارة دون تمرين منزلي واحد على الأقل.', 'A visit can’t close without at least one home exercise.'] },
+  { key: 'auto_assign_requests', def: false, title: ['إعادة تعيين الطلبات تلقائياً', 'Auto-reassign requests'], body: ['إذا لم يرد المعالج خلال 15 دقيقة أو رفض، يُحوَّل الطلب لأقرب معالج متاح.', 'If the therapist doesn’t answer within 15 minutes or declines, the request goes to the nearest available therapist.'] },
+];
 
+/** G · Platform settings: pricing, operating policies, service coverage, team. */
 export function Settings() {
-  const { t, pick, money, pct, isAr } = useLang();
+  const { pick, isAr } = useLang();
   const { showToast } = useToast();
-  const [prices, setPrices] = useState(defaultPrices);
   const { user } = useAuth();
-  const { data: zones, reload: reloadZones } = useApi(fetchZones);
+  const { data: settings, error, reload } = useApi(fetchSettings);
+  const { data: zonesData, reload: reloadZones } = useApi(fetchZones);
   const { data: team, reload: reloadTeam } = useApi(fetchTeam);
-  const [newZone, setNewZone] = useState({ ar: '', en: '' });
-  const [invitee, setInvitee] = useState({ name: '', phone: '' });
-  const [toggles, setToggles] = useState(defaultToggles);
+
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [flags, setFlags] = useState<Record<string, boolean>>({});
+  const [zones, setZones] = useState<ApiZone[] | null>(null);
   const [saving, setSaving] = useState(false);
+  const [newZone, setNewZone] = useState({ ar: '', en: '' });
+  const [member, setMember] = useState({ name: '', phone: '' });
 
-  const { data: settings, loading, error } = useApi(fetchSettings);
-
-  // Seed local state from the server once settings load. Keys absent from
-  // the store (first run, nothing saved yet) fall back to the same mock
-  // defaults the UI shipped with.
+  const saved = (key: string, def: string) => settings?.[key] ?? def;
   useEffect(() => {
     if (!settings) return;
-    setPrices((prev) => {
-      const next = { ...prev };
-      for (const key of Object.keys(PRICE_SETTING_KEYS) as PriceSetting['key'][]) {
-        const raw = settings[PRICE_SETTING_KEYS[key]];
-        if (raw !== undefined) {
-          const n = Number(raw);
-          if (!Number.isNaN(n)) next[key] = n;
-        }
-      }
-      return next;
-    });
-    setToggles((prev) => {
-      const next = { ...prev };
-      for (const key of Object.keys(TOGGLE_SETTING_KEYS) as ToggleSetting['key'][]) {
-        const raw = settings[TOGGLE_SETTING_KEYS[key]];
-        if (raw !== undefined) next[key] = raw === 'true';
-      }
-      return next;
-    });
+    setPrices(Object.fromEntries(pricing.map((p) => [p.key, settings[p.key] ?? p.def])));
+    setFlags(Object.fromEntries(policies.map((p) => [p.key, settings[p.key] === undefined ? p.def : settings[p.key] !== 'false'])));
   }, [settings]);
+  useEffect(() => {
+    if (zonesData) setZones(zonesData);
+  }, [zonesData]);
 
-  const persist = async (patch: Record<string, string>) => {
+  const failed = (e: unknown) => showToast(e instanceof Error ? e.message : pick(['تعذّر الحفظ — تحقّق من الاتصال', 'Could not save — check your connection']), { tone: 'error' });
+
+  const invalid = pricing.filter((p) => {
+    const n = Number(prices[p.key]);
+    return prices[p.key] === '' || !Number.isFinite(n) || n < p.min || n > p.max;
+  });
+  const dirty = settings !== null && pricing.some((p) => Number(prices[p.key]) !== Number(saved(p.key, p.def)));
+
+  const savePrices = async () => {
     setSaving(true);
     try {
-      await updateSettings(patch);
-    } catch {
-      showToast(isAr ? 'تعذّر الحفظ — تحقق من الاتصال' : 'Save failed — check your connection');
+      await updateSettings(Object.fromEntries(pricing.map((p) => [p.key, String(Number(prices[p.key]))])));
+      showToast(pick(['حُفظت الأسعار · تُطبّق على الحجوزات الجديدة', 'Prices saved · they apply to new bookings']));
+      reload();
+    } catch (e) {
+      failed(e);
     } finally {
       setSaving(false);
     }
   };
 
-  const bump = (key: PriceSetting['key'], delta: number, min: number, max: number) => {
-    setPrices((prev) => {
-      const value = Math.min(max, Math.max(min, prev[key] + delta));
-      void persist({ [PRICE_SETTING_KEYS[key]]: String(value) });
-      return { ...prev, [key]: value };
-    });
+  const setFlag = async (key: string, on: boolean) => {
+    setFlags((f) => ({ ...f, [key]: on }));
+    try {
+      await updateSettings({ [key]: String(on) });
+      showToast(on ? pick(['فُعّلت السياسة', 'Policy turned on']) : pick(['أُوقفت السياسة', 'Policy turned off']));
+    } catch (e) {
+      setFlags((f) => ({ ...f, [key]: !on }));
+      failed(e);
+    }
   };
 
-  const failed = (e: unknown) => showToast(e instanceof Error ? e.message : isAr ? 'تعذّر الحفظ' : 'Save failed');
-
-  const toggleZone = async (id: string, active: boolean) => {
+  const setZone = async (z: ApiZone, active: boolean, undoable = true) => {
+    setZones((list) => list?.map((x) => (x.id === z.id ? { ...x, active } : x)) ?? null);
     try {
-      await setZoneActive(id, active);
-      reloadZones();
+      await setZoneActive(z.id, active);
+      const name = isAr ? z.nameAr : z.nameEn;
+      showToast(
+        active ? pick([`فُعّلت منطقة ${name}`, `${name} is on`]) : pick([`أُوقفت منطقة ${name} · الحجوزات القائمة لم تتأثر`, `${name} is off · existing bookings are unaffected`]),
+        undoable ? { action: { label: pick(['تراجع', 'Undo']), onClick: () => void setZone(z, !active, false) } } : {},
+      );
     } catch (e) {
+      setZones((list) => list?.map((x) => (x.id === z.id ? { ...x, active: !active } : x)) ?? null);
       failed(e);
     }
   };
 
   const submitZone = async () => {
-    if (newZone.ar.trim().length < 2 || newZone.en.trim().length < 2) return;
     try {
-      await addZone(newZone.ar, newZone.en);
+      await addZone(newZone.ar.trim(), newZone.en.trim());
       setNewZone({ ar: '', en: '' });
       reloadZones();
     } catch (e) {
@@ -116,20 +107,12 @@ export function Settings() {
     }
   };
 
-  const toggleSetting = (key: ToggleSetting['key']) => {
-    setToggles((prev) => {
-      const value = !prev[key];
-      void persist({ [TOGGLE_SETTING_KEYS[key]]: String(value) });
-      return { ...prev, [key]: value };
-    });
-  };
-
+  const phoneOk = /^07\d{8}$/.test(member.phone);
   const invite = async () => {
-    if (invitee.name.trim().length < 2 || !invitee.phone.trim()) return;
     try {
-      await inviteTeamMember(invitee.name, invitee.phone);
-      setInvitee({ name: '', phone: '' });
-      showToast(isAr ? 'تمت الإضافة — يدخل برقم هاتفه ورمز التحقق' : 'Added — they sign in with their phone and a code');
+      await inviteTeamMember(member.name.trim(), `+962${member.phone.slice(1)}`);
+      setMember({ name: '', phone: '' });
+      showToast(pick(['أُضيف للفريق — يدخل برقم هاتفه ورمز التحقق', 'Added — they sign in with their phone and a code']));
       reloadTeam();
     } catch (e) {
       failed(e);
@@ -137,180 +120,148 @@ export function Settings() {
   };
 
   const remove = async (id: string, name: string) => {
-    if (!window.confirm(isAr ? `إزالة ${name} من فريق اللوحة؟` : `Remove ${name} from the dashboard team?`)) return;
+    if (!window.confirm(pick([`إزالة ${name} من فريق العمليات؟`, `Remove ${name} from the operations team?`]))) return;
     try {
       await removeTeamMember(id);
+      showToast(pick([`أُزيل ${name} من الفريق`, `${name} removed from the team`]));
       reloadTeam();
     } catch (e) {
       failed(e);
     }
   };
 
+  const field = 'h-10 min-w-0 rounded-control border border-line-strong bg-surface px-2.5 text-sm outline-none placeholder:text-ink-3 focus:border-accent';
+  const activeCount = zones?.filter((z) => z.active).length ?? 0;
+
   return (
-    <div className="animate-scIn flex flex-1 min-h-0 flex-col">
-      <PageHeader title={t('titleSettings')} subtitle={t('subSettings')} />
-      <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
-        {loading ? <div className="mb-4 text-sm text-[#57534A]">Loading…</div> : null}
-        {error ? <div className="mb-4 rounded-xl bg-[#F8E2DF] px-3 py-2 text-[12.5px] text-[#B0281F]">{error}</div> : null}
-        {saving ? <div className="mb-4 text-xs text-[#767166]">{isAr ? 'جارٍ الحفظ...' : 'Saving...'}</div> : null}
-        <div className="grid items-start gap-[18px] grid-cols-2">
-          <div className="flex flex-col gap-[18px]">
-            <div className="flex flex-col gap-[17px] rounded-[22px] border border-[#E4DFD5] bg-white p-[21px]">
-              <div className="flex flex-col gap-1">
-                <div className="text-[16.5px] font-semibold">{t('pricing')}</div>
-                <div className="text-[12.5px] font-light text-[#57534A]">{t('pricingSub')}</div>
-              </div>
-              {priceSettingsDefs.map((p) => {
-                const value = prices[p.key];
-                const display = p.kind === 'pct' ? pct(value) : money(value);
+    <Page gap="gap-5">
+      <h1 className="m-0 text-[26px] font-semibold">{pick(['إعدادات المنصة', 'Platform settings'])}</h1>
+      {error ? <ErrorBanner message={error} onRetry={reload} /> : null}
+
+      <div className="grid items-start gap-5 wide:grid-cols-2">
+        <div className="flex flex-col gap-5">
+          <Card className="flex flex-col gap-3.5 px-5 py-[18px]">
+            <span className="text-base font-semibold">{pick(['التسعير والعمولة', 'Pricing & commission'])}</span>
+            <div className="grid grid-cols-2 gap-3">
+              {pricing.map((p) => {
+                const bad = invalid.some((x) => x.key === p.key);
                 return (
-                  <div key={p.key} className="flex items-center gap-[13px] border-t border-[#E4DFD5] py-[13px]">
-                    <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                      <div className="text-[13.5px] font-medium">{pick(p.label)}</div>
-                      <div className="text-[11.5px] font-light leading-[1.5] text-[#767166]">{pick(p.meta)}</div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-[9px]">
-                      <button
-                        onClick={() => bump(p.key, -p.step, p.min, p.max)}
-                        className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#E4DFD5] bg-[#F6F4EF] text-[#57534A] hover:bg-[#EFECE5]"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                          <path d="M5 12h14" />
-                        </svg>
-                      </button>
-                      <div className="min-w-[64px] text-center text-[14.5px] font-semibold">{display}</div>
-                      <button
-                        onClick={() => bump(p.key, p.step, p.min, p.max)}
-                        className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#E4DFD5] bg-[#F6F4EF] text-[#57534A] hover:bg-[#EFECE5]"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                          <path d="M12 5v14M5 12h14" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-col gap-[15px] rounded-[22px] border border-[#E4DFD5] bg-white p-[21px]">
-              <div className="text-[16.5px] font-semibold">{t('coverage')}</div>
-              <div className="flex flex-wrap gap-2">
-                {(zones ?? []).map((z) => (
-                  <button
-                    key={z.id}
-                    onClick={() => toggleZone(z.id, !z.active)}
-                    className="rounded-full border-[1.5px] px-[14px] py-[10px] text-[13px] font-medium"
-                    style={{
-                      background: z.active ? '#2F5B45' : '#fff',
-                      color: z.active ? '#F6F4EF' : '#57534A',
-                      borderColor: z.active ? '#2F5B45' : '#E4DFD5',
-                    }}
-                  >
-                    {pick([z.nameAr, z.nameEn])}
-                  </button>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  value={newZone.ar}
-                  onChange={(e) => setNewZone({ ...newZone, ar: e.target.value })}
-                  placeholder="الاسم بالعربي"
-                  dir="rtl"
-                  className="min-w-0 flex-1 rounded-xl border border-[#E4DFD5] px-3 py-2 text-[13px]"
-                />
-                <input
-                  value={newZone.en}
-                  onChange={(e) => setNewZone({ ...newZone, en: e.target.value })}
-                  placeholder="English name"
-                  dir="ltr"
-                  className="min-w-0 flex-1 rounded-xl border border-[#E4DFD5] px-3 py-2 text-[13px]"
-                />
-                <button onClick={submitZone} className="shrink-0 rounded-xl bg-[#2F5B45] px-3 text-[12.5px] font-semibold text-[#F6F4EF]">
-                  {isAr ? 'إضافة' : 'Add'}
-                </button>
-              </div>
-              <div className="text-xs font-light leading-[1.6] text-[#767166]">{t('zonesMeta')}</div>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-[18px]">
-            <div className="flex flex-col gap-[6px] rounded-[22px] border border-[#E4DFD5] bg-white p-[21px]">
-              <div className="pb-[9px] text-[16.5px] font-semibold">{t('policies')}</div>
-              {toggleDefs.map((tg) => {
-                const on = toggles[tg.key];
-                return (
-                  <div key={tg.key} className="flex items-center gap-[13px] border-t border-[#E4DFD5] py-[13px]">
-                    <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                      <div className="text-[13.5px] font-medium">{pick(tg.label)}</div>
-                      <div className="text-[11.5px] font-light leading-[1.55] text-[#767166]">{pick(tg.meta)}</div>
-                    </div>
-                    <button
-                      onClick={() => toggleSetting(tg.key)}
-                      className="flex h-[29px] w-12 shrink-0 rounded-full p-[3px] transition-colors"
-                      style={{ background: on ? '#2F5B45' : '#CFC8BB', justifyContent: on ? 'flex-start' : 'flex-end' }}
-                    >
-                      <div className="h-[23px] w-[23px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.2)]" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-col gap-[15px] rounded-[22px] border border-[#E4DFD5] bg-white p-[21px]">
-              <div className="text-[16.5px] font-semibold">{t('team')}</div>
-              <div className="flex flex-col gap-[2px]">
-                {(team ?? []).map((m) => (
-                  <div key={m.id} className="flex items-center gap-3 border-b border-[#E4DFD5] py-3 last:border-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E3EBE5] text-xs font-semibold text-[#2F5B45]">
-                      {m.name.slice(0, 1)}
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
-                      <div className="text-[13.5px] font-semibold">{m.name}</div>
-                      <div className="text-[11.5px] font-light text-[#767166]" dir="ltr">
-                        {m.phone}
-                      </div>
-                    </div>
-                    {m.id === user?.id ? (
-                      <div className="shrink-0 rounded-full bg-[#F5EBD3] px-[11px] py-[5px] text-[11px] font-semibold text-[#B4613D]">
-                        {isAr ? 'أنت' : 'You'}
-                      </div>
+                  <label key={p.key} className="flex flex-col gap-1.5">
+                    <span className="text-[13px] font-medium text-ink-2">{pick(p.label)}</span>
+                    {settings ? (
+                      <span className={`flex h-11 items-center justify-between rounded-control border px-3 focus-within:border-accent ${bad ? 'border-error' : 'border-line-strong'}`}>
+                        <input
+                          inputMode="decimal"
+                          value={prices[p.key] ?? ''}
+                          onChange={(e) => setPrices({ ...prices, [p.key]: e.target.value.replace(/[^\d.]/g, '') })}
+                          className="w-full min-w-0 bg-transparent text-[15px] font-medium outline-none"
+                        />
+                        <span className="text-[13px] text-ink-3">{p.unit === '%' ? '%' : currency(isAr)}</span>
+                      </span>
                     ) : (
-                      <button
-                        onClick={() => remove(m.id, m.name)}
-                        className="shrink-0 rounded-full bg-[#EFECE5] px-[11px] py-[5px] text-[11px] font-semibold text-[#57534A] hover:bg-[#F8E2DF] hover:text-[#B0281F]"
-                      >
-                        {isAr ? 'إزالة' : 'Remove'}
-                      </button>
+                      <Skeleton className="h-11 w-full rounded-control" />
                     )}
-                  </div>
-                ))}
+                    {bad ? <span className="text-xs text-error">{pick([`بين ${p.min} و${p.max}`, `Between ${p.min} and ${p.max}`])}</span> : null}
+                  </label>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-2 text-[13px] text-ink-2">
+              <IconInfoCircle size={16} stroke={1.8} className="shrink-0" />
+              {pick(['تُطبّق على الحجوزات الجديدة فقط.', 'Applies to new bookings only.'])}
+            </div>
+            <Button variant="primary" className="self-start" disabled={!dirty || invalid.length > 0 || saving} onClick={() => void savePrices()}>
+              {saving ? pick(['جارٍ الحفظ…', 'Saving…']) : pick(['حفظ التغييرات', 'Save changes'])}
+            </Button>
+          </Card>
+
+          <Card className="flex flex-col px-5 py-[18px]">
+            <span className="pb-1.5 text-base font-semibold">{pick(['سياسات التشغيل', 'Operating policies'])}</span>
+            {policies.map((p) => (
+              <div key={p.key} className="flex items-center gap-3 border-b border-surface-sunken py-3 last:border-0">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-sm font-medium">{pick(p.title)}</span>
+                  <span className="text-[13px] text-ink-2">{pick(p.body)}</span>
+                </div>
+                <Switch on={flags[p.key] ?? p.def} disabled={!settings} label={pick(p.title)} onChange={(v) => void setFlag(p.key, v)} />
               </div>
-              <div className="flex gap-2">
+            ))}
+          </Card>
+        </div>
+
+        <div className="flex flex-col gap-5">
+          <Card className="flex flex-col px-5 py-[18px]">
+            <div className="flex items-center justify-between gap-3 pb-1.5">
+              <span className="text-base font-semibold">{pick(['تغطية الخدمة', 'Service coverage'])}</span>
+              {zones ? <span className="text-[13px] text-ink-2">{pick([`${activeCount} من ${zones.length} مناطق مفعّلة`, `${activeCount} of ${zones.length} districts on`])}</span> : null}
+            </div>
+            <span className="pb-1.5 text-[13px] leading-normal text-ink-2">
+              {pick(['إيقاف منطقة يخفي معالجيها ويوقف الحجوزات الجديدة فيها فوراً.', 'Turning a district off hides its therapists and stops new bookings there immediately.'])}
+            </span>
+            {!zones ? Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="my-2.5 h-4 w-full" />) : null}
+            {zones?.map((z) => (
+              <div key={z.id} className="flex items-center gap-3 border-b border-surface-sunken py-[9px]">
+                <span className={`flex-1 text-sm ${z.active ? '' : 'text-ink-3'}`}>{isAr ? z.nameAr : z.nameEn}</span>
+                <span className="text-xs text-ink-3">{pick([`${z.therapistCount} معالجين`, `${z.therapistCount} therapists`])}</span>
+                <Switch on={z.active} label={isAr ? z.nameAr : z.nameEn} onChange={(v) => void setZone(z, v)} />
+              </div>
+            ))}
+            <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 pt-3">
+              <input value={newZone.ar} onChange={(e) => setNewZone({ ...newZone, ar: e.target.value })} placeholder="اسم المنطقة" dir="rtl" className={field} />
+              <input value={newZone.en} onChange={(e) => setNewZone({ ...newZone, en: e.target.value })} placeholder="District name" dir="ltr" className={field} />
+              <Button icon={IconPlus} disabled={newZone.ar.trim().length < 2 || newZone.en.trim().length < 2} onClick={() => void submitZone()}>
+                {pick(['منطقة', 'District'])}
+              </Button>
+            </div>
+          </Card>
+
+          <Card className="flex flex-col gap-2.5 px-5 py-[18px]">
+            <span className="text-base font-semibold">{pick(['فريق العمليات', 'Operations team'])}</span>
+            {!team ? Array.from({ length: 2 }, (_, i) => <Skeleton key={i} className="my-2 h-6 w-full" />) : null}
+            {team?.map((m) => (
+              <div key={m.id} className="flex items-center gap-2.5 border-b border-surface-sunken py-1.5">
+                <Avatar initials={initialsOf(m.name)} size={32} />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{m.name}</span>
+                <span dir="ltr" className="text-[13px] text-ink-2">
+                  {localPhone(m.phone)}
+                </span>
+                {m.id === user?.id ? (
+                  <span className="flex h-8 w-8 items-center justify-center text-xs text-ink-3">{pick(['أنت', 'You'])}</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void remove(m.id, m.name)}
+                    aria-label={pick([`إزالة ${m.name}`, `Remove ${m.name}`])}
+                    className="flex h-8 w-8 items-center justify-center rounded-[7px] text-error hover:bg-error-soft"
+                  >
+                    <IconTrash size={17} stroke={1.8} />
+                  </button>
+                )}
+              </div>
+            ))}
+            <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 pt-1.5">
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-ink-2">{pick(['الاسم', 'Name'])}</span>
+                <input value={member.name} onChange={(e) => setMember({ ...member, name: e.target.value })} placeholder={pick(['مثال: سارة الحسن', 'e.g. Sara Hasan'])} className={field} />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-ink-2">{pick(['الهاتف', 'Phone'])}</span>
                 <input
-                  value={invitee.name}
-                  onChange={(e) => setInvitee({ ...invitee, name: e.target.value })}
-                  placeholder={isAr ? 'الاسم' : 'Name'}
-                  className="min-w-0 flex-1 rounded-xl border border-[#E4DFD5] px-3 py-2 text-[13px]"
-                />
-                <input
-                  value={invitee.phone}
-                  onChange={(e) => setInvitee({ ...invitee, phone: e.target.value })}
+                  value={member.phone}
+                  onChange={(e) => setMember({ ...member, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                   placeholder="07XXXXXXXX"
                   dir="ltr"
-                  className="min-w-0 flex-1 rounded-xl border border-[#E4DFD5] px-3 py-2 text-[13px]"
+                  inputMode="numeric"
+                  className={`${field} ${member.phone.length === 10 && !phoneOk ? 'border-error' : ''}`}
                 />
-              </div>
-              <button onClick={invite} className="flex items-center gap-2 self-start text-[13px] font-semibold text-[#2F5B45]">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-                <span>{t('invite')}</span>
-              </button>
+              </label>
+              <Button variant="dark" icon={IconPlus} disabled={member.name.trim().length < 2 || !phoneOk} onClick={() => void invite()}>
+                {pick(['إضافة', 'Add'])}
+              </Button>
             </div>
-          </div>
+          </Card>
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

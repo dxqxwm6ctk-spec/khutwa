@@ -428,18 +428,34 @@ describe('Booking lifecycle (e2e)', () => {
     const insights = await http().get('/api/admin/insights?range=month').set(admin.auth).expect(200);
     const gmv = insights.body.kpis.find((k: { key: string }) => k.key === 'gmv');
     expect(gmv.value).toBeGreaterThan(0);
-    expect(insights.body.chart).toHaveLength(12);
+    // One bar per day for the month.
+    expect(insights.body.chart).toHaveLength(30);
     expect(insights.body.quality.reviewCount).toBeGreaterThanOrEqual(1);
+    const done = insights.body.kpis.find((k: { key: string }) => k.key === 'done');
+    expect(done.value).toBeGreaterThan(0);
+    const commission = insights.body.kpis.find((k: { key: string }) => k.key === 'commission');
+    expect(commission.value).toBe(insights.body.takeRate.revenue);
 
     expect(insights.body.takeRate.revenue).toBeGreaterThan(0);
 
     const finance = await http().get('/api/admin/finance').set(admin.auth).expect(200);
     const owedBefore = finance.body.therapists.find((t: { therapistId: string }) => t.therapistId === therapist.userId);
     expect(owedBefore.owed).toBeGreaterThan(0);
+    expect(owedBefore.oldestOwedAt).toBeTruthy();
+
+    // A single session can be marked received on its own.
+    const one = finance.body.recent.find((c: { status: string; therapist: { userId: string } }) => c.status === 'PENDING' && c.therapist.userId === therapist.userId);
+    await http().post(`/api/admin/commissions/entry/${one.id}/settle`).set(therapist.auth).expect(403);
+    const single = await http().post(`/api/admin/commissions/entry/${one.id}/settle`).set(admin.auth).expect(201);
+    expect(single.body.status).toBe('SETTLED');
+    const afterOne = (await http().get('/api/admin/finance').set(admin.auth).expect(200)).body.therapists.find(
+      (t: { therapistId: string }) => t.therapistId === therapist.userId,
+    );
+    expect(afterOne.owed).toBe(owedBefore.owed - one.amount);
 
     await http().post(`/api/admin/commissions/${therapist.userId}/settle`).set(therapist.auth).expect(403);
     const settled = await http().post(`/api/admin/commissions/${therapist.userId}/settle`).set(admin.auth).expect(201);
-    expect(settled.body.settledAmount).toBe(owedBefore.owed);
+    expect(settled.body.settledAmount).toBe(afterOne.owed);
     const again = await http().post(`/api/admin/commissions/${therapist.userId}/settle`).set(admin.auth).expect(201);
     expect(again.body.settledCount).toBe(0);
 

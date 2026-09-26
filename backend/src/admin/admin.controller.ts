@@ -48,6 +48,11 @@ export class AdminController {
     return this.admin.settleCommissions(therapistId);
   }
 
+  @Post('commissions/entry/:id/settle')
+  settleCommission(@Param('id') id: string) {
+    return this.admin.settleCommission(id);
+  }
+
   @Get('appointments')
   opsBoard(@Query('status') status?: AppointmentStatus) {
     return this.admin.opsBoard({ status });

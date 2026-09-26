@@ -52,7 +52,7 @@ export class AdminService {
       where: filters.status ? { status: filters.status } : undefined,
       include: ADMIN_APPOINTMENT_INCLUDE,
       orderBy: { scheduledAt: 'desc' },
-      take: 100,
+      take: 300,
     });
   }
 
@@ -86,6 +86,7 @@ export class AdminService {
         by: ['therapistId', 'status'],
         _sum: { amount: true },
         _count: { id: true },
+        _min: { createdAt: true },
       }),
       this.prisma.commission.findMany({
         orderBy: { createdAt: 'desc' },
@@ -123,7 +124,10 @@ export class AdminService {
         })
       ).map((u) => [u.id, u]),
     );
-    const therapists = new Map<string, { therapistId: string; name: string; phone: string; owed: number; owedCount: number; received: number }>();
+    const therapists = new Map<
+      string,
+      { therapistId: string; name: string; phone: string; owed: number; owedCount: number; oldestOwedAt: Date | null; received: number }
+    >();
     for (const g of byTherapist) {
       const row = therapists.get(g.therapistId) ?? {
         therapistId: g.therapistId,
@@ -131,11 +135,13 @@ export class AdminService {
         phone: names.get(g.therapistId)?.phone ?? '',
         owed: 0,
         owedCount: 0,
+        oldestOwedAt: null,
         received: 0,
       };
       if (g.status === PayoutStatus.PENDING) {
         row.owed += g._sum.amount ?? 0;
         row.owedCount += g._count.id;
+        row.oldestOwedAt = g._min.createdAt;
       } else {
         row.received += g._sum.amount ?? 0;
       }
@@ -179,10 +185,43 @@ export class AdminService {
     return { settledCount: count, settledAmount };
   }
 
+  /** Records one session's commission as received. */
+  async settleCommission(id: string) {
+    const row = await this.prisma.commission.findUnique({ where: { id } });
+    if (!row) throw new NotFoundException('Commission not found');
+    if (row.status === PayoutStatus.SETTLED) return row;
+    const settled = await this.prisma.commission.update({
+      where: { id },
+      data: { status: PayoutStatus.SETTLED, settledAt: new Date() },
+    });
+    await this.prisma.notification.create({
+      data: {
+        userId: row.therapistId,
+        kind: 'PAYOUT',
+        titleAr: 'تم استلام العمولة',
+        titleEn: 'Commission received',
+        bodyAr: `سجّلت خطوة استلام ${row.amount} د.أ منك — شكراً`,
+        bodyEn: `Khutwa recorded ${row.amount} JOD received from you — thank you`,
+      },
+    });
+    return settled;
+  }
+
   // ----- service zones -----
 
-  listZones() {
-    return this.prisma.serviceZone.findMany({ orderBy: [{ sortOrder: 'asc' }, { nameEn: 'asc' }] });
+  /** Zones with how many approved therapists are based in each (matched by
+   * Arabic area name, the same rule search uses). */
+  async listZones() {
+    const [zones, counts] = await Promise.all([
+      this.prisma.serviceZone.findMany({ orderBy: [{ sortOrder: 'asc' }, { nameEn: 'asc' }] }),
+      this.prisma.therapistProfile.groupBy({
+        by: ['areaAr'],
+        where: { verificationStage: VerificationStage.APPROVED },
+        _count: { userId: true },
+      }),
+    ]);
+    const byArea = new Map(counts.map((c) => [c.areaAr, c._count.userId]));
+    return zones.map((z) => ({ ...z, therapistCount: byArea.get(z.nameAr) ?? 0 }));
   }
 
   async setZoneActive(id: string, active: boolean) {
