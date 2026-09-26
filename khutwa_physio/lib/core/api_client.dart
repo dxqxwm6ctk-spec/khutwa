@@ -127,7 +127,26 @@ class ApiClient {
     return body;
   }
 
-  Future<bool> _tryRefresh() async {
+  Future<bool>? _refreshing;
+
+  /// Rotates the token pair. Concurrent callers (several requests hitting a
+  /// 401 at once, or the realtime socket) share one refresh: the refresh
+  /// token is single-use, so a second parallel call would be rejected and
+  /// end the session.
+  Future<bool> _tryRefresh() {
+    return _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
+  }
+
+  /// Gets a fresh access token; false when offline or the session is over.
+  Future<bool> refreshSession() async {
+    try {
+      return await _tryRefresh();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _doRefresh() async {
     final refresh = _refreshToken;
     if (refresh == null) return false;
     final res = await http

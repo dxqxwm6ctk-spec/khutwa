@@ -6,6 +6,8 @@ import 'package:provider/provider.dart' as pv;
 
 import '../../core/links.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/bi.dart';
+import '../../models/chat_message.dart';
 import '../../models/visit.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
@@ -131,6 +133,27 @@ class ProviderVisitScreen extends StatelessWidget {
                                   child: const Icon(Icons.call_outlined, color: KColors.teal, size: 17),
                                 ),
                               ),
+                              if (visit.patientId.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                InkWell(
+                                  onTap: () {
+                                    app.openChat(ChatPartner(
+                                      id: visit.patientId,
+                                      name: Bi(visit.nameAr, visit.nameEn),
+                                      initials: Bi(visit.initialsAr, visit.initialsEn),
+                                    ));
+                                    context.push('/chat');
+                                  },
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Container(
+                                    width: 44,
+                                    height: 44,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(color: KColors.teal, borderRadius: BorderRadius.circular(14)),
+                                    child: const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white, size: 17),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                           Padding(

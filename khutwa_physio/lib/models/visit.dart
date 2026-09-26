@@ -38,6 +38,9 @@ class Visit {
   final DateTime? scheduledAt;
 
   final String patientPhone;
+
+  /// The booking account's user id — the chat thread key.
+  final String patientId;
   final List<VisitFile> files;
 
   /// Travel allowance the patient pays on top of [fee] for home visits.
@@ -93,6 +96,7 @@ class Visit {
     this.rawStatus = '',
     this.scheduledAt,
     this.patientPhone = '',
+    this.patientId = '',
     this.files = const [],
     this.doneExerciseIds = const {},
     this.painScore,
@@ -157,6 +161,7 @@ class Visit {
       rawStatus: rawStatus,
       scheduledAt: scheduledAt,
       patientPhone: patient?['phone'] as String? ?? '',
+      patientId: patient?['id'] as String? ?? '',
       files: files,
       doneExerciseIds: {
         for (final c in json['exerciseChecks'] as List<dynamic>? ?? const [])

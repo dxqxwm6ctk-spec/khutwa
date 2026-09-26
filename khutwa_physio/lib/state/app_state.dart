@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../core/api_client.dart';
 import '../core/location.dart';
+import '../core/realtime.dart';
 import '../data/appointments_repository.dart';
 import '../data/auth_repository.dart';
 import '../data/chat_repository.dart';
@@ -47,7 +48,13 @@ class AppState extends ChangeNotifier {
     _exercisesRepo = ExercisesRepository(api);
     _auth = AuthRepository(api);
     api.onSessionEnded = _onSessionEnded;
+    realtime = RealtimeClient(api)
+      ..onChatMessage = _onChatEvent
+      ..onConnectionChanged = (_) => notifyListeners();
   }
+
+  /// Live push (chat for now); connected while signed in.
+  late final RealtimeClient realtime;
 
   // ===========================================================================
   // Backend wiring: API client + repositories.
@@ -125,6 +132,7 @@ class AppState extends ChangeNotifier {
         userName = me['name'] as String?;
         userPhone = me['phone'] as String?;
         role = (me['role'] as String?) == 'THERAPIST' ? UserRole.therapist : UserRole.patient;
+        realtime.connect();
       } catch (_) {
         // Stored token is stale/invalid — drop it and fall back to logged out.
         await api.clearTokens();
@@ -138,6 +146,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _onSessionEnded() {
+    realtime.disconnect();
     userId = null;
     userName = null;
     role = null;
@@ -167,10 +176,12 @@ class AppState extends ChangeNotifier {
     userName = user['name'] as String?;
     userPhone = user['phone'] as String?;
     role = (user['role'] as String?) == 'THERAPIST' ? UserRole.therapist : UserRole.patient;
+    realtime.connect();
     notifyListeners();
   }
 
   Future<void> logout() async {
+    realtime.disconnect();
     stopSessionTimer();
     _stopSharing();
     await api.clearTokens();
@@ -189,6 +200,8 @@ class AppState extends ChangeNotifier {
     upcomingBookings = [];
     pastBookings = [];
     chatMessages.clear();
+    chatPartner = null;
+    chatPartnerOnline = false;
     notifications = [];
     pendingRequestKeys = [];
     pendingRequests = [];
@@ -694,12 +707,32 @@ class AppState extends ChangeNotifier {
   final List<ChatMessage> chatMessages = [];
   bool chatLoading = false;
 
+  /// Who the open chat is with. Patients chat with the selected therapist;
+  /// therapists open a chat from a visit (see [openChat]).
+  ChatPartner? chatPartner;
+  bool chatPartnerOnline = false;
+
+  void openChat(ChatPartner partner) {
+    if (chatPartner?.id != partner.id) chatMessages.clear();
+    chatPartner = partner;
+    chatPartnerOnline = false;
+    notifyListeners();
+  }
+
+  /// Leaving the chat screen: new messages from this person now show as a
+  /// toast instead of landing silently in a closed thread.
+  void closeChat() {
+    chatPartner = null;
+  }
+
   /// Loads the thread with [otherUserId] (the therapist when called by a
   /// patient, or the patient when called by a therapist).
-  Future<void> loadChatThread(String otherUserId) async {
+  Future<void> loadChatThread(String otherUserId, {bool quiet = false}) async {
     if (userId == null) return;
-    chatLoading = true;
-    notifyListeners();
+    if (!quiet) {
+      chatLoading = true;
+      notifyListeners();
+    }
     try {
       final messages = await _chat.getThread(otherUserId, userId!);
       chatMessages
@@ -713,16 +746,46 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> sendChatMessage(String otherUserId, String text) async {
-    if (text.trim().isEmpty || userId == null) return;
+  Future<void> loadChatPresence(String otherUserId) async {
+    final online = await _chat.presence(otherUserId);
+    if (chatPartner?.id == otherUserId && online != chatPartnerOnline) {
+      chatPartnerOnline = online;
+      notifyListeners();
+    }
+  }
+
+  /// Returns false (with a toast) when the message couldn't be sent, so the
+  /// screen can keep the typed text.
+  Future<bool> sendChatMessage(String otherUserId, String text) async {
+    if (text.trim().isEmpty || userId == null) return false;
     try {
       final message = await _chat.sendMessage(otherUserId, text, userId!);
-      chatMessages.add(message);
-      notifyListeners();
-    } catch (_) {
-      // Drop silently — a retry/toast could be added, but the input text is
-      // preserved by the caller (ChatScreen doesn't clear on failure since
-      // this rethrows nothing); keep behavior simple for now.
+      _addChatMessage(message);
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  void _addChatMessage(ChatMessage message) {
+    // The socket echoes our own sends too; keep one copy.
+    if (chatMessages.any((m) => m.key == message.key)) return;
+    chatMessages.add(message);
+    notifyListeners();
+  }
+
+  void _onChatEvent(Map<String, dynamic> event) {
+    final me = userId;
+    if (me == null) return;
+    final otherId = event['patientId'] == me ? event['therapistId'] : event['patientId'];
+    if (chatPartner != null && otherId == chatPartner!.id) {
+      _addChatMessage(ChatMessage.fromJson(event, me));
+      chatPartnerOnline = true;
+    } else if (event['senderId'] != me) {
+      final sender = (event['sender'] as Map?)?['name'] as String? ?? '';
+      final text = event['text'] as String? ?? '';
+      showToast(sender.isEmpty ? text : '$sender: $text');
     }
   }
 

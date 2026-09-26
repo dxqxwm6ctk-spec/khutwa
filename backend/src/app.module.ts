@@ -9,11 +9,13 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { PatientsModule } from './patients/patients.module';
 import { EarningsModule } from './earnings/earnings.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { RealtimeModule } from './realtime/realtime.module';
 import { TherapistsModule } from './therapists/therapists.module';
 
 @Module({
   imports: [
     PrismaModule,
+    RealtimeModule,
     PlatformConfigModule,
     AuthModule,
     PatientsModule,

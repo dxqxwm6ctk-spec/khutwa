@@ -20,4 +20,14 @@ class ChatRepository {
     final json = await _api.post('/chat/thread/$otherUserId/messages', {'text': text}) as Map<String, dynamic>;
     return ChatMessage.fromJson(json, currentUserId);
   }
+
+  /// Whether the other party has the app open. False when unknown.
+  Future<bool> presence(String otherUserId) async {
+    try {
+      final json = await _api.get('/chat/presence/$otherUserId') as Map<String, dynamic>;
+      return json['online'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
 }
