@@ -1,0 +1,194 @@
+import { INestApplication } from '@nestjs/common';
+import { PrismaClient } from '@prisma/client';
+import request from 'supertest';
+import { at, assertTestDatabase, createApp, login, PHONES, resetBookings } from './helpers';
+
+type Auth = { Authorization: string };
+
+describe('Booking lifecycle (e2e)', () => {
+  let app: INestApplication;
+  const prisma = new PrismaClient();
+  let patient: { auth: Auth; userId: string };
+  let therapist: { auth: Auth; userId: string };
+  let admin: { auth: Auth; userId: string };
+  const http = () => request(app.getHttpServer());
+
+  const book = (scheduledAt: string, extra: Record<string, unknown> = {}) =>
+    http()
+      .post('/api/appointments')
+      .set(patient.auth)
+      .send({ therapistId: therapist.userId, scheduledAt, conditionAr: 'ألم', conditionEn: 'Pain', ...extra });
+
+  beforeAll(async () => {
+    assertTestDatabase();
+    await resetBookings(prisma);
+    app = await createApp();
+    patient = await login(app, PHONES.patient, 'PATIENT');
+    therapist = await login(app, PHONES.therapist, 'THERAPIST');
+    admin = await login(app, PHONES.admin);
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await prisma.$disconnect();
+  });
+
+  it('runs a home visit from request to review, recording the payout', async () => {
+    const address = await http()
+      .post('/api/patients/addresses')
+      .set(patient.auth)
+      .send({ titleAr: 'البيت', titleEn: 'Home', detailAr: 'خلدا', detailEn: 'Khalda', lat: 31.99, lng: 35.86 })
+      .expect(201);
+
+    const created = await book(at(2, 9), { addressId: address.body.id }).expect(201);
+    const id = created.body.id;
+    expect(created.body).toMatchObject({ status: 'PENDING', durationMinutes: 60, transportFee: 3 });
+
+    // It shows as a pending request on the therapist's today list.
+    const start = new Date(at(2, 0)).toISOString();
+    const end = new Date(at(3, 0)).toISOString();
+    const today = await http().get(`/api/appointments/therapist/today?from=${start}&to=${end}`).set(therapist.auth).expect(200);
+    expect(today.body.find((a: { id: string }) => a.id === id)).toMatchObject({ status: 'PENDING', address: { titleEn: 'Home' } });
+
+    await http().patch(`/api/appointments/${id}/accept`).set(therapist.auth).expect(200);
+    await http().patch(`/api/appointments/${id}/en-route`).set(therapist.auth).expect(200);
+    await http().post(`/api/appointments/${id}/location`).set(therapist.auth).send({ lat: 31.98, lng: 35.87 }).expect(201);
+
+    const tracked = await http().get(`/api/appointments/${id}`).set(patient.auth).expect(200);
+    expect(tracked.body).toMatchObject({ status: 'EN_ROUTE', therapistLat: 31.98, therapistLng: 35.87 });
+
+    const arrived = await http().patch(`/api/appointments/${id}/arrived`).set(therapist.auth).expect(200);
+    expect(arrived.body.therapistLat).toBeNull(); // live position dropped on arrival
+
+    await http().patch(`/api/appointments/${id}/start-session`).set(therapist.auth).expect(200);
+    const [protocol] = (await http().get('/api/exercises?kind=PROTOCOL').set(therapist.auth).expect(200)).body;
+    await http()
+      .patch(`/api/appointments/${id}/session`)
+      .set(therapist.auth)
+      .send({ exerciseChecks: [{ exerciseId: protocol.id, done: true }], painScore: 4, elapsedSeconds: 1800 })
+      .expect(200);
+    const done = await http()
+      .patch(`/api/appointments/${id}/wrap-up`)
+      .set(therapist.auth)
+      .send({ homePlanSelected: [], paymentCollection: 'CASH' })
+      .expect(200);
+    expect(done.body.status).toBe('DONE');
+
+    const payouts = await http().get('/api/payouts').set(therapist.auth).expect(200);
+    expect(payouts.body.find((p: { appointmentId: string }) => p.appointmentId === id)).toMatchObject({
+      status: 'PENDING',
+      appointment: { patient: { name: expect.any(String) } },
+    });
+
+    await http().post(`/api/appointments/${id}/review`).set(patient.auth).send({ stars: 5, textAr: 'ممتاز', textEn: 'Great' }).expect(201);
+    await http().post(`/api/appointments/${id}/review`).set(patient.auth).send({ stars: 5, textAr: 'x', textEn: 'x' }).expect(400);
+
+    const titles = (await http().get('/api/notifications').set(patient.auth).expect(200)).body.map((n: { titleEn: string }) => n.titleEn);
+    expect(titles).toEqual(expect.arrayContaining(['Booking confirmed', 'Your therapist is on the way', 'Your therapist has arrived']));
+  });
+
+  it('never double-books a slot, even under concurrent requests', async () => {
+    const slot = at(3, 10);
+    const results = await Promise.all(Array.from({ length: 5 }, () => book(slot)));
+    expect(results.filter((r) => r.status === 201)).toHaveLength(1);
+    expect(results.filter((r) => r.status === 409)).toHaveLength(4);
+
+    // Overlapping (not identical) times are refused too.
+    await book(at(3, 10, 30)).expect(409);
+    await book(at(3, 11)).expect(201);
+  });
+
+  it('rejects past times and other patients’ addresses', async () => {
+    await book(at(-1, 10)).expect(400);
+    await book(at(4, 10), { addressId: 'not-mine' }).expect(404);
+  });
+
+  it('respects blocked time and lets either side reschedule', async () => {
+    const block = await http()
+      .post('/api/therapists/me/blocks')
+      .set(therapist.auth)
+      .send({ start: at(5, 8), end: at(5, 12) })
+      .expect(201);
+    await book(at(5, 9)).expect(409);
+
+    const busy = await http().get(`/api/therapists/${therapist.userId}/busy?from=${at(5, 0)}&to=${at(6, 0)}`).expect(200);
+    expect(busy.body).toHaveLength(1);
+
+    const created = await book(at(5, 13)).expect(201);
+    const id = created.body.id;
+    // Blocking over an existing booking is refused.
+    await http().post('/api/therapists/me/blocks').set(therapist.auth).send({ start: at(5, 12), end: at(5, 15) }).expect(409);
+
+    // Patient can't move into the block; can move elsewhere.
+    await http().patch(`/api/appointments/${id}/reschedule`).set(patient.auth).send({ scheduledAt: at(5, 9) }).expect(409);
+    await http().patch(`/api/appointments/${id}/accept`).set(therapist.auth).expect(200);
+    const moved = await http().patch(`/api/appointments/${id}/reschedule`).set(patient.auth).send({ scheduledAt: at(5, 15) }).expect(200);
+    expect(moved.body.status).toBe('PENDING'); // needs the therapist again
+
+    const byTherapist = await http().patch(`/api/appointments/${id}/reschedule`).set(therapist.auth).send({ scheduledAt: at(5, 16) }).expect(200);
+    expect(byTherapist.body.status).toBe('CONFIRMED');
+
+    await http().delete(`/api/therapists/me/blocks/${block.body.id}`).set(therapist.auth).expect(200);
+    await book(at(5, 9)).expect(201);
+  });
+
+  it('lets the patient cancel before the visit starts', async () => {
+    const { body } = await book(at(6, 9)).expect(201);
+    await http().patch(`/api/appointments/${body.id}/cancel`).set(therapist.auth).expect(403);
+    await http().patch(`/api/appointments/${body.id}/cancel`).set(patient.auth).expect(200);
+    await http().patch(`/api/appointments/${body.id}/cancel`).set(patient.auth).expect(400);
+  });
+
+  it('expires requests the therapist never answered', async () => {
+    const { body } = await book(at(7, 9)).expect(201);
+    await prisma.appointment.update({ where: { id: body.id }, data: { requestExpiresAt: new Date(Date.now() - 60_000) } });
+
+    await http().patch(`/api/appointments/${body.id}/accept`).set(therapist.auth).expect(400);
+    await http().get('/api/appointments/mine').set(patient.auth).expect(200); // runs the sweep
+    const after = await http().get(`/api/appointments/${body.id}`).set(patient.auth).expect(200);
+    expect(after.body.status).toBe('DECLINED');
+  });
+
+  it('auto-accepts when the therapist opted in', async () => {
+    await http().patch('/api/therapists/me').set(therapist.auth).send({ autoAcceptRequests: true }).expect(200);
+    const { body } = await book(at(8, 9)).expect(201);
+    expect(body.status).toBe('CONFIRMED');
+    expect(body.requestExpiresAt).toBeNull();
+    await http().patch('/api/therapists/me').set(therapist.auth).send({ autoAcceptRequests: false }).expect(200);
+  });
+
+  it('keeps therapists’ private data off public endpoints', async () => {
+    const list = await http().get('/api/therapists').expect(200);
+    expect(list.body.length).toBeGreaterThan(0);
+    for (const t of list.body) {
+      expect(t.verificationStage).toBe('APPROVED');
+      expect(t.user.phone).toBeUndefined();
+      expect(t).not.toHaveProperty('bankAccountLast4');
+      expect(t).not.toHaveProperty('licenseNumber');
+    }
+    const own = await http().get('/api/therapists/me').set(therapist.auth).expect(200);
+    expect(own.body.user.phone).toBe(PHONES.therapist);
+
+    const unapproved = await prisma.user.findUniqueOrThrow({ where: { phone: PHONES.unapprovedTherapist } });
+    await http().get(`/api/therapists/${unapproved.id}`).expect(404);
+    await http()
+      .post('/api/appointments')
+      .set(patient.auth)
+      .send({ therapistId: unapproved.id, scheduledAt: at(9, 9), conditionAr: 'x', conditionEn: 'x' })
+      .expect(404);
+  });
+
+  it('reports admin insights and settles payouts', async () => {
+    await http().get('/api/admin/insights').set(patient.auth).expect(403);
+    const insights = await http().get('/api/admin/insights?range=month').set(admin.auth).expect(200);
+    const gmv = insights.body.kpis.find((k: { key: string }) => k.key === 'gmv');
+    expect(gmv.value).toBeGreaterThan(0);
+    expect(insights.body.chart).toHaveLength(12);
+    expect(insights.body.quality.reviewCount).toBeGreaterThanOrEqual(1);
+
+    const run = await http().post('/api/admin/payouts/run').set(admin.auth).expect(201);
+    expect(run.body.settledCount).toBeGreaterThanOrEqual(1);
+    const again = await http().post('/api/admin/payouts/run').set(admin.auth).expect(201);
+    expect(again.body.settledCount).toBe(0);
+  });
+});

@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (typecheck, build, e2e)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: khutwa
+          POSTGRES_PASSWORD: khutwa_ci
+          POSTGRES_DB: khutwa_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U khutwa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # The e2e suite refuses to run unless the database name contains "test".
+      DATABASE_URL: postgresql://khutwa:khutwa_ci@localhost:5432/khutwa_test?schema=public
+      JWT_SECRET: ci-only-secret
+      OTP_MASTER_CODE: '123456'
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npm run build
+      - name: Migrations match the schema
+        run: |
+          npx prisma migrate deploy
+          npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+      - run: npm run seed
+      - run: npm run test:e2e
+
+  admin:
+    name: Admin dashboard (lint, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: khutwa-admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: khutwa-admin/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  app:
+    name: Flutter app (analyze, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: khutwa_physio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          # Oldest release that satisfies pubspec's `sdk: ^3.11.4`.
+          flutter-version: 3.41.6
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - name: Generated localizations are committed
+        run: git diff --exit-code -- lib/l10n
+      - run: flutter analyze
+      - run: flutter test
