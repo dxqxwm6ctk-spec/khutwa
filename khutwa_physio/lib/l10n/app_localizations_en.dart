@@ -102,7 +102,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topRated => 'Top rated';
 
   @override
-  String get priceLowToHigh => 'Price';
+  String get priceLowToHigh => 'Price: low to high';
 
   @override
   String get noResults => 'No therapists match your filters';
@@ -150,7 +150,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeVisit => 'Home visit';
 
   @override
-  String get onlineSession => 'Online session';
+  String get onlineSession => 'Online';
 
   @override
   String get chooseDay => 'Choose a day';
@@ -166,13 +166,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notesHint =>
-      'e.g. entrance code, parking notes, condition details';
+      'e.g. knee replacement 6 weeks ago. The lift works sometimes.';
 
   @override
   String get sessionFee => 'Session fee';
 
   @override
-  String get transportFee => 'Transport fee';
+  String get transportFee => 'Transport';
 
   @override
   String get discount => 'Promo discount';
@@ -866,4 +866,236 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noTherapistsYetBody =>
       'Top-rated therapists will show here as soon as they are available in your area.';
+
+  @override
+  String get filterTitle => 'Filter results';
+
+  @override
+  String get therapistGender => 'Therapist gender';
+
+  @override
+  String get sortNearestFirst => 'Nearest first';
+
+  @override
+  String get sortTopRatedFirst => 'Top rated';
+
+  @override
+  String get sortCheapestFirst => 'Lowest price';
+
+  @override
+  String therapistCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count therapists',
+      one: '1 therapist',
+      zero: 'No therapists',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applyWithCount(String results) {
+    return 'Apply · $results';
+  }
+
+  @override
+  String get showMap => 'Show map';
+
+  @override
+  String get showList => 'Show list';
+
+  @override
+  String get noMatchTitle => 'No therapists match your choices';
+
+  @override
+  String get noMatchBody =>
+      'Try another word, or remove some filters to see more results.';
+
+  @override
+  String get resetFilters => 'Reset filters';
+
+  @override
+  String get femaleTherapist => 'Female therapist';
+
+  @override
+  String get maleTherapist => 'Male therapist';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get loadErrorTitle => 'Couldn\'t load therapists';
+
+  @override
+  String get loadErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get mapEmptyTitle => 'No therapists available in this area';
+
+  @override
+  String get mapEmptyBody =>
+      'We cover most of Amman for now. Try an online session, or move the map to a nearby area.';
+
+  @override
+  String get widenSearch => 'Widen search';
+
+  @override
+  String get locateMe => 'Locate me';
+
+  @override
+  String get licensedVerified =>
+      'Licensed by the Ministry of Health · Verified';
+
+  @override
+  String ratingsCount(int count) {
+    return '$count ratings';
+  }
+
+  @override
+  String get yearsExperience => 'Years of experience';
+
+  @override
+  String get homeSessions => 'Home sessions';
+
+  @override
+  String sessionMinutes(int minutes) {
+    return 'Session · $minutes min';
+  }
+
+  @override
+  String get saveTherapist => 'Save therapist';
+
+  @override
+  String get profileLoadError => 'Couldn\'t load this profile';
+
+  @override
+  String get noReviewsYet => 'No reviews yet';
+
+  @override
+  String bookWith(String name) {
+    return 'Book with $name';
+  }
+
+  @override
+  String stepOf(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String plusTransport(String fee) {
+    return '+ transport $fee';
+  }
+
+  @override
+  String get addressTitle => 'Address';
+
+  @override
+  String get addNewAddress => 'Add a new address';
+
+  @override
+  String get dayTitle => 'Day';
+
+  @override
+  String timeFor(String day) {
+    return 'Time · $day';
+  }
+
+  @override
+  String sessionLength(int minutes) {
+    return '$minutes-minute session';
+  }
+
+  @override
+  String get bookingFor => 'Booking for';
+
+  @override
+  String get forMe => 'Me';
+
+  @override
+  String get forFamily => 'Family member';
+
+  @override
+  String get addMember => 'Add';
+
+  @override
+  String get notesForTherapist => 'Notes for the therapist';
+
+  @override
+  String get optionalTag => '(optional)';
+
+  @override
+  String get slotTaken => 'That time is booked';
+
+  @override
+  String get noAddressYet => 'Add an address so the therapist can reach you.';
+
+  @override
+  String get onlineSessionCta => 'Online session';
+
+  @override
+  String get reviewTitle => 'Review booking';
+
+  @override
+  String get rowWhen => 'When';
+
+  @override
+  String get rowType => 'Type';
+
+  @override
+  String get rowAddress => 'Address';
+
+  @override
+  String get rowPatient => 'Patient';
+
+  @override
+  String get costTitle => 'Cost';
+
+  @override
+  String get lateFeeLine => 'Late-cancellation fee';
+
+  @override
+  String get lateFeeCaption => 'From an earlier booking cancelled late.';
+
+  @override
+  String get cashTitle => 'Pay cash on arrival';
+
+  @override
+  String get cashBody =>
+      'Hand the amount to the therapist after the session. No card needed.';
+
+  @override
+  String cancelPolicy(String time, int hours, String fee) {
+    return 'Free cancellation until $time ($hours hours before). After that a $fee JOD fee applies.';
+  }
+
+  @override
+  String get totalCash => 'Total · cash';
+
+  @override
+  String get confirmBooking => 'Confirm booking';
+
+  @override
+  String get requestSentTitle => 'Booking request sent';
+
+  @override
+  String get bookingConfirmedTitle => 'Booking confirmed';
+
+  @override
+  String requestSentBody(String name) {
+    return 'We\'ve let $name know. Confirmation usually arrives within 15 minutes.';
+  }
+
+  @override
+  String get cash => 'cash';
+
+  @override
+  String autoReassignNote(String name) {
+    return 'If $name doesn\'t reply in time, we move your request to another suitable therapist and let you know.';
+  }
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutes min';
+  }
 }

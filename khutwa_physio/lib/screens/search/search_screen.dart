@@ -1,16 +1,74 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
 import '../../l10n/app_localizations.dart';
+import '../../models/bi.dart';
 import '../../models/provider.dart' as model;
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
-import '../../widgets/pill_chip.dart';
-import '../../widgets/provider_card.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/k_ui.dart';
+import '../../widgets/specialties.dart';
 
 enum SortOption { nearest, rating, price }
 
+/// The search filters: specialties (multi-select), therapist gender
+/// ('all', 'f' or 'm') and sort order.
+class SearchFilters {
+  const SearchFilters({this.specialties = const {}, this.gender = 'all', this.sort = SortOption.nearest});
+
+  final Set<String> specialties;
+  final String gender;
+  final SortOption sort;
+
+  /// Filters that show as removable chips (sort isn't one of them).
+  int get activeCount => specialties.length + (gender == 'all' ? 0 : 1);
+
+  SearchFilters copyWith({Set<String>? specialties, String? gender, SortOption? sort}) => SearchFilters(
+        specialties: specialties ?? this.specialties,
+        gender: gender ?? this.gender,
+        sort: sort ?? this.sort,
+      );
+}
+
+/// Applies [query] and [f] to [all], sorted as [f] asks.
+List<model.Provider> filterTherapists(
+  List<model.Provider> all,
+  String query,
+  SearchFilters f,
+  double? Function(model.Provider) distanceTo,
+) {
+  final q = query.trim().toLowerCase();
+  final list = all.where((p) {
+    if (f.gender != 'all' && p.gender != f.gender) return false;
+    if (f.specialties.isNotEmpty && !f.specialties.contains(p.category)) return false;
+    if (q.isEmpty) return true;
+    final haystack = [p.name.ar, p.name.en, p.spec.ar, p.spec.en, p.area.ar, p.area.en].join(' ').toLowerCase();
+    return haystack.contains(q);
+  }).toList();
+  list.sort((a, b) {
+    switch (f.sort) {
+      case SortOption.nearest:
+        // Unknown distances (no coordinates on either side) sort last,
+        // then by rating so the order is still meaningful.
+        final da = distanceTo(a), db = distanceTo(b);
+        if (da != null && db != null) return da.compareTo(db);
+        if (da != null) return -1;
+        if (db != null) return 1;
+        return b.rating.compareTo(a.rating);
+      case SortOption.rating:
+        return b.rating.compareTo(a.rating);
+      case SortOption.price:
+        return a.price.compareTo(b.price);
+    }
+  });
+  return list;
+}
+
+/// 05 Search: a search field with a filter button (count badge), removable
+/// filter chips, the result count and sort, the therapist list, and a
+/// floating "Show map" pill. 05c covers the empty and loading states.
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
 
@@ -19,14 +77,13 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  String query = '';
-  String specialty = 'all';
-  String gender = 'all';
-  SortOption sort = SortOption.nearest;
+  final _query = TextEditingController();
+  SearchFilters filters = const SearchFilters();
 
   @override
   void initState() {
     super.initState();
+    _query.addListener(() => setState(() {}));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final app = pv.Provider.of<AppState>(context, listen: false);
       if (app.providers.isEmpty) app.loadProviders();
@@ -34,166 +91,168 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
-  List<model.Provider> get _results {
-    final q = query.trim().toLowerCase();
-    final app = pv.Provider.of<AppState>(context, listen: false);
-    var list = app.providers.where((p) {
-      if (gender != 'all' && p.gender != gender) return false;
-      if (specialty != 'all' && p.category != specialty) return false;
-      if (q.isEmpty) return true;
-      final haystack = [p.name.ar, p.name.en, p.spec.ar, p.spec.en, p.area.ar, p.area.en].join(' ').toLowerCase();
-      return haystack.contains(q);
-    }).toList();
-    list.sort((a, b) {
-      switch (sort) {
-        case SortOption.nearest:
-          // Unknown distances (no coordinates on either side) sort last,
-          // then by rating so the order is still meaningful.
-          final da = app.distanceTo(a), db = app.distanceTo(b);
-          if (da != null && db != null) return da.compareTo(db);
-          if (da != null) return -1;
-          if (db != null) return 1;
-          return b.rating.compareTo(a.rating);
-        case SortOption.rating:
-          return b.rating.compareTo(a.rating);
-        case SortOption.price:
-          return a.price.compareTo(b.price);
-      }
-    });
-    return list;
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
   }
 
   void _openFilters() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    final app = pv.Provider.of<AppState>(context, listen: false);
+    showKSheet<SearchFilters>(
+      context,
       builder: (_) => _FilterSheet(
-        specialty: specialty,
-        gender: gender,
-        sort: sort,
-        onApply: (spec, gen, srt) => setState(() {
-          specialty = spec;
-          gender = gen;
-          sort = srt;
-        }),
+        initial: filters,
+        countFor: (f) => filterTherapists(app.providers, _query.text, f, app.distanceTo).length,
       ),
-    );
+    ).then((f) {
+      if (f != null) setState(() => filters = f);
+    });
   }
+
+  void _reset() => setState(() {
+        _query.clear();
+        filters = const SearchFilters();
+      });
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
+    final k = context.k;
     final lang = app.lang;
+    final ar = app.isArabic;
+
     // A specialty tile on the home screen opens this tab pre-filtered.
     final picked = app.takeSearchSpecialty();
-    if (picked != null) specialty = picked;
-    final results = _results;
+    if (picked != null) {
+      filters = filters.copyWith(specialties: picked == 'all' ? {} : {picked});
+    }
+    final results = filterTherapists(app.providers, _query.text, filters, app.distanceTo);
+    final loading = app.providers.isEmpty && app.providersLoading;
+    final failed = app.providers.isEmpty && app.providersError && !app.providersLoading;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t.navSearch),
-        actions: [
-          IconButton(icon: const Icon(Icons.map_outlined), onPressed: () => context.push('/map')),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            child: Row(
+      body: SafeArea(
+        bottom: false,
+        child: Stack(
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: t.searchHint,
-                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                    ),
-                    onChanged: (v) => setState(() => query = v),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(KSpace.screen, 12, KSpace.screen, 0),
+                  child: Row(
+                    children: [
+                      Expanded(child: _QueryField(controller: _query, hint: t.searchHint, clearLabel: t.clearSearch)),
+                      const SizedBox(width: 10),
+                      _FilterButton(count: filters.activeCount, label: t.filterTitle, onTap: _openFilters),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                Material(
-                  color: KColors.teal,
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: _openFilters,
-                    child: const SizedBox(width: 44, height: 44, child: Icon(Icons.tune_rounded, color: Colors.white)),
+                if (filters.activeCount > 0)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(KSpace.screen, 12, KSpace.screen, 0),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final id in filters.specialties)
+                          KFilterChip(
+                            label: specialtyLabel(id).pick(lang),
+                            onRemove: () => setState(() => filters = filters.copyWith(specialties: {...filters.specialties}..remove(id))),
+                          ),
+                        if (filters.gender != 'all')
+                          KFilterChip(
+                            label: filters.gender == 'f' ? t.femaleTherapist : t.maleTherapist,
+                            onRemove: () => setState(() => filters = filters.copyWith(gender: 'all')),
+                          ),
+                      ],
+                    ),
                   ),
+                if (!loading && !failed && results.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(KSpace.screen, 8, 8, 0),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(t.therapistCount(results.length), style: TextStyle(fontSize: 14, color: k.ink2))),
+                        _SortMenu(value: filters.sort, onChanged: (s) => setState(() => filters = filters.copyWith(sort: s))),
+                      ],
+                    ),
+                  ),
+                Expanded(
+                  child: loading
+                      ? ListView(
+                          padding: const EdgeInsets.symmetric(horizontal: KSpace.screen),
+                          children: [for (var i = 0; i < 5; i++) const KTherapistRowSkeleton()],
+                        )
+                      : failed
+                          ? ListView(
+                              padding: const EdgeInsets.all(KSpace.screen),
+                              children: [
+                                KErrorBlock(title: t.loadErrorTitle, body: t.loadErrorBody, onRetry: app.loadProviders),
+                              ],
+                            )
+                          : results.isEmpty
+                              ? SingleChildScrollView(
+                                  child: KEmptyState(
+                                    icon: TablerIcons.filter_off,
+                                    title: t.noMatchTitle,
+                                    body: t.noMatchBody,
+                                    actionLabel: t.resetFilters,
+                                    onAction: _reset,
+                                  ),
+                                )
+                              : RefreshIndicator(
+                                  onRefresh: app.loadProviders,
+                                  child: ListView.builder(
+                                    padding: const EdgeInsets.fromLTRB(KSpace.screen, 0, KSpace.screen, 88),
+                                    itemCount: results.length,
+                                    itemBuilder: (context, i) {
+                                      final p = results[i];
+                                      final km = app.distanceTo(p);
+                                      return KTherapistRow(
+                                        initials: p.initials.pick(lang),
+                                        name: p.name.pick(lang),
+                                        specialty: p.spec.pick(lang),
+                                        rating: p.rating.toStringAsFixed(1),
+                                        reviewCount: localizeNumber(p.reviewCount, lang),
+                                        price: localizeNumber(p.price, lang),
+                                        distance: km == null ? null : '${km.toStringAsFixed(1)} ${ar ? 'كم' : 'km'}',
+                                        nextAvailable: p.next.pick(lang),
+                                        divider: i < results.length - 1,
+                                        onTap: () {
+                                          app.selectProvider(p.id);
+                                          context.push('/physio/${p.id}');
+                                        },
+                                      );
+                                    },
+                                  ),
+                                ),
                 ),
               ],
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                '${results.length} ${lang == "ar" ? "أخصائي متاح" : "therapists available"}',
-                style: const TextStyle(fontSize: 13, color: KColors.muted),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: results.isEmpty && app.providersLoading
-                ? const Center(child: CircularProgressIndicator())
-                : results.isEmpty
-                ? _EmptyResults(t: t, onClear: () => setState(() {
-                    query = '';
-                    specialty = 'all';
-                    gender = 'all';
-                  }))
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                    itemCount: results.length,
-                    separatorBuilder: (context, i) => const SizedBox(height: 12),
-                    itemBuilder: (context, i) {
-                      final p = results[i];
-                      return ProviderCard(
-                        provider: p,
-                        lang: lang,
-                        distanceKm: app.distanceTo(p),
-                        onTap: () {
-                          app.selectProvider(p.id);
-                          context.push('/physio/${p.id}');
-                        },
-                      );
-                    },
+            if (results.isNotEmpty)
+              Positioned(
+                bottom: 20,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: k.ink,
+                      foregroundColor: k.bg,
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      shape: const StadiumBorder(),
+                      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+                    onPressed: () => context.push('/map'),
+                    icon: const Icon(TablerIcons.map_2, size: 20),
+                    label: Text(t.showMap),
                   ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EmptyResults extends StatelessWidget {
-  const _EmptyResults({required this.t, required this.onClear});
-
-  final AppLocalizations t;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 62,
-              height: 62,
-              decoration: BoxDecoration(color: KColors.surfaceMuted, borderRadius: BorderRadius.circular(20)),
-              child: const Icon(Icons.search_off_rounded, color: KColors.mutedFaint),
-            ),
-            const SizedBox(height: 14),
-            Text(t.noResults, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-            const SizedBox(height: 18),
-            ElevatedButton(onPressed: onClear, child: Text(t.reset)),
+                ),
+              ),
           ],
         ),
       ),
@@ -201,130 +260,190 @@ class _EmptyResults extends StatelessWidget {
   }
 }
 
-class _FilterSheet extends StatefulWidget {
-  const _FilterSheet({
-    required this.specialty,
-    required this.gender,
-    required this.sort,
-    required this.onApply,
-  });
+class _QueryField extends StatelessWidget {
+  const _QueryField({required this.controller, required this.hint, required this.clearLabel});
 
-  final String specialty;
-  final String gender;
-  final SortOption sort;
-  final void Function(String specialty, String gender, SortOption sort) onApply;
+  final TextEditingController controller;
+  final String hint;
+  final String clearLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return SizedBox(
+      height: 52,
+      child: TextField(
+        controller: controller,
+        textInputAction: TextInputAction.search,
+        style: TextStyle(fontSize: 17, color: k.ink),
+        decoration: InputDecoration(
+          hintText: hint,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          prefixIcon: Icon(TablerIcons.search, size: 22, color: k.ink2),
+          suffixIcon: controller.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: clearLabel,
+                  onPressed: controller.clear,
+                  icon: Icon(TablerIcons.x, size: 20, color: k.ink3),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterButton extends StatelessWidget {
+  const _FilterButton({required this.count, required this.label, required this.onTap});
+
+  final int count;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        KIconButton(icon: TablerIcons.adjustments_horizontal, tooltip: label, size: 52, borderColor: k.lineStrong, onPressed: onTap),
+        if (count > 0)
+          PositionedDirectional(
+            top: -6,
+            end: -6,
+            child: Container(
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: k.ink, shape: BoxShape.circle, border: Border.all(color: k.bg, width: 2)),
+              child: Text('$count', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: k.bg)),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _SortMenu extends StatelessWidget {
+  const _SortMenu({required this.value, required this.onChanged});
+
+  final SortOption value;
+  final ValueChanged<SortOption> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final k = context.k;
+    String label(SortOption s) => switch (s) {
+          SortOption.nearest => t.sortNearestFirst,
+          SortOption.rating => t.sortTopRatedFirst,
+          SortOption.price => t.sortCheapestFirst,
+        };
+    return PopupMenuButton<SortOption>(
+      tooltip: t.sortBy,
+      initialValue: value,
+      onSelected: onChanged,
+      color: k.surface,
+      itemBuilder: (_) => [for (final s in SortOption.values) PopupMenuItem(value: s, child: Text(label(s)))],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label(value), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: k.ink)),
+            const SizedBox(width: 4),
+            Icon(TablerIcons.chevron_down, size: 16, color: k.ink),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 05b Filters sheet: specialty chips, a gender segmented control, the sort
+/// list, and "Reset" / "Apply · N therapists" with a live count.
+class _FilterSheet extends StatefulWidget {
+  const _FilterSheet({required this.initial, required this.countFor});
+
+  final SearchFilters initial;
+  final int Function(SearchFilters) countFor;
 
   @override
   State<_FilterSheet> createState() => _FilterSheetState();
 }
 
 class _FilterSheetState extends State<_FilterSheet> {
-  late String specialty = widget.specialty;
-  late String gender = widget.gender;
-  late SortOption sort = widget.sort;
-
-  static const _specialties = ['all', 'back', 'sports', 'postop', 'neuro', 'peds'];
-
-  String _specLabel(String id, bool ar) => switch (id) {
-        'all' => ar ? 'الكل' : 'All',
-        'back' => ar ? 'آلام الظهر' : 'Back & neck',
-        'sports' => ar ? 'إصابات رياضية' : 'Sports',
-        'postop' => ar ? 'ما بعد الجراحة' : 'Post-surgery',
-        'neuro' => ar ? 'أعصاب' : 'Neuro',
-        'peds' => ar ? 'أطفال' : 'Paediatrics',
-        _ => id,
-      };
+  late SearchFilters f = widget.initial;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final app = pv.Provider.of<AppState>(context);
-    final ar = app.isArabic;
+    final k = context.k;
+    final lang = Localizations.localeOf(context).languageCode;
 
-    return SafeArea(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(22, 20, 22, 26),
-        decoration: const BoxDecoration(
-          color: KColors.bg,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(t.filters, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
-                IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => context.pop()),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(t.specialty, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: _specialties
-                  .map((s) => PillChip(
-                        label: _specLabel(s, ar),
-                        selected: specialty == s,
-                        onTap: () => setState(() => specialty = s),
-                      ))
-                  .toList(),
-            ),
-            const SizedBox(height: 18),
-            Text(t.gender, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(child: PillChip(label: t.all, selected: gender == 'all', onTap: () => setState(() => gender = 'all'))),
-                const SizedBox(width: 8),
-                Expanded(child: PillChip(label: t.female, selected: gender == 'f', onTap: () => setState(() => gender = 'f'))),
-                const SizedBox(width: 8),
-                Expanded(child: PillChip(label: t.male, selected: gender == 'm', onTap: () => setState(() => gender = 'm'))),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text(t.sortBy, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(child: PillChip(label: t.nearest, selected: sort == SortOption.nearest, onTap: () => setState(() => sort = SortOption.nearest))),
-                const SizedBox(width: 8),
-                Expanded(child: PillChip(label: t.topRated, selected: sort == SortOption.rating, onTap: () => setState(() => sort = SortOption.rating))),
-                const SizedBox(width: 8),
-                Expanded(child: PillChip(label: t.priceLowToHigh, selected: sort == SortOption.price, onTap: () => setState(() => sort = SortOption.price))),
-              ],
-            ),
-            const SizedBox(height: 22),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => setState(() {
-                      specialty = 'all';
-                      gender = 'all';
-                      sort = SortOption.nearest;
-                    }),
-                    child: Text(t.reset),
-                  ),
+    return KSheet(
+      title: t.filterTitle,
+      secondary: OutlinedButton(
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), padding: const EdgeInsets.symmetric(horizontal: 8)),
+        onPressed: () => setState(() => f = const SearchFilters()),
+        child: Text(t.reset),
+      ),
+      primary: FilledButton(
+        onPressed: () => Navigator.of(context).pop(f),
+        child: Text(t.applyWithCount(t.therapistCount(widget.countFor(f)))),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KLabel(t.specialty),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final s in kSpecialties)
+                KChoiceChip(
+                  label: s.$2.pick(lang),
+                  selected: f.specialties.contains(s.$1),
+                  onTap: () => setState(() {
+                    final next = {...f.specialties};
+                    if (!next.remove(s.$1)) next.add(s.$1);
+                    f = f.copyWith(specialties: next);
+                  }),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      widget.onApply(specialty, gender, sort);
-                      context.pop();
-                    },
-                    child: Text(t.apply),
-                  ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          KLabel(t.therapistGender),
+          KSegmented<String>(
+            height: 44,
+            expand: true,
+            segments: [('all', t.all), ('m', t.male), ('f', t.female)],
+            selected: f.gender,
+            onChanged: (g) => setState(() => f = f.copyWith(gender: g)),
+          ),
+          const SizedBox(height: 20),
+          KLabel(t.sortBy),
+          for (final (s, label) in [
+            (SortOption.nearest, t.nearest),
+            (SortOption.rating, t.topRated),
+            (SortOption.price, t.priceLowToHigh),
+          ])
+            InkWell(
+              onTap: () => setState(() => f = f.copyWith(sort: s)),
+              child: Container(
+                height: 52,
+                decoration: BoxDecoration(
+                  border: s == SortOption.price ? null : Border(bottom: BorderSide(color: k.line)),
                 ),
-              ],
+                child: Row(
+                  children: [
+                    Expanded(child: Text(label, style: TextStyle(fontSize: 16, color: k.ink))),
+                    if (f.sort == s) Icon(TablerIcons.check, size: 20, color: k.accent),
+                  ],
+                ),
+              ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

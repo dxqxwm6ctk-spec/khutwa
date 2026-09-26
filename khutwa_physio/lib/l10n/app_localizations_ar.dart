@@ -78,10 +78,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get gender => 'الجنس';
 
   @override
-  String get sortBy => 'الترتيب حسب';
+  String get sortBy => 'الترتيب';
 
   @override
-  String get reset => 'إعادة تعيين';
+  String get reset => 'إعادة ضبط';
 
   @override
   String get apply => 'تطبيق';
@@ -102,7 +102,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get topRated => 'الأعلى تقييماً';
 
   @override
-  String get priceLowToHigh => 'السعر';
+  String get priceLowToHigh => 'السعر: الأقل أولاً';
 
   @override
   String get noResults => 'لا يوجد أخصائيون مطابقون لفلاترك';
@@ -138,7 +138,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviews => 'التقييمات';
 
   @override
-  String get conditionsTreated => 'الحالات المعالجة';
+  String get conditionsTreated => 'حالات يعالجها';
 
   @override
   String get bookSession => 'احجز جلسة';
@@ -150,7 +150,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeVisit => 'زيارة منزلية';
 
   @override
-  String get onlineSession => 'جلسة عن بعد';
+  String get onlineSession => 'عبر الإنترنت';
 
   @override
   String get chooseDay => 'اختر اليوم';
@@ -166,19 +166,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notesHint =>
-      'مثال: رمز الدخول، ملاحظات مواقف السيارات، تفاصيل الحالة';
+      'مثلاً: عملية استبدال ركبة قبل 6 أسابيع. المصعد يعمل أحياناً.';
 
   @override
   String get sessionFee => 'رسوم الجلسة';
 
   @override
-  String get transportFee => 'رسوم التنقل';
+  String get transportFee => 'المواصلات';
 
   @override
   String get discount => 'خصم العرض';
 
   @override
-  String get total => 'الإجمالي';
+  String get total => 'المجموع';
 
   @override
   String get continueLabel => 'متابعة';
@@ -212,7 +212,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bookingConfirmedSubtitle => 'تم إشعار أخصائيك';
 
   @override
-  String get reference => 'الرقم المرجعي';
+  String get reference => 'رقم المرجع';
 
   @override
   String get trackSession => 'تتبّع الجلسة';
@@ -382,7 +382,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get map => 'الخريطة';
 
   @override
-  String get viewProfile => 'عرض الملف الشخصي';
+  String get viewProfile => 'عرض الملف';
 
   @override
   String get roleTitle => 'كيف ستستخدم خِطوة؟';
@@ -858,4 +858,237 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get noTherapistsYetBody =>
       'سنعرض هنا المعالجين الأعلى تقييماً فور توفّرهم في منطقتك.';
+
+  @override
+  String get filterTitle => 'تصفية النتائج';
+
+  @override
+  String get therapistGender => 'جنس المعالج';
+
+  @override
+  String get sortNearestFirst => 'الأقرب أولاً';
+
+  @override
+  String get sortTopRatedFirst => 'الأعلى تقييماً';
+
+  @override
+  String get sortCheapestFirst => 'الأقل سعراً';
+
+  @override
+  String therapistCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count معالج',
+      many: '$count معالجاً',
+      few: '$count معالجين',
+      two: 'معالجان',
+      one: 'معالج واحد',
+      zero: 'لا يوجد معالجون',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applyWithCount(String results) {
+    return 'تطبيق · $results';
+  }
+
+  @override
+  String get showMap => 'عرض الخريطة';
+
+  @override
+  String get showList => 'عرض القائمة';
+
+  @override
+  String get noMatchTitle => 'لا يوجد معالجون يطابقون خياراتك';
+
+  @override
+  String get noMatchBody =>
+      'جرّب كلمة أخرى، أو أزِل بعض الفلاتر لرؤية نتائج أكثر.';
+
+  @override
+  String get resetFilters => 'إعادة ضبط الفلاتر';
+
+  @override
+  String get femaleTherapist => 'معالِجة أنثى';
+
+  @override
+  String get maleTherapist => 'معالج ذكر';
+
+  @override
+  String get clearSearch => 'مسح البحث';
+
+  @override
+  String get loadErrorTitle => 'تعذّر تحميل المعالجين';
+
+  @override
+  String get loadErrorBody => 'تحقّق من اتصالك ثم حاول مرة أخرى.';
+
+  @override
+  String get mapEmptyTitle => 'لا يوجد معالجون متاحون في هذه المنطقة';
+
+  @override
+  String get mapEmptyBody =>
+      'نغطي حالياً معظم مناطق عمّان. جرّب جلسة عبر الإنترنت، أو حرّك الخريطة نحو منطقة قريبة.';
+
+  @override
+  String get widenSearch => 'توسيع البحث';
+
+  @override
+  String get locateMe => 'حدّد موقعي';
+
+  @override
+  String get licensedVerified => 'مرخّص من وزارة الصحة · تم التحقق';
+
+  @override
+  String ratingsCount(int count) {
+    return '$count تقييماً';
+  }
+
+  @override
+  String get yearsExperience => 'سنوات خبرة';
+
+  @override
+  String get homeSessions => 'جلسة منزلية';
+
+  @override
+  String sessionMinutes(int minutes) {
+    return 'الجلسة · $minutes د';
+  }
+
+  @override
+  String get saveTherapist => 'حفظ المعالج';
+
+  @override
+  String get profileLoadError => 'تعذّر تحميل الملف';
+
+  @override
+  String get noReviewsYet => 'لا توجد تقييمات بعد';
+
+  @override
+  String bookWith(String name) {
+    return 'حجز موعد مع $name';
+  }
+
+  @override
+  String stepOf(int step, int total) {
+    return 'الخطوة $step من $total';
+  }
+
+  @override
+  String plusTransport(String fee) {
+    return '+ مواصلات $fee';
+  }
+
+  @override
+  String get addressTitle => 'العنوان';
+
+  @override
+  String get addNewAddress => 'إضافة عنوان جديد';
+
+  @override
+  String get dayTitle => 'اليوم';
+
+  @override
+  String timeFor(String day) {
+    return 'الوقت · $day';
+  }
+
+  @override
+  String sessionLength(int minutes) {
+    return 'جلسة $minutes دقيقة';
+  }
+
+  @override
+  String get bookingFor => 'الحجز لـ';
+
+  @override
+  String get forMe => 'أنا';
+
+  @override
+  String get forFamily => 'فرد من العائلة';
+
+  @override
+  String get addMember => 'إضافة';
+
+  @override
+  String get notesForTherapist => 'ملاحظات للمعالج';
+
+  @override
+  String get optionalTag => '(اختياري)';
+
+  @override
+  String get slotTaken => 'هذا الموعد محجوز';
+
+  @override
+  String get noAddressYet => 'أضف عنواناً ليصلك المعالج.';
+
+  @override
+  String get onlineSessionCta => 'جلسة عبر الإنترنت';
+
+  @override
+  String get reviewTitle => 'مراجعة الحجز';
+
+  @override
+  String get rowWhen => 'الموعد';
+
+  @override
+  String get rowType => 'النوع';
+
+  @override
+  String get rowAddress => 'العنوان';
+
+  @override
+  String get rowPatient => 'المريض';
+
+  @override
+  String get costTitle => 'التكلفة';
+
+  @override
+  String get lateFeeLine => 'رسوم إلغاء متأخر';
+
+  @override
+  String get lateFeeCaption => 'من حجز سابق أُلغي متأخراً.';
+
+  @override
+  String get cashTitle => 'الدفع نقداً عند الوصول';
+
+  @override
+  String get cashBody => 'تُسلّم المبلغ للمعالج بعد الجلسة. لا حاجة لبطاقة.';
+
+  @override
+  String cancelPolicy(String time, int hours, String fee) {
+    return 'الإلغاء مجاني حتى $time (قبل $hours ساعات). بعدها تُطبّق رسوم $fee د.أ.';
+  }
+
+  @override
+  String get totalCash => 'المجموع · نقداً';
+
+  @override
+  String get confirmBooking => 'تأكيد الحجز';
+
+  @override
+  String get requestSentTitle => 'تم إرسال طلب الحجز';
+
+  @override
+  String get bookingConfirmedTitle => 'تم تأكيد الحجز';
+
+  @override
+  String requestSentBody(String name) {
+    return 'أبلغنا $name بطلبك. يصلك التأكيد عادةً خلال 15 دقيقة.';
+  }
+
+  @override
+  String get cash => 'نقداً';
+
+  @override
+  String autoReassignNote(String name) {
+    return 'إذا لم يردّ $name في الوقت المحدد، ننقل طلبك تلقائياً لمعالج مناسب آخر ونُعلمك بذلك.';
+  }
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutes دقيقة';
+  }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api_client.dart';
 import '../core/location.dart';
@@ -124,6 +125,9 @@ class AppState extends ChangeNotifier {
   /// Loads persisted tokens and (if present) the current user, so a session
   /// survives an app restart. Called once at boot from main.dart.
   Future<void> bootstrap() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedLang = prefs.getString(_langKey);
+    if (savedLang == 'ar' || savedLang == 'en') _locale = Locale(savedLang!);
     await api.loadTokens();
     if (api.isLoggedIn) {
       try {
@@ -220,19 +224,20 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Locale _locale = const Locale('en');
+  static const _langKey = 'lang';
+
+  /// Arabic is the primary language; the choice is remembered.
+  Locale _locale = const Locale('ar');
   Locale get locale => _locale;
   String get lang => _locale.languageCode;
   bool get isArabic => lang == 'ar';
 
-  void toggleLanguage() {
-    _locale = isArabic ? const Locale('en') : const Locale('ar');
-    notifyListeners();
-  }
+  void toggleLanguage() => setLanguage(isArabic ? 'en' : 'ar');
 
   void setLanguage(String code) {
     _locale = Locale(code);
     notifyListeners();
+    SharedPreferences.getInstance().then((p) => p.setString(_langKey, code));
   }
 
   // ----- selected provider (for physio/booking flow) -----

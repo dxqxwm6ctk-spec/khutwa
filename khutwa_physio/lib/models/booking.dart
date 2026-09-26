@@ -1,3 +1,4 @@
+import '../core/format.dart';
 import 'bi.dart';
 import 'visit_stage.dart';
 
@@ -52,7 +53,7 @@ class Booking {
     final therapist = json['therapist'] as Map<String, dynamic>?;
     final therapistUser = therapist?['user'] as Map<String, dynamic>?;
     final name = (therapistUser?['name'] as String?)?.trim() ?? '';
-    final initials = name.isEmpty ? '?' : name.substring(0, 1);
+    final initials = initialsOf(name);
     final scheduledAt = DateTime.tryParse(json['scheduledAt'] as String? ?? '')?.toLocal();
     final detailText = scheduledAt == null
         ? ''

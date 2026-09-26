@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
+import '../../core/format.dart';
 import '../../l10n/app_localizations.dart';
-import '../../models/bi.dart';
 import '../../models/review.dart';
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
-import '../../widgets/star_rating.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/k_ui.dart';
 
+/// 07 Therapist profile: photo, name and verified badge, specialty and
+/// licence line; a 3-column stats row; about, conditions and reviews; and a
+/// sticky bar with the session price and "Book a session".
 class PhysioScreen extends StatefulWidget {
   const PhysioScreen({super.key, required this.providerId});
 
@@ -19,232 +23,254 @@ class PhysioScreen extends StatefulWidget {
 }
 
 class _PhysioScreenState extends State<PhysioScreen> {
+  bool showAllReviews = false;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final app = pv.Provider.of<AppState>(context, listen: false);
-      app.selectProvider(widget.providerId);
-      app.loadSelectedProvider();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
+
+  void _load() {
+    final app = pv.Provider.of<AppState>(context, listen: false);
+    app.selectProvider(widget.providerId);
+    app.loadSelectedProvider();
+  }
+
+  void _back() => context.canPop() ? context.pop() : context.go('/search');
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
+    final k = context.k;
     final lang = app.lang;
+    final ar = app.isArabic;
     final providerId = widget.providerId;
     final p = app.selectedProviderDetail;
     final bookmarked = app.isBookmarked(providerId);
 
+    final topBar = KTopBar(
+      onBack: _back,
+      actions: [
+        if (p != null && app.isLoggedIn)
+          IconButton(
+            tooltip: t.saveTherapist,
+            onPressed: () => app.toggleBookmark(providerId),
+            icon: Icon(bookmarked ? TablerIcons.heart_filled : TablerIcons.heart, color: bookmarked ? k.clay : k.ink),
+          ),
+      ],
+    );
+
     if (p == null) {
       return Scaffold(
-        body: Center(
-          child: app.selectedProviderLoading
-              ? const CircularProgressIndicator()
-              : Text(lang == 'ar' ? 'تعذّر تحميل الملف' : 'Could not load profile'),
-        ),
+        appBar: topBar,
+        body: app.selectedProviderLoading
+            ? const _ProfileSkeleton()
+            : Padding(
+                padding: const EdgeInsets.all(KSpace.screen),
+                child: KErrorBlock(title: t.profileLoadError, body: t.loadErrorBody, onRetry: _load),
+              ),
       );
     }
 
     final reviews = app.selectedProviderReviews.cast<Review>();
+    final shown = showAllReviews ? reviews : reviews.take(3).toList();
+    final section = TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: k.ink);
 
     return Scaffold(
-      body: Column(
+      appBar: topBar,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(KSpace.screen, 8, KSpace.screen, 24),
         children: [
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                Container(
-                  padding: const EdgeInsets.fromLTRB(22, 8, 22, 26),
-                  decoration: const BoxDecoration(
-                    color: KColors.teal,
-                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
-                  ),
-                  child: SafeArea(
-                    bottom: false,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _roundIconButton(Icons.arrow_back_rounded, () => context.pop()),
-                            _roundIconButton(
-                              bookmarked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                              () => app.toggleBookmark(providerId),
-                              color: bookmarked ? KColors.orange : Colors.white,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            CircleAvatar(
-                              radius: 38,
-                              backgroundColor: Colors.white.withValues(alpha: 0.16),
-                              child: Text(p.initials.pick(lang),
-                                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
-                            ),
-                            const SizedBox(width: 15),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(p.name.pick(lang),
-                                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
-                                  const SizedBox(height: 4),
-                                  Text(p.spec.pick(lang),
-                                      style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13.5)),
-                                  const SizedBox(height: 8),
-                                  Text(p.area.pick(lang),
-                                      style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        Row(
-                          children: [
-                            _statTile(localizeNumber(p.rating, lang), lang == 'ar' ? 'التقييم' : 'Rating'),
-                            _statTile(localizeNumber(p.experienceYears, lang), lang == 'ar' ? 'خبرة' : 'Experience'),
-                            _statTile(localizeNumber(p.sessionsCount, lang), lang == 'ar' ? 'جلسة منزلية' : 'Home sessions'),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(22),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(t.about, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 9),
-                      Text(p.bio.pick(lang), style: const TextStyle(fontSize: 14, color: KColors.bodyText, height: 1.85)),
-                      if (p.tags.isNotEmpty) ...[
-                      const SizedBox(height: 22),
-                      Text(t.conditionsTreated, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 11),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: p.tags
-                            .map((tag) => Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(99),
-                                    border: Border.all(color: KColors.cardBorder),
-                                  ),
-                                  child: Text(tag.pick(lang), style: const TextStyle(fontSize: 13, color: KColors.bodyText)),
-                                ))
-                            .toList(),
-                      ),
-                      ],
-                      const SizedBox(height: 22),
-                      Text(t.reviews, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 11),
-                      for (final r in reviews) ...[
-                        Container(
-                          padding: const EdgeInsets.all(15),
-                          margin: const EdgeInsets.only(bottom: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: KColors.cardBorder),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 17,
-                                    backgroundColor: KColors.orangeTint,
-                                    child: Text(r.initials, style: const TextStyle(fontSize: 11.5, color: KColors.orange, fontWeight: FontWeight.w700)),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(child: Text(r.name.pick(lang), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600))),
-                                  StarRating(rating: r.stars.toDouble()),
-                                ],
-                              ),
-                              const SizedBox(height: 9),
-                              Text(r.text.pick(lang), style: const TextStyle(fontSize: 13.5, color: KColors.bodyText, height: 1.75)),
-                              const SizedBox(height: 6),
-                              Text(r.when.pick(lang), style: const TextStyle(fontSize: 11.5, color: KColors.mutedFainter)),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: EdgeInsets.fromLTRB(20, 14, 20, 14 + MediaQuery.of(context).padding.bottom),
-            decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: KColors.cardBorder))),
-            child: Row(
-              children: [
-                Column(
+          Row(
+            children: [
+              KAvatar(initials: p.initials.pick(lang), size: 84),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${localizeNumber(p.price, lang)} ${lang == "ar" ? "د.أ" : "JOD"}',
-                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: KColors.teal)),
-                    Text(lang == 'ar' ? 'للجلسة المنزلية' : 'per home session', style: const TextStyle(fontSize: 11.5, color: KColors.mutedFaint)),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(p.name.pick(lang), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: k.ink, height: 1.4)),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(TablerIcons.rosette_discount_check, size: 20, color: k.accent),
+                      ],
+                    ),
+                    Text(p.spec.pick(lang), style: TextStyle(fontSize: 15, color: k.ink2, height: 1.5)),
+                    const SizedBox(height: 2),
+                    Text(t.licensedVerified, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: k.accentStrong)),
                   ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      app.selectProvider(providerId);
-                      app.resetBookingDraft();
-                      context.push('/booking');
-                    },
-                    child: Text(t.bookSession),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Container(
+            decoration: BoxDecoration(border: Border.symmetric(horizontal: BorderSide(color: k.line))),
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: IntrinsicHeight(
+              child: Row(
+                children: [
+                  _Stat(
+                    value: p.rating.toStringAsFixed(1),
+                    label: t.ratingsCount(p.reviewCount),
+                    leading: Icon(TablerIcons.star_filled, size: 18, color: k.clay),
                   ),
-                ),
-              ],
+                  VerticalDivider(color: k.line, width: 1),
+                  _Stat(value: '${p.experienceYears}', label: t.yearsExperience),
+                  VerticalDivider(color: k.line, width: 1),
+                  _Stat(value: '${p.sessionsCount}', label: t.homeSessions),
+                ],
+              ),
             ),
           ),
+          if (p.bio.pick(lang).isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text(t.about, style: section),
+            const SizedBox(height: 6),
+            Text(p.bio.pick(lang), style: TextStyle(fontSize: 16, color: k.ink, height: 1.7)),
+          ],
+          if (p.tags.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text(t.conditionsTreated, style: section),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final tag in p.tags)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: k.surfaceSunken, borderRadius: BorderRadius.circular(KRadius.sm)),
+                    child: Text(tag.pick(lang), style: TextStyle(fontSize: 14, color: k.ink)),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 24),
+          KSectionHeader(
+            title: t.reviews,
+            action: reviews.length > 3 && !showAllReviews ? t.seeAll : null,
+            onAction: () => setState(() => showAllReviews = true),
+          ),
+          if (reviews.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(t.noReviewsYet, style: TextStyle(fontSize: 15, color: k.ink2)),
+            ),
+          for (var i = 0; i < shown.length; i++)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                border: i == shown.length - 1 ? null : Border(bottom: BorderSide(color: k.line)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      KStars(stars: shown[i].stars),
+                      const Spacer(),
+                      Text(
+                        [shown[i].name.pick(lang), shown[i].when.pick(lang)].where((s) => s.isNotEmpty).join(' · '),
+                        style: TextStyle(fontSize: 13, color: k.ink2),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(shown[i].text.pick(lang), style: TextStyle(fontSize: 15, color: k.ink, height: 1.6)),
+                ],
+              ),
+            ),
+        ],
+      ),
+      bottomNavigationBar: KStickyBar(
+        label: t.sessionMinutes(60),
+        value: '${money(p.price)} ${currency(ar)}',
+        action: FilledButton(
+          onPressed: () {
+            app.selectProvider(providerId);
+            app.resetBookingDraft();
+            context.push('/booking');
+          },
+          child: Text(t.bookSession),
+        ),
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.value, required this.label, this.leading});
+
+  final String value;
+  final String label;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Expanded(
+      child: Column(
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 4)],
+              Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: k.ink)),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: k.ink2)),
         ],
       ),
     );
   }
+}
 
-  Widget _roundIconButton(IconData icon, VoidCallback onTap, {Color color = Colors.white}) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.14),
-      borderRadius: BorderRadius.circular(13),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(13),
-        onTap: onTap,
-        child: SizedBox(width: 40, height: 40, child: Icon(icon, color: color, size: 19)),
-      ),
-    );
-  }
+class _ProfileSkeleton extends StatelessWidget {
+  const _ProfileSkeleton();
 
-  Widget _statTile(String value, String label) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.only(right: 10),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white)),
-            Text(label, style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.62))),
-          ],
-        ),
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.all(KSpace.screen),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              KSkeleton(height: 84, circle: true),
+              SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    KSkeleton(width: 160, height: 20),
+                    SizedBox(height: 10),
+                    KSkeleton(width: 200, height: 14),
+                    SizedBox(height: 8),
+                    KSkeleton(width: 180, height: 12),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 28),
+          KSkeleton(height: 56),
+          SizedBox(height: 24),
+          KSkeleton(width: 80, height: 18),
+          SizedBox(height: 10),
+          KSkeleton(height: 14),
+          SizedBox(height: 8),
+          KSkeleton(height: 14),
+          SizedBox(height: 8),
+          KSkeleton(width: 220, height: 14),
+        ],
       ),
     );
   }

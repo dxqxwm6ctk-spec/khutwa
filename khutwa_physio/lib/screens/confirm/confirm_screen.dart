@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
+import '../../core/format.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/k_ui.dart';
 
+/// 11 Request sent: an accent check (no confetti), the title, who was
+/// notified, the reference / time / total, the auto-reassignment note, and
+/// "Track session" / "Back to home".
 class ConfirmScreen extends StatelessWidget {
   const ConfirmScreen({super.key});
 
@@ -13,101 +19,113 @@ class ConfirmScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
+    final k = context.k;
     final lang = app.lang;
+    final ar = app.isArabic;
     final p = app.selectedProviderDetail;
-    final appointmentId = app.lastCreatedAppointment?['id'] as String?;
-
-    if (p == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
+    final a = app.lastCreatedAppointment;
+    final appointmentId = a?['id'] as String?;
+    final pending = a?['status'] == null || a?['status'] == 'PENDING';
+    final at = DateTime.tryParse(a?['scheduledAt'] as String? ?? '')?.toLocal() ??
+        (app.bookingSlot == null ? null : app.slotStart(app.bookingDay, app.bookingSlot!));
+    final firstName = p == null ? '' : firstNameOf(p.name.pick(lang));
 
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
+          padding: const EdgeInsets.fromLTRB(KSpace.screen, 32, KSpace.screen, 16),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                child: ListView(
                   children: [
-                    Container(
-                      width: 88,
-                      height: 88,
-                      decoration: BoxDecoration(color: KColors.teal, borderRadius: BorderRadius.circular(30)),
-                      child: const Icon(Icons.check_rounded, color: Colors.white, size: 40),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(color: k.accentSoft, shape: BoxShape.circle),
+                        child: Icon(TablerIcons.check, size: 30, color: k.accentStrong),
+                      ),
                     ),
                     const SizedBox(height: 20),
-                    Text(app.lastCreatedAppointment?['status'] == 'PENDING' ? (lang == 'ar' ? 'تم إرسال طلب الحجز' : 'Booking request sent') : t.bookingConfirmed,
-                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
-                    const SizedBox(height: 10),
-                    Text(t.bookingConfirmedSubtitle,
-                        style: const TextStyle(fontSize: 14.5, color: KColors.muted, height: 1.7), textAlign: TextAlign.center),
-                    const SizedBox(height: 22),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: KColors.cardBorder),
-                      ),
+                    Text(pending ? t.requestSentTitle : t.bookingConfirmedTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 28)),
+                    const SizedBox(height: 8),
+                    Text(t.requestSentBody(firstName), style: TextStyle(fontSize: 17, color: k.ink2, height: 1.6)),
+                    const SizedBox(height: 24),
+                    KCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                       child: Column(
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(t.reference, style: const TextStyle(fontSize: 12.5, color: KColors.mutedFaint)),
-                              Text(
-                                appointmentId != null && appointmentId.length >= 8
-                                    ? appointmentId.substring(0, 8).toUpperCase()
-                                    : '—',
-                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: 0.5),
-                              ),
-                            ],
+                          _Line(
+                            label: t.reference,
+                            value: bookingRef(appointmentId ?? ''),
+                            valueStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: k.ink, letterSpacing: .5),
                           ),
-                          const Divider(height: 26),
-                          Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 22,
-                                backgroundColor: KColors.tealTint,
-                                child: Text(p.initials.pick(lang), style: const TextStyle(color: KColors.teal, fontWeight: FontWeight.w700, fontSize: 13)),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(child: Text(p.name.pick(lang), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5))),
-                            ],
-                          ),
-                          const Divider(height: 26),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(t.total, style: const TextStyle(fontSize: 12.5, color: KColors.mutedFaint)),
-                              Text('${app.lastBookingTotal} ${lang == "ar" ? "د.أ" : "JOD"}',
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: KColors.teal)),
-                            ],
-                          ),
+                          if (at != null) _Line(label: t.rowWhen, value: '${relativeDay(at, ar)} · ${clockTime(at, ar)}'),
+                          _Line(label: t.total, value: '${money(app.lastBookingTotal)} ${currency(ar)} · ${t.cash}', last: true),
                         ],
                       ),
                     ),
+                    if (pending) ...[
+                      const SizedBox(height: 20),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(TablerIcons.arrows_exchange, size: 18, color: k.ink2),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(t.autoReassignNote(firstName), style: TextStyle(fontSize: 14, color: k.ink2, height: 1.5))),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
-              ElevatedButton(
+              FilledButton(
                 onPressed: () {
                   if (appointmentId != null) app.openTracking(appointmentId, app.selectedProviderId);
                   context.push('/track');
                 },
                 child: Text(t.trackSession),
               ),
-              const SizedBox(height: 11),
-              OutlinedButton(
+              const SizedBox(height: 8),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: k.ink,
+                  minimumSize: const Size.fromHeight(48),
+                  textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                ),
                 onPressed: () => context.go('/home'),
                 child: Text(t.backToHome),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _Line extends StatelessWidget {
+  const _Line({required this.label, required this.value, this.valueStyle, this.last = false});
+
+  final String label;
+  final String value;
+  final TextStyle? valueStyle;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: k.line))),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: TextStyle(fontSize: 14, color: k.ink2))),
+          Text(value, style: valueStyle ?? TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: k.ink)),
+        ],
       ),
     );
   }

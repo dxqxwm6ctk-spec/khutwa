@@ -281,7 +281,7 @@ abstract class AppLocalizations {
   /// No description provided for @priceLowToHigh.
   ///
   /// In en, this message translates to:
-  /// **'Price'**
+  /// **'Price: low to high'**
   String get priceLowToHigh;
 
   /// No description provided for @noResults.
@@ -365,7 +365,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlineSession.
   ///
   /// In en, this message translates to:
-  /// **'Online session'**
+  /// **'Online'**
   String get onlineSession;
 
   /// No description provided for @chooseDay.
@@ -395,7 +395,7 @@ abstract class AppLocalizations {
   /// No description provided for @notesHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. entrance code, parking notes, condition details'**
+  /// **'e.g. knee replacement 6 weeks ago. The lift works sometimes.'**
   String get notesHint;
 
   /// No description provided for @sessionFee.
@@ -407,7 +407,7 @@ abstract class AppLocalizations {
   /// No description provided for @transportFee.
   ///
   /// In en, this message translates to:
-  /// **'Transport fee'**
+  /// **'Transport'**
   String get transportFee;
 
   /// No description provided for @discount.
@@ -1747,6 +1747,396 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Top-rated therapists will show here as soon as they are available in your area.'**
   String get noTherapistsYetBody;
+
+  /// No description provided for @filterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter results'**
+  String get filterTitle;
+
+  /// No description provided for @therapistGender.
+  ///
+  /// In en, this message translates to:
+  /// **'Therapist gender'**
+  String get therapistGender;
+
+  /// No description provided for @sortNearestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest first'**
+  String get sortNearestFirst;
+
+  /// No description provided for @sortTopRatedFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Top rated'**
+  String get sortTopRatedFirst;
+
+  /// No description provided for @sortCheapestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest price'**
+  String get sortCheapestFirst;
+
+  /// No description provided for @therapistCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No therapists} =1{1 therapist} other{{count} therapists}}'**
+  String therapistCount(int count);
+
+  /// No description provided for @applyWithCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply · {results}'**
+  String applyWithCount(String results);
+
+  /// No description provided for @showMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show map'**
+  String get showMap;
+
+  /// No description provided for @showList.
+  ///
+  /// In en, this message translates to:
+  /// **'Show list'**
+  String get showList;
+
+  /// No description provided for @noMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No therapists match your choices'**
+  String get noMatchTitle;
+
+  /// No description provided for @noMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another word, or remove some filters to see more results.'**
+  String get noMatchBody;
+
+  /// No description provided for @resetFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset filters'**
+  String get resetFilters;
+
+  /// No description provided for @femaleTherapist.
+  ///
+  /// In en, this message translates to:
+  /// **'Female therapist'**
+  String get femaleTherapist;
+
+  /// No description provided for @maleTherapist.
+  ///
+  /// In en, this message translates to:
+  /// **'Male therapist'**
+  String get maleTherapist;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// No description provided for @loadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load therapists'**
+  String get loadErrorTitle;
+
+  /// No description provided for @loadErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get loadErrorBody;
+
+  /// No description provided for @mapEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No therapists available in this area'**
+  String get mapEmptyTitle;
+
+  /// No description provided for @mapEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We cover most of Amman for now. Try an online session, or move the map to a nearby area.'**
+  String get mapEmptyBody;
+
+  /// No description provided for @widenSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Widen search'**
+  String get widenSearch;
+
+  /// No description provided for @locateMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Locate me'**
+  String get locateMe;
+
+  /// No description provided for @licensedVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Licensed by the Ministry of Health · Verified'**
+  String get licensedVerified;
+
+  /// No description provided for @ratingsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ratings'**
+  String ratingsCount(int count);
+
+  /// No description provided for @yearsExperience.
+  ///
+  /// In en, this message translates to:
+  /// **'Years of experience'**
+  String get yearsExperience;
+
+  /// No description provided for @homeSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Home sessions'**
+  String get homeSessions;
+
+  /// No description provided for @sessionMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Session · {minutes} min'**
+  String sessionMinutes(int minutes);
+
+  /// No description provided for @saveTherapist.
+  ///
+  /// In en, this message translates to:
+  /// **'Save therapist'**
+  String get saveTherapist;
+
+  /// No description provided for @profileLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this profile'**
+  String get profileLoadError;
+
+  /// No description provided for @noReviewsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet'**
+  String get noReviewsYet;
+
+  /// No description provided for @bookWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Book with {name}'**
+  String bookWith(String name);
+
+  /// No description provided for @stepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String stepOf(int step, int total);
+
+  /// No description provided for @plusTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'+ transport {fee}'**
+  String plusTransport(String fee);
+
+  /// No description provided for @addressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get addressTitle;
+
+  /// No description provided for @addNewAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a new address'**
+  String get addNewAddress;
+
+  /// No description provided for @dayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get dayTitle;
+
+  /// No description provided for @timeFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Time · {day}'**
+  String timeFor(String day);
+
+  /// No description provided for @sessionLength.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}-minute session'**
+  String sessionLength(int minutes);
+
+  /// No description provided for @bookingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking for'**
+  String get bookingFor;
+
+  /// No description provided for @forMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get forMe;
+
+  /// No description provided for @forFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family member'**
+  String get forFamily;
+
+  /// No description provided for @addMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addMember;
+
+  /// No description provided for @notesForTherapist.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes for the therapist'**
+  String get notesForTherapist;
+
+  /// No description provided for @optionalTag.
+  ///
+  /// In en, this message translates to:
+  /// **'(optional)'**
+  String get optionalTag;
+
+  /// No description provided for @slotTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That time is booked'**
+  String get slotTaken;
+
+  /// No description provided for @noAddressYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an address so the therapist can reach you.'**
+  String get noAddressYet;
+
+  /// No description provided for @onlineSessionCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Online session'**
+  String get onlineSessionCta;
+
+  /// No description provided for @reviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review booking'**
+  String get reviewTitle;
+
+  /// No description provided for @rowWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get rowWhen;
+
+  /// No description provided for @rowType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get rowType;
+
+  /// No description provided for @rowAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get rowAddress;
+
+  /// No description provided for @rowPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient'**
+  String get rowPatient;
+
+  /// No description provided for @costTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get costTitle;
+
+  /// No description provided for @lateFeeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Late-cancellation fee'**
+  String get lateFeeLine;
+
+  /// No description provided for @lateFeeCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'From an earlier booking cancelled late.'**
+  String get lateFeeCaption;
+
+  /// No description provided for @cashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay cash on arrival'**
+  String get cashTitle;
+
+  /// No description provided for @cashBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand the amount to the therapist after the session. No card needed.'**
+  String get cashBody;
+
+  /// No description provided for @cancelPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Free cancellation until {time} ({hours} hours before). After that a {fee} JOD fee applies.'**
+  String cancelPolicy(String time, int hours, String fee);
+
+  /// No description provided for @totalCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Total · cash'**
+  String get totalCash;
+
+  /// No description provided for @confirmBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm booking'**
+  String get confirmBooking;
+
+  /// No description provided for @requestSentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking request sent'**
+  String get requestSentTitle;
+
+  /// No description provided for @bookingConfirmedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking confirmed'**
+  String get bookingConfirmedTitle;
+
+  /// No description provided for @requestSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ve let {name} know. Confirmation usually arrives within 15 minutes.'**
+  String requestSentBody(String name);
+
+  /// No description provided for @cash.
+  ///
+  /// In en, this message translates to:
+  /// **'cash'**
+  String get cash;
+
+  /// No description provided for @autoReassignNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If {name} doesn\'t reply in time, we move your request to another suitable therapist and let you know.'**
+  String autoReassignNote(String name);
+
+  /// No description provided for @minutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String minutesShort(int minutes);
 }
 
 class _AppLocalizationsDelegate

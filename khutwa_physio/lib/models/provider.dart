@@ -1,3 +1,4 @@
+import '../core/format.dart';
 import 'bi.dart';
 
 /// A physiotherapy provider (physio/therapist).
@@ -58,7 +59,7 @@ class Provider {
   factory Provider.fromJson(Map<String, dynamic> json) {
     final user = json['user'] as Map<String, dynamic>?;
     final name = (user?['name'] as String?)?.trim() ?? '';
-    final initials = _initialsFrom(name);
+    final initials = initialsOf(name);
     final genderRaw = (json['gender'] as String?)?.toUpperCase();
     return Provider(
       id: json['userId'] as String? ?? user?['id'] as String? ?? '',
@@ -95,12 +96,5 @@ class Provider {
     final ar = '${days == 0 ? 'اليوم' : days == 1 ? 'غداً' : dowAr[at.weekday - 1]} ${localDigits(hm)} ${at.hour < 12 ? 'ص' : 'م'}';
     final en = '${days == 0 ? 'Today' : days == 1 ? 'Tomorrow' : dowEn[at.weekday - 1]} $hm ${at.hour < 12 ? 'AM' : 'PM'}';
     return Bi(ar, en);
-  }
-
-  static String _initialsFrom(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.substring(0, 1);
-    return parts.first.substring(0, 1) + parts.last.substring(0, 1);
   }
 }

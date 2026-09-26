@@ -1,3 +1,5 @@
+import '../core/format.dart';
+
 /// An incoming visit request awaiting accept/decline (provider side).
 class VisitRequest {
   final int key;
@@ -44,7 +46,7 @@ class VisitRequest {
   factory VisitRequest.fromJson(Map<String, dynamic> json, {required int key}) {
     final patient = json['patient'] as Map<String, dynamic>?;
     final name = (patient?['name'] as String?)?.trim() ?? '';
-    final initials = name.isEmpty ? '?' : name.substring(0, 1);
+    final initials = initialsOf(name);
     final scheduledAt = DateTime.tryParse(json['scheduledAt'] as String? ?? '')?.toLocal();
     final hm = scheduledAt == null
         ? ''

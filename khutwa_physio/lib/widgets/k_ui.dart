@@ -426,7 +426,7 @@ class KAvatar extends StatelessWidget {
       decoration: BoxDecoration(color: mine ? k.accentSoft : k.surfaceSunken, shape: BoxShape.circle),
       child: Text(
         initials,
-        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: mine ? k.accentStrong : k.ink),
+        style: TextStyle(fontSize: size > 56 ? size * .3 : 17, fontWeight: FontWeight.w600, color: mine ? k.accentStrong : k.ink),
       ),
     );
   }
@@ -448,6 +448,7 @@ class KTherapistRow extends StatelessWidget {
     this.nextAvailable,
     this.verified = true,
     this.divider = true,
+    this.inlineSpecialty = false,
     this.onTap,
   });
 
@@ -461,6 +462,10 @@ class KTherapistRow extends StatelessWidget {
   final String? nextAvailable;
   final bool verified;
   final bool divider;
+
+  /// Puts the specialty in the meta line (home) instead of on its own line
+  /// under the name (search).
+  final bool inlineSpecialty;
   final VoidCallback? onTap;
 
   @override
@@ -496,6 +501,7 @@ class KTherapistRow extends StatelessWidget {
                       ],
                     ],
                   ),
+                  if (!inlineSpecialty) Text(specialty, style: meta.copyWith(fontSize: 14)),
                   const SizedBox(height: 2),
                   Wrap(
                     spacing: 8,
@@ -509,7 +515,7 @@ class KTherapistRow extends StatelessWidget {
                           Text(reviewCount == null ? rating : '$rating ($reviewCount)', style: meta),
                         ],
                       ),
-                      Text(specialty, style: meta),
+                      if (inlineSpecialty) Text(specialty, style: meta),
                       if (distance != null) Text(distance!, style: meta),
                     ],
                   ),
@@ -714,12 +720,22 @@ class KOfflineBanner extends StatelessWidget {
 /// Segmented control: a 1px `lineStrong` container, radius 10, padding 3;
 /// the selected segment is an `ink` fill with light text.
 class KSegmented<T> extends StatelessWidget {
-  const KSegmented({super.key, required this.segments, required this.selected, required this.onChanged, this.height = 40});
+  const KSegmented({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onChanged,
+    this.height = 40,
+    this.expand = false,
+  });
 
   final List<(T, String)> segments;
   final T selected;
   final ValueChanged<T> onChanged;
   final double height;
+
+  /// Stretches to the available width with equal segments.
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
@@ -733,11 +749,11 @@ class KSegmented<T> extends StatelessWidget {
         borderRadius: BorderRadius.circular(KRadius.md),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
         children: [
           for (final (value, label) in segments)
             Flexible(
-              fit: FlexFit.loose,
+              fit: expand ? FlexFit.tight : FlexFit.loose,
               child: Semantics(
                 selected: value == selected,
                 button: true,
@@ -876,6 +892,295 @@ class KTabBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Chips
+
+/// Selection chip: 40px, radius 8. Selected is an `ink` fill with light
+/// text; unselected is `surface` with a 1px `lineStrong` border.
+class KChoiceChip extends StatelessWidget {
+  const KChoiceChip({super.key, required this.label, required this.selected, required this.onTap, this.icon});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? k.ink : k.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: selected ? k.ink : k.lineStrong),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[Icon(icon, size: 18, color: selected ? k.bg : k.ink), const SizedBox(width: 6)],
+                Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: selected ? k.bg : k.ink)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An active filter: an `ink` pill with a remove (x) button.
+class KFilterChip extends StatelessWidget {
+  const KFilterChip({super.key, required this.label, required this.onRemove});
+
+  final String label;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    return Semantics(
+      button: true,
+      label: ar ? 'إزالة $label' : 'Remove $label',
+      excludeSemantics: true,
+      child: Material(
+        color: k.ink,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onRemove,
+          child: Container(
+            height: 32,
+            padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: k.bg)),
+                const SizedBox(width: 6),
+                Icon(TablerIcons.x, size: 15, color: k.bg),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Bottom sheet
+
+/// Opens a bottom sheet over the scrim with the 240ms slide-up.
+Future<T?> showKSheet<T>(BuildContext context, {required WidgetBuilder builder}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    sheetAnimationStyle: const AnimationStyle(duration: KMotion.sheet, reverseDuration: KMotion.state),
+    builder: builder,
+  );
+}
+
+/// The body of a bottom sheet: a 20/600 title with a 44px close button,
+/// scrollable content, and an optional action row (a 1:2 grid of
+/// secondary and primary).
+class KSheet extends StatelessWidget {
+  const KSheet({super.key, required this.title, required this.child, this.secondary, this.primary});
+
+  final String title;
+  final Widget child;
+  final Widget? secondary;
+  final Widget? primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 8, 8),
+            child: Row(
+              children: [
+                Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+                IconButton(
+                  tooltip: ar ? 'إغلاق' : 'Close',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(TablerIcons.x, size: 24),
+                ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: child,
+            ),
+          ),
+          if (primary != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Row(
+                children: [
+                  if (secondary != null) ...[Expanded(child: secondary!), const SizedBox(width: 10)],
+                  Expanded(flex: 2, child: primary!),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small section label inside sheets and forms (14/500 `ink2`).
+class KLabel extends StatelessWidget {
+  const KLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.k.ink2)),
+      );
+}
+
+// ---------------------------------------------------------------------------
+// Rating and sticky bar
+
+/// Five stars: clay filled, `lineStrong` empty.
+class KStars extends StatelessWidget {
+  const KStars({super.key, required this.stars, this.size = 13});
+
+  final int stars;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Semantics(
+      label: '$stars/5',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 1; i <= 5; i++)
+            Icon(TablerIcons.star_filled, size: size, color: i <= stars ? k.clay : k.lineStrong),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sticky bottom action bar: `surface`, a 1px top `line`, padding
+/// 12/20/30; a summary (label 13 `ink2`, value 18/600) beside a flex-1
+/// primary button.
+class KStickyBar extends StatelessWidget {
+  const KStickyBar({super.key, this.label, this.value, required this.action});
+
+  final String? label;
+  final String? value;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Container(
+      decoration: BoxDecoration(color: k.surface, border: Border(top: BorderSide(color: k.line))),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(KSpace.screen, 12, KSpace.screen, 0),
+          child: Row(
+            children: [
+              if (value != null) ...[
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (label != null) Text(label!, style: TextStyle(fontSize: 13, color: k.ink2)),
+                    Text(value!, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: k.ink)),
+                  ],
+                ),
+                const SizedBox(width: 16),
+              ],
+              Expanded(child: action),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Fields
+
+/// A text field with its label above (15/500). Focus and error borders come
+/// from the input theme; [error] shows below with an alert icon.
+class KField extends StatelessWidget {
+  const KField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.hint,
+    this.error,
+    this.keyboardType,
+    this.maxLines = 1,
+    this.onChanged,
+    this.textInputAction,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final String? hint;
+  final String? error;
+  final TextInputType? keyboardType;
+  final int maxLines;
+  final ValueChanged<String>? onChanged;
+  final TextInputAction? textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: k.ink)),
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          maxLines: maxLines,
+          onChanged: onChanged,
+          textInputAction: textInputAction,
+          style: TextStyle(fontSize: 16, color: k.ink),
+          decoration: InputDecoration(
+            hintText: hint,
+            errorText: error,
+            errorMaxLines: 3,
+          ),
+        ),
+      ],
     );
   }
 }

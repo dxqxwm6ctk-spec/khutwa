@@ -9,6 +9,7 @@ import '../../models/booking.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
+import '../../widgets/specialties.dart';
 
 /// 04 Home: greeting and bell, a search field, the upcoming-session card,
 /// the specialty grid and the top-rated therapists. Guests see "Guest" and
@@ -21,15 +22,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  /// The backend's therapist categories, with the design's icons.
-  static const _specialties = [
-    ('back', Bi('عظام ومفاصل', 'Bones & joints'), TablerIcons.bone),
-    ('neuro', Bi('أعصاب', 'Neuro'), TablerIcons.brain),
-    ('sports', Bi('رياضي', 'Sports'), TablerIcons.run),
-    ('peds', Bi('أطفال', 'Children'), TablerIcons.horse_toy),
-    ('postop', Bi('بعد الجراحة', 'Post-surgery'), TablerIcons.bandage),
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -110,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisSpacing: 8,
                 childAspectRatio: 1.45,
                 children: [
-                  for (final s in _specialties)
+                  for (final s in kSpecialties)
                     _SpecialtyTile(icon: s.$3, label: s.$2.pick(lang), onTap: () => _openSearch(s.$1)),
                   _SpecialtyTile(icon: TablerIcons.category, label: t.allSpecialties, onTap: () => _openSearch('all')),
                 ],
@@ -140,6 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     price: localizeNumber(p.price, lang),
                     distance: app.distanceTo(p) == null ? null : '${app.distanceTo(p)!.toStringAsFixed(1)} ${ar ? 'كم' : 'km'}',
                     nextAvailable: p.next.pick(lang),
+                    inlineSpecialty: true,
                     onTap: () {
                       app.selectProvider(p.id);
                       context.push('/physio/${p.id}');

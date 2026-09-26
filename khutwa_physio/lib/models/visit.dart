@@ -1,3 +1,5 @@
+import '../core/format.dart';
+
 enum VisitStatus { enRoute, next, done, confirmed }
 
 /// A scheduled home-visit appointment for the therapist (provider side).
@@ -121,7 +123,7 @@ class Visit {
     final name = (patient?['name'] as String?)?.trim() ?? '';
     final initials = (patient?['avatarInitials'] as String?)?.trim().isNotEmpty == true
         ? (patient!['avatarInitials'] as String).trim()
-        : (name.isEmpty ? '?' : name.substring(0, 1));
+        : initialsOf(name);
     final scheduledAt = DateTime.tryParse(json['scheduledAt'] as String? ?? '')?.toLocal();
     final time = scheduledAt == null ? '' : hhmm(scheduledAt);
     final durationMinutes = (json['durationMinutes'] as num?)?.toInt() ?? 60;
