@@ -43,13 +43,23 @@ class AppointmentsRepository {
     return await _api.get('/appointments/mine?tab=$tab') as List<dynamic>;
   }
 
+  /// Today's visits plus all pending requests. "Today" is the device's local
+  /// day, sent as absolute instants since the server runs in UTC.
   Future<List<dynamic>> therapistToday() async {
-    return await _api.get('/appointments/therapist/today') as List<dynamic>;
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day);
+    final end = DateTime(now.year, now.month, now.day + 1);
+    return await _api.get('/appointments/therapist/today?${_range(start, end)}') as List<dynamic>;
   }
 
-  Future<List<dynamic>> therapistAgenda(String date) async {
-    return await _api.get('/appointments/therapist/agenda?date=$date') as List<dynamic>;
+  /// Non-declined/cancelled appointments scheduled in [start, end).
+  Future<List<dynamic>> therapistAgenda(DateTime start, DateTime end) async {
+    return await _api.get('/appointments/therapist/agenda?${_range(start, end)}') as List<dynamic>;
   }
+
+  static String _range(DateTime start, DateTime end) =>
+      'from=${Uri.encodeQueryComponent(start.toUtc().toIso8601String())}'
+      '&to=${Uri.encodeQueryComponent(end.toUtc().toIso8601String())}';
 
   Future<Map<String, dynamic>> one(String id) async {
     return await _api.get('/appointments/$id') as Map<String, dynamic>;

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/visit.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
 import '../../widgets/checklist_row.dart';
@@ -21,10 +21,19 @@ class ProviderWrapScreen extends StatelessWidget {
     final app = pv.Provider.of<AppState>(context);
     final arabic = app.isArabic;
     final mm = app.secs ~/ 60;
-    final exCount = MockData.providerExercises.length;
+    final exCount = app.protocolExercises.length;
+    final plan = app.homePlanExercises;
 
-    final visits = MockData.todayVisits;
-    final nextVisit = app.visitIdx + 1 < visits.length ? visits[app.visitIdx + 1] : null;
+    // Next still-open visit after this one (the current one is closed by
+    // this screen, so skip it and anything already done).
+    final visits = app.todayVisits;
+    final current = app.currentVisit.appointmentId;
+    final nextVisit = visits
+        .where((v) => v.appointmentId != current && v.status != VisitStatus.done)
+        .where((v) => v.scheduledAt != null && app.currentVisit.scheduledAt != null
+            ? v.scheduledAt!.isAfter(app.currentVisit.scheduledAt!)
+            : true)
+        .firstOrNull;
     final nextLabel = nextVisit == null
         ? (arabic ? 'لا توجد زيارة تالية اليوم' : 'No further visits today')
         : '${arabic ? nextVisit.nameAr : nextVisit.nameEn} — ${arabic ? nextVisit.timeAr : nextVisit.timeEn}';
@@ -81,11 +90,15 @@ class ProviderWrapScreen extends StatelessWidget {
               const SizedBox(height: 20),
               Text(t.providerHomePlan, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
-              for (var i = 0; i < MockData.providerHomePlan.length; i++) ...[
+              if (plan.isEmpty) ...[
+                Text(t.providerNoExercises, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
+                const SizedBox(height: 9),
+              ],
+              for (var i = 0; i < plan.length; i++) ...[
                 ChecklistRow(
                   boxSize: 22,
-                  title: arabic ? MockData.providerHomePlan[i].titleAr : MockData.providerHomePlan[i].titleEn,
-                  meta: arabic ? MockData.providerHomePlan[i].metaAr : MockData.providerHomePlan[i].metaEn,
+                  title: plan[i].title.pick(app.lang),
+                  meta: plan[i].meta.pick(app.lang),
                   checked: app.planSelected.contains(i),
                   onTap: () => app.togglePlanItem(i),
                 ),
@@ -99,7 +112,7 @@ class ProviderWrapScreen extends StatelessWidget {
                   Expanded(child: _CollectOption(
                     selected: app.collectMethod == 'cash',
                     title: t.providerCollectCash,
-                    meta: t.providerCollectCashMeta,
+                    meta: t.providerCollectCashMeta(app.currentVisit.fee),
                     onTap: () => app.setCollectMethod('cash'),
                   )),
                   const SizedBox(width: 9),
@@ -114,11 +127,14 @@ class ProviderWrapScreen extends StatelessWidget {
               const SizedBox(height: 24),
               PrimaryButton(
                 label: t.providerSendPlan,
-                onPressed: () {
-                  app.resetSessionForNextVisit();
-                  app.showToast(t.providerTWrap);
-                  context.go('/provider/today');
-                },
+                onPressed: app.wrapUpSubmitting
+                    ? null
+                    : () async {
+                        if (await app.submitWrapUp()) {
+                          app.showToast(t.providerTWrap);
+                          if (context.mounted) context.go('/provider/today');
+                        }
+                      },
               ),
             ],
           ),

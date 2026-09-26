@@ -7,7 +7,6 @@ import '../data/appointments_repository.dart';
 import '../data/auth_repository.dart';
 import '../data/chat_repository.dart';
 import '../data/exercises_repository.dart';
-import '../data/mock_data.dart';
 import '../data/notifications_repository.dart';
 import '../data/patients_repository.dart';
 import '../data/payouts_repository.dart';
@@ -16,6 +15,7 @@ import '../models/booking.dart';
 import '../models/chat_message.dart';
 import '../models/exercise.dart';
 import '../models/notification.dart';
+import '../models/payment_record.dart';
 import '../models/provider.dart' as model;
 import '../models/visit.dart';
 import '../models/visit_request.dart';
@@ -136,7 +136,18 @@ class AppState extends ChangeNotifier {
     chatMessages.clear();
     notifications = [];
     pendingRequestKeys = [];
+    pendingRequests = [];
     _todayVisits = [];
+    todayLoaded = false;
+    weekVisits = {};
+    myProfile = null;
+    myProfileRaw = null;
+    myVerified = false;
+    payoutsSummary = null;
+    payoutsList = const [];
+    visitIdx = 0;
+    _sessionAppointmentId = null;
+    resetSessionForNextVisit();
     notifyListeners();
   }
 
@@ -580,16 +591,54 @@ class AppState extends ChangeNotifier {
   bool avail = true;
   bool autoAccept = false;
 
+  /// The signed-in therapist's own public profile (name, specialty, rating,
+  /// session count) for the header and "me" tab.
+  model.Provider? myProfile;
+  bool myVerified = false;
+
+  /// Raw profile JSON, for the "me" tab's hours/area/licence/bank rows.
+  Map<String, dynamic>? myProfileRaw;
+
   List<int> pendingRequestKeys = [];
   List<VisitRequest> pendingRequests = [];
 
   List<Visit> _todayVisits = [];
   List<Visit> get todayVisits => _todayVisits;
   bool todayLoading = false;
+  bool todayLoaded = false;
+
+  /// Everything the therapist "today" tab needs: own profile/toggles, the
+  /// day's visits and pending requests, the exercise catalogs used by the
+  /// session and wrap-up screens, and notifications for the bell badge.
+  Future<void> loadTherapistHome() async {
+    await Future.wait([
+      loadTherapistToday(),
+      loadMyProfile(),
+      loadTherapistExercises(),
+      loadNotifications(),
+    ]);
+  }
+
+  Future<void> loadMyProfile() async {
+    final id = userId;
+    if (id == null) return;
+    try {
+      final json = await _therapists.rawDetail(id);
+      myProfile = model.Provider.fromJson(json);
+      myProfileRaw = json;
+      avail = json['isAvailable'] as bool? ?? avail;
+      autoAccept = json['autoAcceptRequests'] as bool? ?? autoAccept;
+      myVerified = json['verificationStage'] == 'APPROVED';
+      notifyListeners();
+    } catch (_) {
+      // Non-fatal — header falls back to the account name.
+    }
+  }
 
   /// Loads the therapist's "today" schedule: splits the backend's combined
   /// today+pending list into [pendingRequests] (status PENDING) and
-  /// [_todayVisits] (everything else, i.e. actually scheduled for today).
+  /// [_todayVisits] (everything else scheduled for today, minus declined/
+  /// cancelled rows which have nothing left to act on).
   Future<void> loadTherapistToday() async {
     todayLoading = true;
     notifyListeners();
@@ -601,15 +650,24 @@ class AppState extends ChangeNotifier {
       var visitKey = 0;
       for (final raw in json) {
         final map = raw as Map<String, dynamic>;
-        if (map['status'] == 'PENDING') {
+        final status = map['status'];
+        if (status == 'PENDING') {
           pending.add(VisitRequest.fromJson(map, key: reqKey++));
-        } else {
+        } else if (status != 'DECLINED' && status != 'CANCELLED') {
           visits.add(Visit.fromJson(map, key: visitKey++));
         }
       }
+      final openId = currentVisit.appointmentId;
       pendingRequests = pending;
       pendingRequestKeys = [for (var i = 0; i < pending.length; i++) i];
       _todayVisits = visits;
+      // Keep the open visit pointing at the same appointment after a reload
+      // reorders or shrinks the list.
+      if (openId.isNotEmpty) {
+        final idx = visits.indexWhere((v) => v.appointmentId == openId);
+        if (idx >= 0) visitIdx = idx;
+      }
+      todayLoaded = true;
     } catch (_) {
       // Keep whatever was loaded before.
     } finally {
@@ -618,7 +676,69 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  // ----- exercise catalogs (session protocol + home plan) -----
+  List<Exercise> protocolExercises = [];
+  List<Exercise> homePlanExercises = [];
+
+  Future<void> loadTherapistExercises() async {
+    if (protocolExercises.isNotEmpty && homePlanExercises.isNotEmpty) return;
+    try {
+      final results = await Future.wait([
+        _exercisesRepo.list(kind: 'PROTOCOL'),
+        _exercisesRepo.list(kind: 'HOME_PLAN'),
+      ]);
+      protocolExercises = results[0];
+      homePlanExercises = results[1];
+      notifyListeners();
+    } catch (_) {
+      // Session/wrap-up screens show an empty checklist.
+    }
+  }
+
+  // ----- week agenda (schedule tab) -----
+  /// Local midnight of the first day shown in the schedule strip (today).
+  DateTime get weekStart {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  static const weekLength = 7;
+
+  /// Visits per day offset from [weekStart] (0 = today).
+  Map<int, List<Visit>> weekVisits = {};
+  bool weekLoading = false;
+
+  Future<void> loadWeekAgenda() async {
+    weekLoading = true;
+    notifyListeners();
+    try {
+      final start = weekStart;
+      final end = DateTime(start.year, start.month, start.day + weekLength);
+      final json = await _appointments.therapistAgenda(start, end);
+      final byDay = <int, List<Visit>>{};
+      var key = 0;
+      for (final raw in json) {
+        final v = Visit.fromJson(raw as Map<String, dynamic>, key: key++);
+        final at = v.scheduledAt;
+        if (at == null) continue;
+        final offset = DateTime(at.year, at.month, at.day).difference(start).inDays;
+        if (offset < 0 || offset >= weekLength) continue;
+        byDay.putIfAbsent(offset, () => []).add(v);
+      }
+      weekVisits = byDay;
+    } catch (_) {
+      // Keep whatever was loaded before.
+    } finally {
+      weekLoading = false;
+      notifyListeners();
+    }
+  }
+
   int visitIdx = 0;
+
+  /// Mirrors the backend status: true once arrival has been recorded, so a
+  /// reopened visit resumes at "start session" instead of re-sending
+  /// "arrived" (which the server would reject).
   bool visitStarted = false;
 
   Visit get currentVisit =>
@@ -657,7 +777,8 @@ class AppState extends ChangeNotifier {
   List<int> planSelected = [];
   String collectMethod = 'cash';
 
-  int selectedDay = 2;
+  /// Selected day in the schedule strip, as an offset from [weekStart].
+  int selectedDay = 0;
 
   String? toast;
   Timer? _toastTimer;
@@ -688,105 +809,109 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> acceptRequest(int key) async {
-    final request = pendingRequests.firstWhere(
-      (r) => r.key == key,
-      orElse: () => const VisitRequest(
-        key: -1,
-        initialsAr: '',
-        initialsEn: '',
-        nameAr: '',
-        nameEn: '',
-        conditionAr: '',
-        conditionEn: '',
-        whenAr: '',
-        whenEn: '',
-        whereAr: '',
-        whereEn: '',
-        fee: 0,
-        expiresAr: '',
-        expiresEn: '',
-      ),
-    );
-    if (request.appointmentId.isEmpty) return;
-    pendingRequestKeys = pendingRequestKeys.where((k) => k != key).toList();
-    notifyListeners();
-    try {
-      await _appointments.accept(request.appointmentId);
-      await loadTherapistToday();
-    } catch (_) {
-      // Reload to reconcile with server truth either way.
-      await loadTherapistToday();
+  VisitRequest? _requestByKey(int key) {
+    for (final r in pendingRequests) {
+      if (r.key == key) return r;
     }
+    return null;
   }
 
-  Future<void> declineRequest(int key) async {
-    final request = pendingRequests.firstWhere(
-      (r) => r.key == key,
-      orElse: () => const VisitRequest(
-        key: -1,
-        initialsAr: '',
-        initialsEn: '',
-        nameAr: '',
-        nameEn: '',
-        conditionAr: '',
-        conditionEn: '',
-        whenAr: '',
-        whenEn: '',
-        whereAr: '',
-        whereEn: '',
-        fee: 0,
-        expiresAr: '',
-        expiresEn: '',
-      ),
-    );
-    if (request.appointmentId.isEmpty) return;
+  /// Accepts or declines a pending request. Returns whether the server
+  /// accepted the change; the list is reloaded either way so a request that
+  /// expired or was taken meanwhile disappears.
+  Future<bool> acceptRequest(int key) => _respondToRequest(key, accept: true);
+
+  Future<bool> declineRequest(int key) => _respondToRequest(key, accept: false);
+
+  Future<bool> _respondToRequest(int key, {required bool accept}) async {
+    final request = _requestByKey(key);
+    if (request == null || request.appointmentId.isEmpty) return false;
     pendingRequestKeys = pendingRequestKeys.where((k) => k != key).toList();
     notifyListeners();
+    var ok = false;
     try {
-      await _appointments.decline(request.appointmentId);
-      await loadTherapistToday();
-    } catch (_) {
-      await loadTherapistToday();
+      if (accept) {
+        await _appointments.accept(request.appointmentId);
+      } else {
+        await _appointments.decline(request.appointmentId);
+      }
+      ok = true;
+    } catch (e) {
+      showToast(describeError(e));
     }
+    await loadTherapistToday();
+    return ok;
   }
+
+  /// Appointment the local session state (timer, checks, pain, note)
+  /// belongs to — switching to another visit resets and reseeds it.
+  String? _sessionAppointmentId;
 
   void openVisit(int idx) {
     visitIdx = idx;
+    if (_sessionAppointmentId != currentVisit.appointmentId) {
+      stopSessionTimer();
+      resetSessionForNextVisit();
+      _sessionAppointmentId = currentVisit.appointmentId;
+      _restoreSessionProgress();
+    }
+    visitStarted = currentVisit.hasArrived;
     notifyListeners();
   }
 
-  Future<void> markArrived() async {
-    visitStarted = true;
-    notifyListeners();
+  /// Seeds the local session state from what the server already has, so an
+  /// in-progress session survives leaving the screen or restarting the app.
+  void _restoreSessionProgress() {
+    final v = currentVisit;
+    if (!v.inSession) return;
+    secs = v.elapsedSeconds;
+    doneExerciseIdx = [
+      for (var i = 0; i < protocolExercises.length; i++)
+        if (v.doneExerciseIds.contains(protocolExercises[i].id)) i,
+    ];
+    // The server stores 0–10; the picker has six steps of two.
+    pain = ((v.painScore ?? 0) / 2).round().clamp(0, 5);
+    sessionNote = v.sessionNote;
+  }
+
+  Future<bool> markArrived() async {
     final id = currentVisit.appointmentId;
-    if (id.isEmpty) return;
+    if (id.isEmpty) return false;
     try {
       await _appointments.markArrived(id);
-    } catch (_) {
-      // Keep optimistic local state; a refresh of "today" would reconcile.
+      visitStarted = true;
+      notifyListeners();
+      await loadTherapistToday();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
     }
   }
 
-  /// Starts the live-session second counter and tells the backend the
-  /// session has begun. Timer ticks stay purely local (a PATCH per second
-  /// would be wasteful) — elapsed seconds are pushed to the backend on each
-  /// meaningful checkpoint instead: exercise toggle, pain score change, note
-  /// edit (debounced), and finally on wrap-up.
-  Future<void> startSessionTimer() async {
+  /// Tells the backend the session has begun (unless it already has — a
+  /// reopened in-progress visit), then starts the local second counter.
+  /// Timer ticks stay purely local (a PATCH per second would be wasteful) —
+  /// elapsed seconds are pushed on each meaningful checkpoint instead:
+  /// exercise toggle, pain score change, note edit (debounced), and wrap-up.
+  Future<bool> startSessionTimer() async {
+    final id = currentVisit.appointmentId;
+    if (id.isEmpty) return false;
+    if (!currentVisit.inSession) {
+      try {
+        await _appointments.startSession(id);
+        await loadTherapistToday();
+      } catch (e) {
+        showToast(describeError(e));
+        return false;
+      }
+    }
     _sessionTimer?.cancel();
     _sessionTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       secs++;
       notifyListeners();
     });
-    final id = currentVisit.appointmentId;
-    if (id.isEmpty) return;
-    try {
-      await _appointments.startSession(id);
-    } catch (_) {
-      // Non-fatal — the local timer still runs; session PATCHes below will
-      // fail harmlessly too if the backend never transitioned state.
-    }
+    return true;
   }
 
   void stopSessionTimer() {
@@ -817,16 +942,16 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> toggleExerciseDone(int i) async {
+    if (i >= protocolExercises.length) return;
     if (doneExerciseIdx.contains(i)) {
       doneExerciseIdx = doneExerciseIdx.where((x) => x != i).toList();
     } else {
       doneExerciseIdx = [...doneExerciseIdx, i];
     }
     notifyListeners();
-    final exerciseId = i < MockData.providerExercises.length ? 'ex-$i' : 'ex-$i';
     await _pushSessionUpdate(
       exerciseChecks: [
-        {'exerciseId': exerciseId, 'done': doneExerciseIdx.contains(i)},
+        {'exerciseId': protocolExercises[i].id, 'done': doneExerciseIdx.contains(i)},
       ],
     );
   }
@@ -862,30 +987,32 @@ class AppState extends ChangeNotifier {
 
   bool wrapUpSubmitting = false;
 
-  /// Submits the wrap-up (selected home-plan items + collection method) and
-  /// marks the appointment DONE.
+  /// Flushes the final elapsed time, submits the wrap-up (selected home-plan
+  /// exercises + collection method) and marks the appointment DONE, which
+  /// also books the therapist's payout on the backend.
   Future<bool> submitWrapUp() async {
     final id = currentVisit.appointmentId;
-    if (id.isEmpty) {
-      resetSessionForNextVisit();
-      return true;
-    }
+    if (id.isEmpty) return false;
     wrapUpSubmitting = true;
     notifyListeners();
     try {
-      final homePlanSelected = [
-        for (final i in planSelected)
-          if (i < MockData.providerHomePlan.length) 'plan-$i',
-      ];
+      _noteDebounce?.cancel();
+      await _pushSessionUpdate(sessionNoteAr: sessionNote, sessionNoteEn: sessionNote);
       await _appointments.wrapUp(
         id,
-        homePlanSelected: homePlanSelected,
+        homePlanSelected: [
+          for (final i in planSelected)
+            if (i < homePlanExercises.length) homePlanExercises[i].id,
+        ],
         paymentCollection: collectMethod == 'app' ? 'APP' : 'CASH',
       );
+      stopSessionTimer();
       resetSessionForNextVisit();
+      _sessionAppointmentId = null;
       await loadTherapistToday();
       return true;
-    } catch (_) {
+    } catch (e) {
+      showToast(describeError(e));
       return false;
     } finally {
       wrapUpSubmitting = false;
@@ -910,15 +1037,17 @@ class AppState extends ChangeNotifier {
 
   // ----- payouts (therapist earnings) -----
   Map<String, dynamic>? payoutsSummary;
-  List<dynamic> payoutsList = const [];
+  List<PaymentRecord> payoutsList = const [];
   bool payoutsLoading = false;
+  bool payoutRequesting = false;
 
   Future<void> loadPayouts() async {
     payoutsLoading = true;
     notifyListeners();
     try {
-      payoutsSummary = await _payouts.summary();
-      payoutsList = await _payouts.list();
+      final results = await Future.wait([_payouts.summary(), _payouts.list()]);
+      payoutsSummary = results[0] as Map<String, dynamic>;
+      payoutsList = results[1] as List<PaymentRecord>;
     } catch (_) {
       // Keep whatever was loaded before.
     } finally {
@@ -928,12 +1057,21 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> requestPayout() async {
+    if (payoutRequesting) return;
+    payoutRequesting = true;
+    notifyListeners();
     try {
-      await _payouts.requestPayout();
+      final res = await _payouts.requestPayout();
+      final amount = (res['settledAmount'] as num?)?.toInt() ?? 0;
       await loadPayouts();
-      showToast(isArabic ? 'تم تحويل الأرباح' : 'Payout requested');
+      showToast(amount == 0
+          ? (isArabic ? 'لا توجد أرباح معلّقة للتحويل' : 'Nothing pending to transfer')
+          : (isArabic ? 'تم طلب تحويل $amount د.أ' : 'Payout of $amount JOD requested'));
     } catch (e) {
       showToast(describeError(e));
+    } finally {
+      payoutRequesting = false;
+      notifyListeners();
     }
   }
 

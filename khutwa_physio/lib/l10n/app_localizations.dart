@@ -917,7 +917,7 @@ abstract class AppLocalizations {
   /// No description provided for @providerAvailOnMeta.
   ///
   /// In en, this message translates to:
-  /// **'8 km radius from Khalda — up to 5 visits a day'**
+  /// **'New booking requests reach you as they come in'**
   String get providerAvailOnMeta;
 
   /// No description provided for @providerAvailOffMeta.
@@ -1145,7 +1145,7 @@ abstract class AppLocalizations {
   /// No description provided for @providerWrapSub.
   ///
   /// In en, this message translates to:
-  /// **'Write the home plan and confirm collection — the patient receives everything on WhatsApp.'**
+  /// **'Pick the home plan and confirm how the fee was collected — the patient sees the plan in their app.'**
   String get providerWrapSub;
 
   /// No description provided for @providerWrapDuration.
@@ -1193,8 +1193,8 @@ abstract class AppLocalizations {
   /// No description provided for @providerCollectCashMeta.
   ///
   /// In en, this message translates to:
-  /// **'25 JOD — receipt sent automatically'**
-  String get providerCollectCashMeta;
+  /// **'{amount} JOD collected in person'**
+  String providerCollectCashMeta(int amount);
 
   /// No description provided for @providerCollectApp.
   ///
@@ -1511,13 +1511,13 @@ abstract class AppLocalizations {
   /// No description provided for @providerTArrived.
   ///
   /// In en, this message translates to:
-  /// **'The patient has been notified you arrived'**
+  /// **'Arrival recorded — the patient has been notified'**
   String get providerTArrived;
 
   /// No description provided for @providerTWrap.
   ///
   /// In en, this message translates to:
-  /// **'Home plan and receipt sent on WhatsApp'**
+  /// **'Visit closed — home plan saved for the patient'**
   String get providerTWrap;
 
   /// No description provided for @providerTBlock.
@@ -1573,6 +1573,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{amount} JOD'**
   String providerMoneyJod(int amount);
+
+  /// No description provided for @providerStLive.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get providerStLive;
+
+  /// No description provided for @providerNoVisitsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No visits scheduled for today'**
+  String get providerNoVisitsToday;
+
+  /// No description provided for @providerNoVisitsDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No visits on this day'**
+  String get providerNoVisitsDay;
+
+  /// No description provided for @providerNoPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet'**
+  String get providerNoPayments;
+
+  /// No description provided for @providerNoNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet'**
+  String get providerNoNotifications;
+
+  /// No description provided for @providerNoExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises available'**
+  String get providerNoExercises;
+
+  /// No description provided for @providerNoAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'No attachments'**
+  String get providerNoAttachments;
+
+  /// No description provided for @providerPendingAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} JOD pending settlement'**
+  String providerPendingAmount(int amount);
+
+  /// No description provided for @providerWeeksAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}w'**
+  String providerWeeksAgo(int n);
+
+  /// No description provided for @providerThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This wk'**
+  String get providerThisWeek;
+
+  /// No description provided for @providerRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get providerRetry;
 }
 
 class _AppLocalizationsDelegate

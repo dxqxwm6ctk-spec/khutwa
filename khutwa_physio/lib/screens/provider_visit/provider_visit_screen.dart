@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/visit.dart';
 import '../../state/app_state.dart';
@@ -33,7 +32,7 @@ class ProviderVisitScreen extends StatelessWidget {
             ? KColors.success
             : KColors.teal;
     final statusLabel = visit.status == VisitStatus.enRoute
-        ? t.providerStEnRoute
+        ? (visit.hasArrived ? t.providerStLive : t.providerStEnRoute)
         : visit.status == VisitStatus.done
             ? t.providerStDone
             : t.providerStNext;
@@ -42,7 +41,7 @@ class ProviderVisitScreen extends StatelessWidget {
       (t.providerRowPatient, arabic ? visit.nameAr : visit.nameEn, FontWeight.w600, KColors.ink),
       (t.providerRowCondition, arabic ? visit.conditionAr : visit.conditionEn, FontWeight.w400, const Color(0xFF4F6663)),
       (t.providerRowSession, '${arabic ? "اليوم" : "Today"} ${arabic ? visit.timeAr : visit.timeEn}', FontWeight.w400, const Color(0xFF4F6663)),
-      (t.providerRowAddress, arabic ? visit.addressAr : visit.addressEn, FontWeight.w400, const Color(0xFF4F6663)),
+      (t.providerRowAddress, _address(visit, arabic), FontWeight.w400, const Color(0xFF4F6663)),
       (t.providerRowFee, t.providerMoneyJod(visit.fee), FontWeight.w600, KColors.teal),
       (t.providerRowPay, visit.paidCash ? t.providerPaidCash : t.providerPaidCard, FontWeight.w400, const Color(0xFF4F6663)),
     ];
@@ -113,7 +112,8 @@ class ProviderVisitScreen extends StatelessWidget {
                                 ),
                               ),
                               InkWell(
-                                onTap: () => app.showToast(t.providerTCall),
+                                onTap: () => app.showToast(
+                                    visit.patientPhone.isEmpty ? t.providerTCall : '${t.providerTCall} ${visit.patientPhone}'),
                                 borderRadius: BorderRadius.circular(14),
                                 child: Container(
                                   width: 44,
@@ -156,13 +156,15 @@ class ProviderVisitScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(15),
                       decoration: BoxDecoration(color: KColors.orangeTint, borderRadius: BorderRadius.circular(19), border: Border.all(color: KColors.orangeBorder)),
-                      child: Text(arabic ? visit.noteAr : visit.noteEn,
+                      child: Text(_orDash(arabic ? visit.noteAr : visit.noteEn),
                           style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w300, color: Color(0xFF7A3A17), height: 1.8)),
                     ),
                     const SizedBox(height: 22),
                     Text(t.providerAttachments, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 11),
-                    for (final f in MockData.providerVisitFiles) ...[
+                    if (visit.files.isEmpty)
+                      Text(t.providerNoAttachments, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
+                    for (final f in visit.files) ...[
                       InkWell(
                         onTap: () => app.showToast(t.providerTFile),
                         borderRadius: BorderRadius.circular(18),
@@ -211,15 +213,17 @@ class ProviderVisitScreen extends StatelessWidget {
                   PrimaryButton(
                     label: app.visitStarted ? t.providerStartSession : t.providerArrived,
                     background: app.visitStarted ? KColors.teal : KColors.orange,
-                    onPressed: () {
-                      if (app.visitStarted) {
-                        app.startSessionTimer();
-                        context.push('/provider/session');
-                      } else {
-                        app.markArrived();
-                        app.showToast(t.providerTArrived);
-                      }
-                    },
+                    onPressed: visit.appointmentId.isEmpty || visit.status == VisitStatus.done
+                        ? null
+                        : () async {
+                            if (app.visitStarted) {
+                              if (await app.startSessionTimer() && context.mounted) {
+                                context.push('/provider/session');
+                              }
+                            } else if (await app.markArrived()) {
+                              app.showToast(t.providerTArrived);
+                            }
+                          },
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -257,6 +261,16 @@ class ProviderVisitScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+String _orDash(String s) => s.trim().isEmpty ? '—' : s;
+
+String _address(Visit v, bool arabic) {
+  final title = arabic ? v.areaAr : v.areaEn;
+  final detail = arabic ? v.addressAr : v.addressEn;
+  if (title.isEmpty) return _orDash(detail);
+  if (detail.isEmpty) return title;
+  return '$title — $detail';
 }
 
 class _BackButton extends StatelessWidget {

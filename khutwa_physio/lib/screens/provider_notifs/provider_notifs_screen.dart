@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/notification.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
 
@@ -11,13 +11,35 @@ import '../../theme/colors.dart';
 /// screens/notifications_screen.dart, pushed at `/provider/notifications`.
 /// Named provider_notifs (not provider_notifications) for parity with the
 /// patient side's `notifs` screen folder naming.
-class ProviderNotifsScreen extends StatelessWidget {
+class ProviderNotifsScreen extends StatefulWidget {
   const ProviderNotifsScreen({super.key});
+
+  @override
+  State<ProviderNotifsScreen> createState() => _ProviderNotifsScreenState();
+}
+
+class _ProviderNotifsScreenState extends State<ProviderNotifsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      pv.Provider.of<AppState>(context, listen: false).loadNotifications();
+    });
+  }
+
+  static String _glyph(NotificationKind k, bool arabic) => switch (k) {
+        NotificationKind.message => arabic ? 'ر' : 'M',
+        NotificationKind.review => arabic ? 'ت' : 'R',
+        NotificationKind.promo => arabic ? 'ع' : 'P',
+        NotificationKind.reminder => arabic ? 'ح' : 'B',
+      };
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final arabic = pv.Provider.of<AppState>(context).isArabic;
+    final app = pv.Provider.of<AppState>(context);
+    final arabic = app.isArabic;
+    final items = app.notifications;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -44,18 +66,28 @@ class ProviderNotifsScreen extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: ListView.separated(
+              child: items.isEmpty
+                  ? Center(
+                      child: app.notificationsLoading
+                          ? const CircularProgressIndicator(color: KColors.teal)
+                          : Text(t.providerNoNotifications,
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w300, color: KColors.muted)),
+                    )
+                  : ListView.separated(
                 padding: const EdgeInsets.all(20),
-                itemCount: MockData.providerNotifications.length,
+                itemCount: items.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 11),
                 itemBuilder: (context, i) {
-                  final n = MockData.providerNotifications[i];
-                  return Container(
+                  final n = items[i];
+                  final unread = !n.isRead;
+                  return GestureDetector(
+                    onTap: unread ? () => app.markNotificationRead(n.id) : null,
+                    child: Container(
                     padding: const EdgeInsets.all(15),
                     decoration: BoxDecoration(
-                      color: n.unread ? Colors.white : KColors.rowFill,
+                      color: unread ? Colors.white : KColors.rowFill,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: n.unread ? KColors.orangeBorder : KColors.cardBorder),
+                      border: Border.all(color: unread ? KColors.orangeBorder : KColors.cardBorder),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,12 +97,12 @@ class ProviderNotifsScreen extends StatelessWidget {
                           height: 38,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: n.unread ? KColors.orangeTint : KColors.hoverBg,
+                            color: unread ? KColors.orangeTint : KColors.hoverBg,
                             borderRadius: BorderRadius.circular(13),
                           ),
                           child: Text(
-                            arabic ? n.glyphAr : n.glyphEn,
-                            style: TextStyle(color: n.unread ? KColors.orange : KColors.mutedFaint, fontSize: 15, fontWeight: FontWeight.w600),
+                            _glyph(n.kind, arabic),
+                            style: TextStyle(color: unread ? KColors.orange : KColors.mutedFaint, fontSize: 15, fontWeight: FontWeight.w600),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -79,15 +111,16 @@ class ProviderNotifsScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(arabic ? n.titleAr : n.titleEn, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                              Text(n.title.pick(app.lang), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 4),
-                              Text(arabic ? n.bodyAr : n.bodyEn, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: KColors.muted, height: 1.65)),
+                              Text(n.body.pick(app.lang), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: KColors.muted, height: 1.65)),
                               const SizedBox(height: 2),
-                              Text(arabic ? n.whenAr : n.whenEn, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: KColors.mutedFainter)),
+                              Text(n.time.pick(app.lang), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: KColors.mutedFainter)),
                             ],
                           ),
                         ),
                       ],
+                    ),
                     ),
                   );
                 },

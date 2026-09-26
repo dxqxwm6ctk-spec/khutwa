@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
@@ -27,6 +26,7 @@ class _ProviderSessionScreenState extends State<ProviderSessionScreen> {
     super.initState();
     final app = pv.Provider.of<AppState>(context, listen: false);
     _noteController = TextEditingController(text: app.sessionNote);
+    WidgetsBinding.instance.addPostFrameCallback((_) => app.loadTherapistExercises());
   }
 
   @override
@@ -40,7 +40,7 @@ class _ProviderSessionScreenState extends State<ProviderSessionScreen> {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final arabic = app.isArabic;
-    final exercises = MockData.providerExercises;
+    final exercises = app.protocolExercises;
 
     final mm = app.secs ~/ 60;
     final ss = app.secs % 60;
@@ -121,10 +121,14 @@ class _ProviderSessionScreenState extends State<ProviderSessionScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
+                    if (exercises.isEmpty) ...[
+                      Text(t.providerNoExercises, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
+                      const SizedBox(height: 10),
+                    ],
                     for (var i = 0; i < exercises.length; i++) ...[
                       ChecklistRow(
-                        title: arabic ? exercises[i].titleAr : exercises[i].titleEn,
-                        meta: arabic ? exercises[i].metaAr : exercises[i].metaEn,
+                        title: exercises[i].title.pick(app.lang),
+                        meta: exercises[i].meta.pick(app.lang),
                         checked: app.doneExerciseIdx.contains(i),
                         onTap: () => app.toggleExerciseDone(i),
                       ),

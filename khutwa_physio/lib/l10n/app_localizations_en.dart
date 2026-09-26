@@ -433,7 +433,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get providerAvailOnMeta =>
-      '8 km radius from Khalda — up to 5 visits a day';
+      'New booking requests reach you as they come in';
 
   @override
   String get providerAvailOffMeta =>
@@ -551,7 +551,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get providerWrapSub =>
-      'Write the home plan and confirm collection — the patient receives everything on WhatsApp.';
+      'Pick the home plan and confirm how the fee was collected — the patient sees the plan in their app.';
 
   @override
   String get providerWrapDuration => 'Duration';
@@ -575,7 +575,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providerCollectCash => 'Cash received';
 
   @override
-  String get providerCollectCashMeta => '25 JOD — receipt sent automatically';
+  String providerCollectCashMeta(int amount) {
+    return '$amount JOD collected in person';
+  }
 
   @override
   String get providerCollectApp => 'Charge via app';
@@ -736,10 +738,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Request declined — it will pass to another therapist';
 
   @override
-  String get providerTArrived => 'The patient has been notified you arrived';
+  String get providerTArrived =>
+      'Arrival recorded — the patient has been notified';
 
   @override
-  String get providerTWrap => 'Home plan and receipt sent on WhatsApp';
+  String get providerTWrap => 'Visit closed — home plan saved for the patient';
 
   @override
   String get providerTBlock => 'Pick the period you want to block';
@@ -769,4 +772,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String providerMoneyJod(int amount) {
     return '$amount JOD';
   }
+
+  @override
+  String get providerStLive => 'In progress';
+
+  @override
+  String get providerNoVisitsToday => 'No visits scheduled for today';
+
+  @override
+  String get providerNoVisitsDay => 'No visits on this day';
+
+  @override
+  String get providerNoPayments => 'No payments yet';
+
+  @override
+  String get providerNoNotifications => 'No notifications yet';
+
+  @override
+  String get providerNoExercises => 'No exercises available';
+
+  @override
+  String get providerNoAttachments => 'No attachments';
+
+  @override
+  String providerPendingAmount(int amount) {
+    return '$amount JOD pending settlement';
+  }
+
+  @override
+  String providerWeeksAgo(int n) {
+    return '${n}w';
+  }
+
+  @override
+  String get providerThisWeek => 'This wk';
+
+  @override
+  String get providerRetry => 'Retry';
 }

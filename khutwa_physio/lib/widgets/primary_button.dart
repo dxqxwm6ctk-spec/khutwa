@@ -8,7 +8,9 @@ import '../theme/colors.dart';
 /// as-is rather than adapting every call site to the plain ElevatedButton.
 class PrimaryButton extends StatelessWidget {
   final String label;
-  final VoidCallback onPressed;
+
+  /// Null renders the button disabled.
+  final VoidCallback? onPressed;
   final Color background;
   final Color foreground;
   final double height;

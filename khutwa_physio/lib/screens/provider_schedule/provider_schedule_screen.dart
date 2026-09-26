@@ -1,24 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/agenda_entry.dart';
+import '../../models/visit.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
 
 /// The provider (therapist) "schedule" tab: a horizontal week strip and the
 /// day's agenda (visits, open slots, blocked time). Ported from
-/// khutwa_provider's screens/schedule_screen.dart.
-class ProviderScheduleScreen extends StatelessWidget {
+/// khutwa_provider's screens/schedule_screen.dart. The strip covers the next
+/// seven days starting today; the agenda lists that day's booked visits.
+class ProviderScheduleScreen extends StatefulWidget {
   const ProviderScheduleScreen({super.key});
+
+  @override
+  State<ProviderScheduleScreen> createState() => _ProviderScheduleScreenState();
+}
+
+class _ProviderScheduleScreenState extends State<ProviderScheduleScreen> {
+  static const _dowAr = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+  static const _dowEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      pv.Provider.of<AppState>(context, listen: false).loadWeekAgenda();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final arabic = app.isArabic;
+    final start = app.weekStart;
+    final days = [
+      for (var i = 0; i < AppState.weekLength; i++) DateTime(start.year, start.month, start.day + i),
+    ];
+    final dayVisits = app.weekVisits[app.selectedDay] ?? const <Visit>[];
     return SafeArea(
-      child: SingleChildScrollView(
+      child: RefreshIndicator(
+        onRefresh: app.loadWeekAgenda,
+        color: KColors.teal,
+        child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 26),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -42,10 +69,11 @@ class ProviderScheduleScreen extends StatelessWidget {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 22),
-                itemCount: MockData.providerWeekDays.length,
+                itemCount: days.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, i) {
-                  final d = MockData.providerWeekDays[i];
+                  final d = days[i];
+                  final hasVisit = app.weekVisits[i]?.isNotEmpty ?? false;
                   final selected = app.selectedDay == i;
                   return InkWell(
                     onTap: () => app.setDay(i),
@@ -60,16 +88,16 @@ class ProviderScheduleScreen extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          Text(arabic ? d.dowAr : d.dowEn,
+                          Text(arabic ? _dowAr[d.weekday - 1] : _dowEn[d.weekday - 1],
                               style: TextStyle(fontSize: 11, color: selected ? const Color(0xFF3D5B56) : KColors.mutedFaint)),
                           const SizedBox(height: 5),
-                          Text('${d.num}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: selected ? KColors.teal : KColors.ink)),
+                          Text('${d.day}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: selected ? KColors.teal : KColors.ink)),
                           const SizedBox(height: 5),
                           Container(
                             width: 5,
                             height: 5,
                             decoration: BoxDecoration(
-                              color: selected ? KColors.teal : (d.hasVisit ? const Color(0xFFDDD4C6) : Colors.transparent),
+                              color: selected ? KColors.teal : (hasVisit ? const Color(0xFFDDD4C6) : Colors.transparent),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -85,7 +113,15 @@ class ProviderScheduleScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 22),
               child: Column(
                 children: [
-                  for (final a in MockData.providerAgenda)
+                  if (dayVisits.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: app.weekLoading && app.weekVisits.isEmpty
+                          ? const CircularProgressIndicator(color: KColors.teal)
+                          : Text(t.providerNoVisitsDay,
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w300, color: KColors.muted)),
+                    ),
+                  for (final a in dayVisits.map((v) => _entryFor(v)))
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -158,6 +194,19 @@ class ProviderScheduleScreen extends StatelessWidget {
           ],
         ),
       ),
+      ),
     );
   }
+
+  AgendaEntry _entryFor(Visit v) => AgendaEntry(
+        timeAr: v.timeAr,
+        timeEn: v.timeEn,
+        isVisit: true,
+        titleAr: v.nameAr,
+        titleEn: v.nameEn,
+        metaAr: [v.conditionAr, v.areaAr, v.durAr].where((x) => x.isNotEmpty).join(' — '),
+        metaEn: [v.conditionEn, v.areaEn, v.durEn].where((x) => x.isNotEmpty).join(' — '),
+        initialsAr: v.initialsAr,
+        initialsEn: v.initialsEn,
+      );
 }

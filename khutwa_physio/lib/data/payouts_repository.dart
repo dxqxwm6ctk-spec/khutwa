@@ -7,7 +7,8 @@ class PayoutsRepository {
 
   final ApiClient _api;
 
-  /// `{ totalThisMonth, sessionsThisMonth, averagePerSession }`.
+  /// `{ totalThisMonth, sessionsThisMonth, averagePerSession, pendingAmount,
+  ///    weekly: int[6] (oldest first) }`.
   Future<Map<String, dynamic>> summary() async {
     return await _api.get('/payouts/summary') as Map<String, dynamic>;
   }

@@ -139,6 +139,8 @@ model Address {
   lat       Float?
   lng       Float?
   isDefault Boolean @default(false)
+
+  appointments Appointment[]
 }
 
 model FamilyMember {
@@ -161,6 +163,7 @@ model Appointment {
   therapist         TherapistProfile  @relation("TherapistAppointments", fields: [therapistId], references: [userId])
   familyMemberId    String?
   addressId         String?
+  address           Address?          @relation(fields: [addressId], references: [id], onDelete: SetNull)
   mode              SessionMode       @default(HOME)
   scheduledAt       DateTime
   durationMinutes   Int               @default(60)

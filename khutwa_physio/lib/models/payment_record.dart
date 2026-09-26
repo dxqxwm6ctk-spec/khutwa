@@ -19,20 +19,21 @@ class PaymentRecord {
     required this.whenEn,
   });
 
-  /// From `GET /api/payouts`: `{ id, amount, status, createdAt, appointmentId }`.
-  /// The backend Payout has no patient name or cash/app method attached
-  /// directly — those live on the linked Appointment, which this endpoint
-  /// doesn't include. [nameAr]/[nameEn] fall back to a generic label and
-  /// [isCash] defaults to true; see gap noted in the wiring report.
+  /// From `GET /api/payouts`: `{ id, amount, status, createdAt,
+  /// appointment: { scheduledAt, paymentCollection, patient: { name } } }`.
   factory PaymentRecord.fromJson(Map<String, dynamic> json) {
-    final createdAt = DateTime.tryParse(json['createdAt'] as String? ?? '');
-    final when = createdAt == null
+    final appointment = json['appointment'] as Map<String, dynamic>?;
+    final patientName = ((appointment?['patient'] as Map<String, dynamic>?)?['name'] as String?)?.trim() ?? '';
+    final at = DateTime.tryParse(
+      appointment?['scheduledAt'] as String? ?? json['createdAt'] as String? ?? '',
+    )?.toLocal();
+    final when = at == null
         ? ''
-        : '${createdAt.day}/${createdAt.month} ${createdAt.hour.toString().padLeft(2, '0')}:${createdAt.minute.toString().padLeft(2, '0')}';
+        : '${at.day}/${at.month} ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
     return PaymentRecord(
-      nameAr: 'جلسة',
-      nameEn: 'Session',
-      isCash: true,
+      nameAr: patientName.isEmpty ? 'جلسة' : patientName,
+      nameEn: patientName.isEmpty ? 'Session' : patientName,
+      isCash: appointment?['paymentCollection'] != 'APP',
       amount: (json['amount'] as num?)?.toInt() ?? 0,
       settled: (json['status'] as String?) == 'SETTLED',
       whenAr: when,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
@@ -9,18 +8,49 @@ import '../../theme/colors.dart';
 /// The provider (therapist) "earnings" tab: month total + bar chart, stats,
 /// payout card, and recent payments list. Ported from khutwa_provider's
 /// screens/earnings_screen.dart.
-class ProviderEarningsScreen extends StatelessWidget {
+class ProviderEarningsScreen extends StatefulWidget {
   const ProviderEarningsScreen({super.key});
+
+  @override
+  State<ProviderEarningsScreen> createState() => _ProviderEarningsScreenState();
+}
+
+class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      pv.Provider.of<AppState>(context, listen: false).loadPayouts();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final arabic = app.isArabic;
-    final barLabels = arabic ? MockData.providerBarLabelsAr : MockData.providerBarLabelsEn;
+    final summary = app.payoutsSummary ?? const {};
+    final total = (summary['totalThisMonth'] as num?)?.toInt() ?? 0;
+    final sessions = (summary['sessionsThisMonth'] as num?)?.toInt() ?? 0;
+    final avg = (summary['averagePerSession'] as num?)?.round() ?? 0;
+    final pendingAmount = (summary['pendingAmount'] as num?)?.toInt() ?? 0;
+    final weekly = [
+      for (final v in (summary['weekly'] as List<dynamic>? ?? List.filled(6, 0))) (v as num).toInt(),
+    ];
+    final maxWeek = weekly.fold<int>(0, (m, v) => v > m ? v : m);
+    final barValues = [for (final v in weekly) maxWeek == 0 ? 0.0 : v / maxWeek * 100];
+    final barLabels = [
+      for (var i = 0; i < weekly.length; i++)
+        i == weekly.length - 1 ? t.providerThisWeek : t.providerWeeksAgo(weekly.length - 1 - i),
+    ];
+    final payments = app.payoutsList;
 
     return SafeArea(
-      child: SingleChildScrollView(
+      child: RefreshIndicator(
+        onRefresh: app.loadPayouts,
+        color: KColors.teal,
+        child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 26),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -43,26 +73,16 @@ class ProviderEarningsScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(t.providerThisMonth, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.62))),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
-                              child: Text(t.providerGrowth, style: const TextStyle(color: KColors.bg, fontSize: 11.5, fontWeight: FontWeight.w600)),
-                            ),
-                          ],
-                        ),
+                        Text(t.providerThisMonth, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.62))),
                         const SizedBox(height: 16),
-                        Text(t.providerMoneyJod(742), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w600, color: KColors.bg, height: 1)),
+                        Text(t.providerMoneyJod(total), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w600, color: KColors.bg, height: 1)),
                         const SizedBox(height: 4),
                         SizedBox(
                           height: 74,
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              for (var i = 0; i < MockData.providerBarValues.length; i++) ...[
+                              for (var i = 0; i < barValues.length; i++) ...[
                                 Expanded(
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.end,
@@ -70,9 +90,9 @@ class ProviderEarningsScreen extends StatelessWidget {
                                       FractionallySizedBox(
                                         widthFactor: 1,
                                         child: Container(
-                                          height: 54 * (MockData.providerBarValues[i] / 100),
+                                          height: 54 * (barValues[i] / 100),
                                           decoration: BoxDecoration(
-                                            color: i == MockData.providerBarValues.length - 1 ? KColors.orangeSoft : Colors.white.withValues(alpha: 0.28),
+                                            color: i == barValues.length - 1 ? KColors.orangeSoft : Colors.white.withValues(alpha: 0.28),
                                             borderRadius: const BorderRadius.vertical(top: Radius.circular(6), bottom: Radius.circular(3)),
                                           ),
                                         ),
@@ -82,7 +102,7 @@ class ProviderEarningsScreen extends StatelessWidget {
                                     ],
                                   ),
                                 ),
-                                if (i < MockData.providerBarValues.length - 1) const SizedBox(width: 6),
+                                if (i < barValues.length - 1) const SizedBox(width: 6),
                               ],
                             ],
                           ),
@@ -93,9 +113,9 @@ class ProviderEarningsScreen extends StatelessWidget {
                   const SizedBox(height: 20),
                   Row(
                     children: [
-                      Expanded(child: _EarnStat(value: '31', label: t.providerEarnSessions)),
+                      Expanded(child: _EarnStat(value: '$sessions', label: t.providerEarnSessions)),
                       const SizedBox(width: 10),
-                      Expanded(child: _EarnStat(value: t.providerMoneyJod(24), label: t.providerEarnAvg)),
+                      Expanded(child: _EarnStat(value: t.providerMoneyJod(avg), label: t.providerEarnAvg)),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -111,13 +131,13 @@ class ProviderEarningsScreen extends StatelessWidget {
                             children: [
                               Text(t.providerPayoutTitle, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: KColors.teal)),
                               const SizedBox(height: 4),
-                              Text(t.providerPayoutSub, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Color(0xFF3D5B56), height: 1.55)),
+                              Text(pendingAmount > 0 ? t.providerPendingAmount(pendingAmount) : t.providerPayoutSub, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Color(0xFF3D5B56), height: 1.55)),
                             ],
                           ),
                         ),
                         const SizedBox(width: 8),
                         ElevatedButton(
-                          onPressed: () => app.showToast(t.providerTPayout),
+                          onPressed: app.payoutRequesting || pendingAmount == 0 ? null : app.requestPayout,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: KColors.teal,
                             foregroundColor: KColors.bg,
@@ -134,15 +154,25 @@ class ProviderEarningsScreen extends StatelessWidget {
                   const SizedBox(height: 20),
                   Text(t.providerRecentPayments, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 12),
+                  if (payments.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Center(
+                        child: app.payoutsLoading
+                            ? const CircularProgressIndicator(color: KColors.teal)
+                            : Text(t.providerNoPayments, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w300, color: KColors.muted)),
+                      ),
+                    )
+                  else
                   Container(
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: KColors.cardBorder)),
                     child: Column(
                       children: [
-                        for (var i = 0; i < MockData.providerPayments.length; i++)
+                        for (var i = 0; i < payments.length; i++)
                           Container(
                             padding: const EdgeInsets.all(15),
                             decoration: BoxDecoration(
-                              border: Border(bottom: BorderSide(color: i < MockData.providerPayments.length - 1 ? KColors.cardBorderSoft : Colors.transparent)),
+                              border: Border(bottom: BorderSide(color: i < payments.length - 1 ? KColors.cardBorderSoft : Colors.transparent)),
                             ),
                             child: Row(
                               children: [
@@ -151,13 +181,13 @@ class ProviderEarningsScreen extends StatelessWidget {
                                   height: 38,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: MockData.providerPayments[i].isCash ? KColors.tealTint : KColors.orangeTint,
+                                    color: payments[i].isCash ? KColors.tealTint : KColors.orangeTint,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
-                                    MockData.providerPayments[i].isCash ? (arabic ? 'ك' : 'C') : (arabic ? 'ب' : 'V'),
+                                    payments[i].isCash ? (arabic ? 'ك' : 'C') : (arabic ? 'ب' : 'V'),
                                     style: TextStyle(
-                                      color: MockData.providerPayments[i].isCash ? KColors.teal : KColors.orange,
+                                      color: payments[i].isCash ? KColors.teal : KColors.orange,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -169,10 +199,10 @@ class ProviderEarningsScreen extends StatelessWidget {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(arabic ? MockData.providerPayments[i].nameAr : MockData.providerPayments[i].nameEn, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                                      Text(arabic ? payments[i].nameAr : payments[i].nameEn, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                                       const SizedBox(height: 3),
                                       Text(
-                                        '${MockData.providerPayments[i].isCash ? t.providerPaidCash : t.providerPaidCard} — ${arabic ? MockData.providerPayments[i].whenAr : MockData.providerPayments[i].whenEn}',
+                                        '${payments[i].isCash ? t.providerPaidCash : t.providerPaidCard} — ${arabic ? payments[i].whenAr : payments[i].whenEn}',
                                         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: KColors.mutedFaint),
                                       ),
                                     ],
@@ -182,11 +212,11 @@ class ProviderEarningsScreen extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(t.providerMoneyJod(MockData.providerPayments[i].amount), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: KColors.ink)),
+                                    Text(t.providerMoneyJod(payments[i].amount), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: KColors.ink)),
                                     const SizedBox(height: 3),
                                     Text(
-                                      MockData.providerPayments[i].settled ? t.providerSettled : t.providerPending,
-                                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500, color: MockData.providerPayments[i].settled ? KColors.success : KColors.orange),
+                                      payments[i].settled ? t.providerSettled : t.providerPending,
+                                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500, color: payments[i].settled ? KColors.success : KColors.orange),
                                     ),
                                   ],
                                 ),
@@ -201,6 +231,7 @@ class ProviderEarningsScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

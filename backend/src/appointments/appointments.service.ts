@@ -14,6 +14,24 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 
 const REQUEST_TTL_MS = 15 * 60 * 1000;
+const MAX_AGENDA_RANGE_MS = 31 * 24 * 60 * 60 * 1000;
+
+function serverDay(day: Date) {
+  const start = new Date(day);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  return { start, end };
+}
+
+function parseRange(from?: string, to?: string) {
+  const start = new Date(from ?? '');
+  const end = new Date(to ?? '');
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+    throw new BadRequestException('Invalid range — expected ISO from < to');
+  }
+  return { start, end };
+}
 
 // Statuses that still belong to the therapist's active pipeline, used by the
 // patient "upcoming" tab filter below.
@@ -30,6 +48,7 @@ const APPOINTMENT_INCLUDE = {
   therapist: {
     include: { user: { select: { id: true, name: true, phone: true, avatarInitials: true } } },
   },
+  address: true,
   statusHistory: { orderBy: { createdAt: 'asc' as const } },
   exerciseChecks: true,
   homePlanItems: true,
@@ -78,6 +97,17 @@ export class AppointmentsService {
     if (!therapist.isAvailable) {
       throw new BadRequestException('This therapist is not currently accepting requests');
     }
+    if (input.addressId) {
+      const address = await this.prisma.address.findFirst({
+        where: { id: input.addressId, userId: patientId },
+      });
+      if (!address) throw new NotFoundException('Address not found');
+    }
+
+    // Therapists who opted into auto-accept skip the PENDING step entirely.
+    const initialStatus = therapist.autoAcceptRequests
+      ? AppointmentStatus.CONFIRMED
+      : AppointmentStatus.PENDING;
 
     const appointment = await this.prisma.$transaction(async (tx) => {
       const created = await tx.appointment.create({
@@ -95,8 +125,13 @@ export class AppointmentsService {
           patientNoteAr: input.patientNoteAr,
           patientNoteEn: input.patientNoteEn,
           paymentMethod: input.paymentMethod ?? 'CASH',
-          requestExpiresAt: new Date(Date.now() + REQUEST_TTL_MS),
-          statusHistory: { create: { status: AppointmentStatus.PENDING } },
+          status: initialStatus,
+          requestExpiresAt: therapist.autoAcceptRequests ? null : new Date(Date.now() + REQUEST_TTL_MS),
+          statusHistory: {
+            create: therapist.autoAcceptRequests
+              ? [{ status: AppointmentStatus.PENDING }, { status: AppointmentStatus.CONFIRMED }]
+              : [{ status: AppointmentStatus.PENDING }],
+          },
         },
         include: APPOINTMENT_INCLUDE,
       });
@@ -104,12 +139,24 @@ export class AppointmentsService {
         data: {
           userId: input.therapistId,
           kind: NotificationKind.REQUEST,
-          titleAr: 'طلب حجز جديد',
-          titleEn: 'New booking request',
-          bodyAr: `لديك طلب حجز جديد بتاريخ ${created.scheduledAt.toLocaleDateString('ar')}`,
-          bodyEn: `You have a new booking request for ${created.scheduledAt.toLocaleDateString('en-US')}`,
+          titleAr: therapist.autoAcceptRequests ? 'حجز جديد مؤكد' : 'طلب حجز جديد',
+          titleEn: therapist.autoAcceptRequests ? 'New confirmed booking' : 'New booking request',
+          bodyAr: `لديك ${therapist.autoAcceptRequests ? 'حجز جديد' : 'طلب حجز جديد'} بتاريخ ${created.scheduledAt.toLocaleDateString('ar')}`,
+          bodyEn: `You have a new ${therapist.autoAcceptRequests ? 'booking' : 'booking request'} for ${created.scheduledAt.toLocaleDateString('en-US')}`,
         },
       });
+      if (therapist.autoAcceptRequests) {
+        await tx.notification.create({
+          data: {
+            userId: patientId,
+            kind: NotificationKind.REMINDER,
+            titleAr: 'تم تأكيد الحجز',
+            titleEn: 'Booking confirmed',
+            bodyAr: `${created.therapist.user.name} أكد حجزك`,
+            bodyEn: `${created.therapist.user.name} confirmed your booking`,
+          },
+        });
+      }
       return created;
     });
     return appointment;
@@ -145,17 +192,18 @@ export class AppointmentsService {
   // ============== Therapist ==============
 
   /** Today's schedule plus any PENDING request regardless of date — matches
-   * the product's "new requests always surface" behavior. */
-  therapistToday(therapistId: string) {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date();
-    endOfDay.setHours(23, 59, 59, 999);
+   * the product's "new requests always surface" behavior. "Today" is the
+   * caller's local day when [range] is given (the client knows its own
+   * timezone; the server usually runs in UTC), else the server's day. */
+  therapistToday(therapistId: string, range?: { from?: string; to?: string }) {
+    const { start, end } = range?.from || range?.to
+      ? parseRange(range.from, range.to)
+      : serverDay(new Date());
     return this.prisma.appointment.findMany({
       where: {
         therapistId,
         OR: [
-          { scheduledAt: { gte: startOfDay, lte: endOfDay } },
+          { scheduledAt: { gte: start, lt: end } },
           { status: AppointmentStatus.PENDING },
         ],
       },
@@ -164,16 +212,29 @@ export class AppointmentsService {
     });
   }
 
-  therapistAgenda(therapistId: string, date: string) {
-    const day = new Date(`${date}T00:00:00`);
-    if (Number.isNaN(day.getTime())) {
-      throw new BadRequestException('Invalid date — expected YYYY-MM-DD');
+  /** Appointments scheduled in [from, to) — the client sends its local week
+   * as absolute instants. The legacy `date=YYYY-MM-DD` form is still
+   * accepted and means that day in the server's timezone. */
+  therapistAgenda(therapistId: string, query: { date?: string; from?: string; to?: string }) {
+    let range: { start: Date; end: Date };
+    if (query.from || query.to) {
+      range = parseRange(query.from, query.to);
+    } else {
+      const day = new Date(`${query.date}T00:00:00`);
+      if (Number.isNaN(day.getTime())) {
+        throw new BadRequestException('Invalid date — expected YYYY-MM-DD');
+      }
+      range = serverDay(day);
     }
-    const startOfDay = new Date(day);
-    const endOfDay = new Date(day);
-    endOfDay.setHours(23, 59, 59, 999);
+    if (range.end.getTime() - range.start.getTime() > MAX_AGENDA_RANGE_MS) {
+      throw new BadRequestException('Range too long — at most 31 days');
+    }
     return this.prisma.appointment.findMany({
-      where: { therapistId, scheduledAt: { gte: startOfDay, lte: endOfDay } },
+      where: {
+        therapistId,
+        scheduledAt: { gte: range.start, lt: range.end },
+        status: { notIn: [AppointmentStatus.DECLINED, AppointmentStatus.CANCELLED] },
+      },
       include: APPOINTMENT_INCLUDE,
       orderBy: { scheduledAt: 'asc' },
     });
@@ -267,7 +328,21 @@ export class AppointmentsService {
       throw new BadRequestException('Appointment must be confirmed or en route to mark as arrived');
     }
     await this.appendStatusEvent(id, AppointmentStatus.ARRIVED);
-    return this.prisma.appointment.findUniqueOrThrow({ where: { id }, include: APPOINTMENT_INCLUDE });
+    const appointment = await this.prisma.appointment.findUniqueOrThrow({
+      where: { id },
+      include: APPOINTMENT_INCLUDE,
+    });
+    await this.prisma.notification.create({
+      data: {
+        userId: appointment.patientId,
+        kind: NotificationKind.REMINDER,
+        titleAr: 'وصل المعالج',
+        titleEn: 'Your therapist has arrived',
+        bodyAr: `${appointment.therapist.user.name} وصل إلى موقع الجلسة`,
+        bodyEn: `${appointment.therapist.user.name} has arrived for your session`,
+      },
+    });
+    return appointment;
   }
 
   async startSession(id: string, therapistId: string) {

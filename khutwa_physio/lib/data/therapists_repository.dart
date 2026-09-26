@@ -28,6 +28,12 @@ class TherapistsRepository {
     return (provider, reviews);
   }
 
+  /// The raw profile JSON, for callers that need fields [Provider] doesn't
+  /// model (e.g. the therapist's own isAvailable/autoAcceptRequests).
+  Future<Map<String, dynamic>> rawDetail(String id) async {
+    return await _api.get('/therapists/$id') as Map<String, dynamic>;
+  }
+
   /// `PATCH /api/therapists/me` — the current therapist updates their own
   /// availability/auto-accept. THERAPIST-only on the backend.
   Future<Map<String, dynamic>> updateSelf({bool? isAvailable, bool? autoAcceptRequests}) async {

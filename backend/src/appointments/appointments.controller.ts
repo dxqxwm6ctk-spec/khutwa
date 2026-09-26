@@ -11,7 +11,6 @@ import {
 import { PaymentCollection, PaymentMethodType, Role, SessionMode } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
-  ArrayNotEmpty,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -65,8 +64,8 @@ class SessionUpdateDto {
 }
 
 class WrapUpDto {
+  // May be empty: a therapist can close a visit without assigning homework.
   @IsArray()
-  @ArrayNotEmpty()
   @IsString({ each: true })
   homePlanSelected!: string[];
 
@@ -98,14 +97,23 @@ export class AppointmentsController {
 
   @Get('therapist/today')
   @Roles(Role.THERAPIST)
-  therapistToday(@CurrentUser() user: AuthUser) {
-    return this.appointments.therapistToday(user.id);
+  therapistToday(
+    @CurrentUser() user: AuthUser,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.appointments.therapistToday(user.id, { from, to });
   }
 
   @Get('therapist/agenda')
   @Roles(Role.THERAPIST)
-  therapistAgenda(@CurrentUser() user: AuthUser, @Query('date') date: string) {
-    return this.appointments.therapistAgenda(user.id, date);
+  therapistAgenda(
+    @CurrentUser() user: AuthUser,
+    @Query('date') date?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.appointments.therapistAgenda(user.id, { date, from, to });
   }
 
   @Get(':id')
