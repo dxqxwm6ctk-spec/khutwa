@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
+import '../../core/location.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/bi.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
-import '../../widgets/fake_map.dart';
+import '../../widgets/fake_map.dart' show MapPin;
+import '../../widgets/khutwa_map.dart';
 import '../../widgets/star_rating.dart';
 
 class MapScreen extends StatefulWidget {
@@ -20,20 +23,50 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   int selected = 0;
 
-  static const _positions = [
-    (0.24, 0.30),
-    (0.58, 0.20),
-    (0.40, 0.56),
-    (0.16, 0.66),
-    (0.70, 0.62),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final app = pv.Provider.of<AppState>(context, listen: false);
+      if (app.providers.isEmpty) app.loadProviders();
+    });
+  }
+
+  final _map = MapController();
+
+  Future<void> _locateMe(AppState app) async {
+    final res = await currentLocation();
+    if (!mounted) return;
+    if (res.point == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(describeLocationProblem(res.problem!, app.isArabic))));
+      return;
+    }
+    app.setDeviceLocation(res.point!);
+    _map.move(res.point!, 13);
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final lang = app.lang;
-    final sel = MockData.providers[selected];
+    final providers = app.providers;
+    if (providers.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: app.providersLoading
+              ? const CircularProgressIndicator()
+              : Text(lang == 'ar' ? 'لا يوجد أخصائيون متاحون' : 'No therapists available'),
+        ),
+      );
+    }
+    final sel = providers[selected.clamp(0, providers.length - 1)];
+    final located = [
+      for (var i = 0; i < providers.length; i++)
+        if (providers[i].lat != null && providers[i].lng != null) (i, LatLng(providers[i].lat!, providers[i].lng!)),
+    ];
+    final origin = app.origin;
 
     return Scaffold(
       body: Column(
@@ -41,25 +74,42 @@ class _MapScreenState extends State<MapScreen> {
           Expanded(
             child: Stack(
               children: [
-                const FakeMapBackground(),
-                Positioned.fill(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      return Stack(
-                        children: [
-                          for (var i = 0; i < MockData.providers.length; i++)
-                            Positioned(
-                              left: constraints.maxWidth * _positions[i].$1,
-                              top: constraints.maxHeight * _positions[i].$2,
+                KhutwaMap(
+                  controller: _map,
+                  fitPoints: [for (final (_, p) in located) p, ?origin],
+                  // Clear of the header card on top and the locate button.
+                  fitPadding: const EdgeInsets.fromLTRB(56, 110, 56, 70),
+                  layers: [
+                    MarkerLayer(
+                      markers: [
+                        if (origin != null)
+                          Marker(point: origin, width: 22, height: 22, child: const MapDot(color: KColors.orange)),
+                        for (final (i, point) in located)
+                          Marker(
+                            point: point,
+                            width: 84,
+                            height: 40,
+                            child: Center(
                               child: MapPin(
-                                priceLabel: localizeNumber(MockData.providers[i].price, lang),
+                                priceLabel: localizeNumber(providers[i].price, lang),
                                 selected: selected == i,
                                 onTap: () => setState(() => selected = i),
                               ),
                             ),
-                        ],
-                      );
-                    },
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+                Positioned(
+                  right: 16,
+                  bottom: 16,
+                  child: FloatingActionButton.small(
+                    heroTag: 'locate',
+                    backgroundColor: KColors.bg,
+                    foregroundColor: KColors.teal,
+                    onPressed: () => _locateMe(app),
+                    child: const Icon(Icons.my_location_rounded),
                   ),
                 ),
                 SafeArea(
@@ -87,7 +137,9 @@ class _MapScreenState extends State<MapScreen> {
                               children: [
                                 Text(t.nearbyTherapists, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                                 Text(
-                                  lang == 'ar' ? '٥ أخصائيين خلال ٨ كم' : '5 therapists within 8 km',
+                                  lang == 'ar'
+                                      ? '${localizeNumber(providers.length, lang)} أخصائي متاح'
+                                      : '${providers.length} therapists available',
                                   style: const TextStyle(fontSize: 11, color: KColors.muted),
                                 ),
                               ],
@@ -147,7 +199,12 @@ class _MapScreenState extends State<MapScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
                         decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(12)),
-                        child: Text(sel.next.pick(lang), style: const TextStyle(color: KColors.teal, fontSize: 12, fontWeight: FontWeight.w600)),
+                        child: Text(
+                          app.distanceTo(sel) == null
+                              ? sel.area.pick(lang)
+                              : '${localizeNumber(num.parse(app.distanceTo(sel)!.toStringAsFixed(1)), lang)} ${lang == 'ar' ? 'كم منك' : 'km away'}',
+                          style: const TextStyle(color: KColors.teal, fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 9),

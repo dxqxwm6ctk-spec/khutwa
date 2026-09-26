@@ -1,5 +1,4 @@
-/// One row of the schedule agenda: a booked visit, an open slot, or blocked
-/// time (provider side).
+/// One row of the schedule agenda (provider side).
 class AgendaEntry {
   final String timeAr;
   final String timeEn;
@@ -23,19 +22,5 @@ class AgendaEntry {
     this.metaEn = '',
     this.initialsAr = '',
     this.initialsEn = '',
-  });
-}
-
-class WeekDay {
-  final String dowAr;
-  final String dowEn;
-  final int num;
-  final bool hasVisit;
-
-  const WeekDay({
-    required this.dowAr,
-    required this.dowEn,
-    required this.num,
-    required this.hasVisit,
   });
 }

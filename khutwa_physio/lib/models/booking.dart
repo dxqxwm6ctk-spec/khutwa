@@ -16,7 +16,12 @@ class Booking {
     required this.status,
     this.providerName = const Bi('', ''),
     this.providerInitials = const Bi('', ''),
+    this.scheduledAt,
+    this.durationMinutes = 60,
   });
+
+  final DateTime? scheduledAt;
+  final int durationMinutes;
 
   final String id;
   final BookingTab tab;
@@ -25,8 +30,7 @@ class Booking {
   final BookingStatus status;
 
   /// Carried directly from the appointment's embedded `therapist` so the
-  /// bookings list doesn't need a separate lookup by id (unlike the old
-  /// mock-data flow, which resolved providerId via `MockData.providerById`).
+  /// bookings list doesn't need a separate lookup by id.
   final Bi providerName;
   final Bi providerInitials;
 
@@ -39,7 +43,7 @@ class Booking {
     final therapistUser = therapist?['user'] as Map<String, dynamic>?;
     final name = (therapistUser?['name'] as String?)?.trim() ?? '';
     final initials = name.isEmpty ? '?' : name.substring(0, 1);
-    final scheduledAt = DateTime.tryParse(json['scheduledAt'] as String? ?? '');
+    final scheduledAt = DateTime.tryParse(json['scheduledAt'] as String? ?? '')?.toLocal();
     final detailText = scheduledAt == null
         ? ''
         : '${scheduledAt.day}/${scheduledAt.month} ${scheduledAt.hour.toString().padLeft(2, '0')}:${scheduledAt.minute.toString().padLeft(2, '0')}';
@@ -51,6 +55,8 @@ class Booking {
       status: _statusFrom(json['status'] as String? ?? ''),
       providerName: Bi(name, name),
       providerInitials: Bi(initials, initials),
+      scheduledAt: scheduledAt,
+      durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 60,
     );
   }
 

@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { AppointmentStatus, PayoutStatus, Prisma, VerificationStage } from '@prisma/client';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { AppointmentStatus, PayoutStatus, Prisma, Role, VerificationStage } from '@prisma/client';
+import { normalizeJordanPhone } from '../auth/auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const ADMIN_APPOINTMENT_INCLUDE = {
@@ -74,33 +75,183 @@ export class AdminService {
     });
   }
 
+  /**
+   * Commission ledger. Patients pay therapists in cash, so each completed
+   * session leaves the therapist owing Khutwa its commission until an admin
+   * records it as received.
+   */
   async finance() {
-    const [payouts, pendingAgg, settledAgg] = await Promise.all([
-      this.prisma.payout.findMany({
-        include: { therapist: { include: { user: { select: { id: true, name: true } } } } },
+    const [byTherapist, recent, owedAgg, receivedAgg] = await Promise.all([
+      this.prisma.commission.groupBy({
+        by: ['therapistId', 'status'],
+        _sum: { amount: true },
+        _count: { id: true },
+      }),
+      this.prisma.commission.findMany({
         orderBy: { createdAt: 'desc' },
         take: 100,
+        select: {
+          id: true,
+          amount: true,
+          pct: true,
+          baseAmount: true,
+          lateFees: true,
+          status: true,
+          createdAt: true,
+          settledAt: true,
+          therapist: { select: { userId: true, user: { select: { name: true } } } },
+          appointment: { select: { scheduledAt: true, patient: { select: { name: true } } } },
+        },
       }),
-      this.prisma.payout.aggregate({
+      this.prisma.commission.aggregate({
         where: { status: PayoutStatus.PENDING },
         _sum: { amount: true },
         _count: { id: true },
       }),
-      this.prisma.payout.aggregate({
+      this.prisma.commission.aggregate({
         where: { status: PayoutStatus.SETTLED },
         _sum: { amount: true },
         _count: { id: true },
       }),
     ]);
+
+    const names = new Map(
+      (
+        await this.prisma.user.findMany({
+          where: { id: { in: [...new Set(byTherapist.map((g) => g.therapistId))] } },
+          select: { id: true, name: true, phone: true },
+        })
+      ).map((u) => [u.id, u]),
+    );
+    const therapists = new Map<string, { therapistId: string; name: string; phone: string; owed: number; owedCount: number; received: number }>();
+    for (const g of byTherapist) {
+      const row = therapists.get(g.therapistId) ?? {
+        therapistId: g.therapistId,
+        name: names.get(g.therapistId)?.name ?? '',
+        phone: names.get(g.therapistId)?.phone ?? '',
+        owed: 0,
+        owedCount: 0,
+        received: 0,
+      };
+      if (g.status === PayoutStatus.PENDING) {
+        row.owed += g._sum.amount ?? 0;
+        row.owedCount += g._count.id;
+      } else {
+        row.received += g._sum.amount ?? 0;
+      }
+      therapists.set(g.therapistId, row);
+    }
+
     return {
-      payouts,
+      therapists: [...therapists.values()].sort((a, b) => b.owed - a.owed),
+      recent,
       totals: {
-        pendingAmount: pendingAgg._sum.amount ?? 0,
-        pendingCount: pendingAgg._count.id,
-        settledAmount: settledAgg._sum.amount ?? 0,
-        settledCount: settledAgg._count.id,
+        owedAmount: owedAgg._sum.amount ?? 0,
+        owedCount: owedAgg._count.id,
+        receivedAmount: receivedAgg._sum.amount ?? 0,
+        receivedCount: receivedAgg._count.id,
       },
     };
+  }
+
+  /** Records that [therapistId] paid everything they owed. */
+  async settleCommissions(therapistId: string) {
+    const pending = await this.prisma.commission.findMany({
+      where: { therapistId, status: PayoutStatus.PENDING },
+      select: { id: true, amount: true },
+    });
+    if (!pending.length) return { settledCount: 0, settledAmount: 0 };
+    const { count } = await this.prisma.commission.updateMany({
+      where: { id: { in: pending.map((p) => p.id) }, status: PayoutStatus.PENDING },
+      data: { status: PayoutStatus.SETTLED, settledAt: new Date() },
+    });
+    const settledAmount = pending.reduce((s, p) => s + p.amount, 0);
+    await this.prisma.notification.create({
+      data: {
+        userId: therapistId,
+        kind: 'PAYOUT',
+        titleAr: 'تم استلام العمولة',
+        titleEn: 'Commission received',
+        bodyAr: `سجّلت خطوة استلام ${settledAmount} د.أ منك — شكراً`,
+        bodyEn: `Khutwa recorded ${settledAmount} JOD received from you — thank you`,
+      },
+    });
+    return { settledCount: count, settledAmount };
+  }
+
+  // ----- service zones -----
+
+  listZones() {
+    return this.prisma.serviceZone.findMany({ orderBy: [{ sortOrder: 'asc' }, { nameEn: 'asc' }] });
+  }
+
+  async setZoneActive(id: string, active: boolean) {
+    const zone = await this.prisma.serviceZone.findUnique({ where: { id } });
+    if (!zone) throw new NotFoundException('Zone not found');
+    return this.prisma.serviceZone.update({ where: { id }, data: { active } });
+  }
+
+  async addZone(nameAr: string, nameEn: string) {
+    const max = await this.prisma.serviceZone.aggregate({ _max: { sortOrder: true } });
+    try {
+      return await this.prisma.serviceZone.create({
+        data: { nameAr: nameAr.trim(), nameEn: nameEn.trim(), sortOrder: (max._max.sortOrder ?? 0) + 1 },
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        throw new ConflictException('That zone already exists');
+      }
+      throw e;
+    }
+  }
+
+  // ----- dashboard team (ADMIN accounts) -----
+
+  listTeam() {
+    return this.prisma.user.findMany({
+      where: { role: Role.ADMIN },
+      select: { id: true, name: true, phone: true, createdAt: true },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  /** Creates an admin account for a phone number that isn't registered yet;
+   * they sign in to the dashboard with the normal OTP flow. Existing patient
+   * or therapist accounts are never promoted. */
+  async inviteTeamMember(rawPhone: string, name: string) {
+    const phone = normalizeJordanPhone(rawPhone);
+    const existing = await this.prisma.user.findUnique({ where: { phone } });
+    if (existing) {
+      throw new ConflictException(
+        existing.role === Role.ADMIN ? 'Already on the team' : 'That number belongs to a patient or therapist account',
+      );
+    }
+    const clean = name.trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    return this.prisma.user.create({
+      data: {
+        phone,
+        name: clean,
+        role: Role.ADMIN,
+        avatarInitials: (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : clean.slice(0, 2)).toUpperCase(),
+      },
+      select: { id: true, name: true, phone: true, createdAt: true },
+    });
+  }
+
+  /** Removes dashboard access: the account drops to a plain patient role and
+   * its sessions are revoked. You can't remove yourself or the last admin. */
+  async removeTeamMember(id: string, byUserId: string) {
+    if (id === byUserId) throw new BadRequestException("You can't remove yourself");
+    const admins = await this.prisma.user.count({ where: { role: Role.ADMIN } });
+    const target = await this.prisma.user.findFirst({ where: { id, role: Role.ADMIN } });
+    if (!target) throw new NotFoundException('Team member not found');
+    if (admins <= 1) throw new BadRequestException('The dashboard needs at least one admin');
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id }, data: { role: Role.PATIENT } }),
+      this.prisma.refreshToken.deleteMany({ where: { userId: id } }),
+    ]);
+    return { ok: true };
   }
 
   async getSettings() {

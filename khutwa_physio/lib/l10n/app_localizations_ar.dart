@@ -431,7 +431,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get providerAvailOff => 'غير متاحة اليوم';
 
   @override
-  String get providerAvailOnMeta => 'نطاق 8 كم من خلدا — حتى 5 زيارات باليوم';
+  String get providerAvailOnMeta => 'توصلك طلبات الحجز الجديدة فور وصولها';
 
   @override
   String get providerAvailOffMeta =>
@@ -548,7 +548,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get providerWrapSub =>
-      'اكتب الخطة المنزلية واختر طريقة التحصيل — المريض بيستلم كل شي على واتساب.';
+      'اختر الخطة المنزلية وأكّد طريقة تحصيل الأجرة — المريض يشوف الخطة في التطبيق.';
 
   @override
   String get providerWrapDuration => 'المدة';
@@ -572,7 +572,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get providerCollectCash => 'استلمت كاش';
 
   @override
-  String get providerCollectCashMeta => '25 د.أ — إيصال تلقائي';
+  String providerCollectCashMeta(int amount) {
+    return '$amount د.أ تُحصّل نقداً';
+  }
 
   @override
   String get providerCollectApp => 'تحصيل عبر التطبيق';
@@ -731,10 +733,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get providerTDecline => 'تم رفض الطلب — رح يوصل لأخصائي تاني';
 
   @override
-  String get providerTArrived => 'تم إبلاغ المريض بوصولك';
+  String get providerTArrived => 'تم تسجيل وصولك وإبلاغ المريض';
 
   @override
-  String get providerTWrap => 'أُرسلت الخطة المنزلية والإيصال على واتساب';
+  String get providerTWrap => 'تم إغلاق الزيارة وحفظ الخطة المنزلية للمريض';
 
   @override
   String get providerTBlock => 'اختر الفترة التي بدك تحجبها';
@@ -764,4 +766,41 @@ class AppLocalizationsAr extends AppLocalizations {
   String providerMoneyJod(int amount) {
     return '$amount د.أ';
   }
+
+  @override
+  String get providerStLive => 'جارية';
+
+  @override
+  String get providerNoVisitsToday => 'لا توجد زيارات مجدولة اليوم';
+
+  @override
+  String get providerNoVisitsDay => 'لا توجد زيارات في هذا اليوم';
+
+  @override
+  String get providerNoPayments => 'لا توجد مدفوعات بعد';
+
+  @override
+  String get providerNoNotifications => 'لا توجد إشعارات بعد';
+
+  @override
+  String get providerNoExercises => 'لا توجد تمارين متاحة';
+
+  @override
+  String get providerNoAttachments => 'لا توجد مرفقات';
+
+  @override
+  String providerPendingAmount(int amount) {
+    return '$amount د.أ بانتظار التحويل';
+  }
+
+  @override
+  String providerWeeksAgo(int n) {
+    return 'قبل $n أسبوع';
+  }
+
+  @override
+  String get providerThisWeek => 'هذا الأسبوع';
+
+  @override
+  String get providerRetry => 'إعادة المحاولة';
 }

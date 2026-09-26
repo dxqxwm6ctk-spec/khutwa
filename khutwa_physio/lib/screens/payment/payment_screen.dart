@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/bi.dart';
+import '../../models/payment_method.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
 import '../../widgets/sticky_bottom_bar.dart';
@@ -17,13 +17,11 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
-  final promoController = TextEditingController();
-
-  @override
-  void dispose() {
-    promoController.dispose();
-    super.dispose();
-  }
+  /// Patients pay the therapist in cash after the session. Card/CliQ need a
+  /// payment gateway; add them here (with `available: true`) once one exists.
+  static const _methods = [
+    PaymentMethod(id: 'cash', title: Bi('الدفع عند الوصول', 'Cash on arrival'), meta: Bi('تدفع للأخصائي بعد الجلسة', 'Pay the therapist after the session')),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -73,10 +71,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       const Divider(height: 28),
                       _priceLine(t.sessionFee, '${localizeNumber(app.bookingBasePrice, lang)} $unit'),
                       const SizedBox(height: 8),
-                      _priceLine(t.transportFee, '${localizeNumber(AppState.transportFee, lang)} $unit'),
-                      if (app.promoApplied) ...[
+                      if (app.bookingTransportFee > 0)
+                        _priceLine(t.transportFee, '${localizeNumber(app.bookingTransportFee, lang)} $unit'),
+                      if (app.outstandingLateFees > 0) ...[
                         const SizedBox(height: 8),
-                        _priceLine(t.discount, '-${localizeNumber(AppState.promoDiscount, lang)} $unit', color: KColors.success, bold: true),
+                        _priceLine(ar ? 'رسم إلغاء متأخر سابق' : 'Earlier late-cancellation fee',
+                            '${localizeNumber(app.outstandingLateFees, lang)} $unit', color: KColors.orange),
                       ],
                       const Divider(height: 28),
                       Row(
@@ -93,42 +93,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 const SizedBox(height: 24),
                 Text(t.paymentMethod, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
-                for (final m in MockData.paymentMethods) ...[
+                for (final m in _methods) ...[
                   _PayOption(
                     title: m.title.pick(lang),
-                    meta: m.meta.pick(lang),
-                    mostUsedLabel: m.mostUsed ? (ar ? 'الأكثر استخداماً' : 'Most used') : null,
+                    meta: m.available ? m.meta.pick(lang) : (ar ? 'قريباً' : 'Coming soon'),
+                    enabled: m.available,
                     selected: app.bookingPaymentId == m.id,
-                    onTap: () => app.setPaymentMethod(m.id),
+                    onTap: m.available ? () => app.setPaymentMethod(m.id) : null,
                   ),
                   const SizedBox(height: 10),
                 ],
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: promoController,
-                        decoration: InputDecoration(hintText: t.promoCode),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: KColors.ink, minimumSize: const Size(0, 50)),
-                      onPressed: () {
-                        if (promoController.text.trim().isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(ar ? 'أدخل كود الخصم' : 'Enter a promo code')),
-                          );
-                          return;
-                        }
-                        app.applyPromo();
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.promoApplied)));
-                      },
-                      child: Text(t.applyPromo),
-                    ),
-                  ],
-                ),
                 const SizedBox(height: 18),
                 Container(
                   padding: const EdgeInsets.all(14),
@@ -191,20 +165,22 @@ class _PayOption extends StatelessWidget {
     required this.meta,
     required this.selected,
     required this.onTap,
-    this.mostUsedLabel,
+    this.enabled = true,
   });
 
   final String title;
   final String meta;
   final bool selected;
-  final VoidCallback onTap;
-  final String? mostUsedLabel;
+  final VoidCallback? onTap;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: Container(
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
           color: selected ? KColors.tealTint : Colors.white,
@@ -228,14 +204,9 @@ class _PayOption extends StatelessWidget {
                 ],
               ),
             ),
-            if (mostUsedLabel != null)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: KColors.bg, borderRadius: BorderRadius.circular(8)),
-                child: Text(mostUsedLabel!, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: KColors.muted)),
-              ),
           ],
         ),
+      ),
       ),
     );
   }

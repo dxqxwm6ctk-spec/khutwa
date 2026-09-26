@@ -34,13 +34,13 @@ class AppNotification {
   /// than this UI enum — they fall back to [NotificationKind.reminder].
   factory AppNotification.fromJson(Map<String, dynamic> json) {
     final createdAt = DateTime.tryParse(json['createdAt'] as String? ?? '');
-    final time = createdAt == null ? '' : _relativeTime(createdAt);
+    final time = createdAt == null ? const Bi('', '') : _relativeTime(createdAt);
     return AppNotification(
       id: json['id'] as String? ?? '',
       kind: _kindFrom(json['kind'] as String? ?? ''),
       title: Bi(json['titleAr'] as String? ?? '', json['titleEn'] as String? ?? ''),
       body: Bi(json['bodyAr'] as String? ?? '', json['bodyEn'] as String? ?? ''),
-      time: Bi(time, time),
+      time: time,
       isRead: json['isRead'] as bool? ?? false,
     );
   }
@@ -52,11 +52,11 @@ class AppNotification {
         _ => NotificationKind.reminder, // REMINDER, REQUEST, PAYOUT, LICENSE
       };
 
-  static String _relativeTime(DateTime dt) {
+  static Bi _relativeTime(DateTime dt) {
     final diff = DateTime.now().difference(dt);
-    if (diff.inDays >= 1) return '${diff.inDays}d ago';
-    if (diff.inHours >= 1) return '${diff.inHours}h ago';
-    if (diff.inMinutes >= 1) return '${diff.inMinutes}m ago';
-    return 'now';
+    if (diff.inDays >= 1) return Bi('قبل ${diff.inDays} يوم', '${diff.inDays}d ago');
+    if (diff.inHours >= 1) return Bi('قبل ${diff.inHours} ساعة', '${diff.inHours}h ago');
+    if (diff.inMinutes >= 1) return Bi('قبل ${diff.inMinutes} دقيقة', '${diff.inMinutes}m ago');
+    return const Bi('الآن', 'now');
   }
 }

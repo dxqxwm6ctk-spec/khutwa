@@ -12,16 +12,21 @@ class ProviderCard extends StatelessWidget {
     required this.provider,
     required this.lang,
     required this.onTap,
+    this.distanceKm,
   });
 
   final model.Provider provider;
   final String lang;
   final VoidCallback onTap;
 
+  /// Distance from the patient, when known.
+  final double? distanceKm;
+
   @override
   Widget build(BuildContext context) {
     final isAr = lang == 'ar';
-    final km = isAr ? arabicDigits(provider.distanceKm.toStringAsFixed(1)) : provider.distanceKm.toStringAsFixed(1);
+    final kmValue = distanceKm?.toStringAsFixed(1);
+    final km = kmValue == null ? null : (isAr ? arabicDigits(kmValue) : kmValue);
     final price = localizeNumber(provider.price, lang);
     final rating = isAr ? arabicDigits(provider.rating.toStringAsFixed(1)) : provider.rating.toStringAsFixed(1);
     final reviews = localizeNumber(provider.reviewCount, lang);
@@ -80,7 +85,7 @@ class ProviderCard extends StatelessWidget {
                       children: [
                         const Icon(Icons.place_outlined, size: 13, color: KColors.mutedFaint),
                         const SizedBox(width: 2),
-                        Text('${provider.area.pick(lang)} · $km ${lang == 'ar' ? 'كم' : 'km'}',
+                        Text(km == null ? provider.area.pick(lang) : '${provider.area.pick(lang)} · $km ${lang == 'ar' ? 'كم' : 'km'}',
                             style: const TextStyle(fontSize: 11.5, color: KColors.mutedFaint)),
                       ],
                     ),
@@ -95,6 +100,7 @@ class ProviderCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700, color: KColors.teal, fontSize: 14),
                   ),
                   const SizedBox(height: 6),
+                  if (provider.next.pick(lang).isNotEmpty)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(

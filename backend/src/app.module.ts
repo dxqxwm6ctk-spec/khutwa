@@ -3,23 +3,27 @@ import { AdminModule } from './admin/admin.module';
 import { AppointmentsModule } from './appointments/appointments.module';
 import { AuthModule } from './auth/auth.module';
 import { ChatModule } from './chat/chat.module';
+import { PlatformConfigModule } from './config/config.module';
 import { ExercisesModule } from './exercises/exercises.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PatientsModule } from './patients/patients.module';
-import { PayoutsModule } from './payouts/payouts.module';
+import { EarningsModule } from './earnings/earnings.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { RealtimeModule } from './realtime/realtime.module';
 import { TherapistsModule } from './therapists/therapists.module';
 
 @Module({
   imports: [
     PrismaModule,
+    RealtimeModule,
+    PlatformConfigModule,
     AuthModule,
     PatientsModule,
     TherapistsModule,
     AppointmentsModule,
     ChatModule,
     NotificationsModule,
-    PayoutsModule,
+    EarningsModule,
     ExercisesModule,
     AdminModule,
   ],

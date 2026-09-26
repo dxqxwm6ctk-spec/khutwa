@@ -3,11 +3,92 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
 import '../../l10n/app_localizations.dart';
+import '../../models/bi.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
+import '../../widgets/address_sheet.dart';
 
-class MeScreen extends StatelessWidget {
+class MeScreen extends StatefulWidget {
   const MeScreen({super.key});
+
+  @override
+  State<MeScreen> createState() => _MeScreenState();
+}
+
+class _MeScreenState extends State<MeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final app = pv.Provider.of<AppState>(context, listen: false);
+      if (!app.isLoggedIn) return;
+      app.loadAddresses();
+      app.loadFamilyMembers();
+      app.loadBookings();
+      app.loadExerciseProgram();
+    });
+  }
+
+  Future<void> _editName(BuildContext context, AppState app, bool ar) async {
+    final controller = TextEditingController(text: app.hasDefaultName ? '' : app.userName);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ar ? 'اسمك' : 'Your name'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(hintText: ar ? 'الاسم الكامل' : 'Full name'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ar ? 'إلغاء' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(ar ? 'حفظ' : 'Save')),
+        ],
+      ),
+    );
+    final name = controller.text.trim();
+    controller.dispose();
+    if (ok == true && name.length >= 2) await app.updateName(name);
+  }
+
+  void _showAddresses(BuildContext context, AppState app, bool ar) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => pv.Consumer<AppState>(
+        builder: (ctx, app, _) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(ar ? 'عناويني' : 'My addresses', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              if (app.addresses.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(ar ? 'لا توجد عناوين محفوظة' : 'No saved addresses', style: const TextStyle(color: KColors.muted)),
+                ),
+              for (final a in app.addresses)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(a.title.pick(app.lang), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(a.detail.pick(app.lang)),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline_rounded, color: KColors.mutedFaint),
+                    onPressed: () => app.deleteAddress(a.id),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => showAddAddressSheet(ctx),
+                icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+                label: Text(ar ? 'إضافة عنوان' : 'Add address'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,14 +97,43 @@ class MeScreen extends StatelessWidget {
     final lang = app.lang;
     final ar = lang == 'ar';
 
+    if (!app.isLoggedIn) {
+      return Scaffold(
+        appBar: AppBar(title: Text(t.myProfile)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(ar ? 'سجّل دخولك لحجز الجلسات وحفظ عناوينك' : 'Sign in to book sessions and save your addresses',
+                    textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: KColors.muted, height: 1.6)),
+                const SizedBox(height: 16),
+                ElevatedButton(onPressed: () => context.go('/role'), child: Text(ar ? 'تسجيل الدخول' : 'Sign in')),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final addressCount = app.addresses.length;
+    final familyCount = app.familyMembers.length;
+    final bookingCount = app.upcomingBookings.length + app.pastBookings.length;
     final rows = [
-      (Icons.place_outlined, t.myAddresses, ar ? '٣ عناوين محفوظة' : '3 saved addresses', () {}),
-      (Icons.credit_card_outlined, t.paymentMethods, ar ? 'فيزا ••٤٤٢١ — CliQ' : 'Visa ••4421 — CliQ', () {}),
-      (Icons.description_outlined, t.documents, ar ? 'ملفان مرفوعان' : '2 files uploaded', () {}),
-      (Icons.family_restroom_outlined, t.family, ar ? 'الوالدة — تأهيل بعد كسر' : 'Mother — post-fracture rehab', () => context.push('/family')),
-      (Icons.history_rounded, t.sessionHistory, ar ? '٤ حجوزات' : '4 bookings', () => context.go('/bookings')),
-      (Icons.support_agent_rounded, t.helpSupport, ar ? 'واتساب — ٩٦٢٦٥٥٠٠١٢٣+' : 'WhatsApp — +962655001 23', () {}),
+      (Icons.place_outlined, t.myAddresses,
+          addressCount == 0 ? (ar ? 'أضف عنوانك' : 'Add your address') : (ar ? '${localizeNumber(addressCount, lang)} عنوان محفوظ' : '$addressCount saved'),
+          () => _showAddresses(context, app, ar)),
+      (Icons.credit_card_outlined, t.paymentMethods, ar ? 'الدفع نقداً عند الوصول' : 'Cash on arrival', null),
+      (Icons.family_restroom_outlined, t.family,
+          familyCount == 0 ? (ar ? 'احجز لأحد من عائلتك' : 'Book for someone in your family') : (ar ? '${localizeNumber(familyCount, lang)} فرد' : '$familyCount members'),
+          () => context.push('/family')),
+      (Icons.history_rounded, t.sessionHistory, ar ? '${localizeNumber(bookingCount, lang)} حجز' : '$bookingCount bookings', () => context.go('/bookings')),
     ];
+    final name = app.hasDefaultName ? (ar ? 'أضف اسمك' : 'Add your name') : app.userName!;
+    final initials = app.hasDefaultName || name.isEmpty ? '?' : name.trim().substring(0, 1);
+    final exTotal = app.exercisesCatalog.length;
+    final exDone = app.exercisesDoneToday.length;
 
     return Scaffold(
       appBar: AppBar(title: Text(t.myProfile)),
@@ -40,18 +150,22 @@ class MeScreen extends StatelessWidget {
                   height: 56,
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(18)),
                   alignment: Alignment.center,
-                  child: const Text('MA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)),
+                  child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)),
                 ),
                 const SizedBox(width: 14),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Mohammad Al-Adwan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)),
-                      SizedBox(height: 3),
-                      Text('+962795668123', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+                      Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)),
+                      const SizedBox(height: 3),
+                      Text(app.userPhone ?? '', textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
                     ],
                   ),
+                ),
+                IconButton(
+                  onPressed: () => _editName(context, app, ar),
+                  icon: const Icon(Icons.edit_outlined, color: Colors.white70, size: 20),
                 ),
               ],
             ),
@@ -73,21 +187,24 @@ class MeScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(t.exerciseProgram, style: const TextStyle(color: KColors.orangeTextDark, fontWeight: FontWeight.w700, fontSize: 14.5)),
-                        Text('3/8', style: const TextStyle(color: KColors.orange, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                        Text(exTotal == 0 ? '' : '${localizeNumber(exDone, lang)}/${localizeNumber(exTotal, lang)}', style: const TextStyle(color: KColors.orange, fontWeight: FontWeight.w700, fontSize: 12.5)),
                       ],
                     ),
                     const SizedBox(height: 10),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(99),
                       child: LinearProgressIndicator(
-                        value: 0.375,
+                        value: exTotal == 0 ? 0 : exDone / exTotal,
                         minHeight: 8,
                         backgroundColor: KColors.orangeBorder,
                         color: KColors.orange,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(ar ? 'تمارين اليوم: ٣ تمارين — ١٢ دقيقة' : "Today: 3 exercises — 12 minutes",
+                    Text(
+                        exTotal == 0
+                            ? (ar ? 'لا يوجد برنامج تمارين بعد' : 'No exercise programme yet')
+                            : (ar ? 'تمارين اليوم: ${localizeNumber(exDone, lang)} من ${localizeNumber(exTotal, lang)}' : 'Today: $exDone of $exTotal done'),
                         style: const TextStyle(fontSize: 12.5, color: KColors.orangeTextSoft)),
                   ],
                 ),
@@ -136,7 +253,7 @@ class MeScreen extends StatelessWidget {
                     ),
                     title: Text(r.$2, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
                     subtitle: Text(r.$3, style: const TextStyle(fontSize: 12, color: KColors.mutedFaint)),
-                    trailing: const Icon(Icons.chevron_right_rounded, color: KColors.dashedBorder),
+                    trailing: r.$4 == null ? null : const Icon(Icons.chevron_right_rounded, color: KColors.dashedBorder),
                   ),
                   const Divider(height: 1),
                 ],

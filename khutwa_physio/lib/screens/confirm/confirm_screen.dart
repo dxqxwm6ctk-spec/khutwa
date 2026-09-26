@@ -38,7 +38,7 @@ class ConfirmScreen extends StatelessWidget {
                       child: const Icon(Icons.check_rounded, color: Colors.white, size: 40),
                     ),
                     const SizedBox(height: 20),
-                    Text(t.bookingConfirmed,
+                    Text(app.lastCreatedAppointment?['status'] == 'PENDING' ? (lang == 'ar' ? 'تم إرسال طلب الحجز' : 'Booking request sent') : t.bookingConfirmed,
                         style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
                     const SizedBox(height: 10),
                     Text(t.bookingConfirmedSubtitle,
@@ -83,7 +83,7 @@ class ConfirmScreen extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(t.total, style: const TextStyle(fontSize: 12.5, color: KColors.mutedFaint)),
-                              Text('${app.bookingTotal} ${lang == "ar" ? "د.أ" : "JOD"}',
+                              Text('${app.lastBookingTotal} ${lang == "ar" ? "د.أ" : "JOD"}',
                                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: KColors.teal)),
                             ],
                           ),
@@ -94,7 +94,10 @@ class ConfirmScreen extends StatelessWidget {
                 ),
               ),
               ElevatedButton(
-                onPressed: () => context.push('/track'),
+                onPressed: () {
+                  if (appointmentId != null) app.openTracking(appointmentId, app.selectedProviderId);
+                  context.push('/track');
+                },
                 child: Text(t.trackSession),
               ),
               const SizedBox(height: 11),

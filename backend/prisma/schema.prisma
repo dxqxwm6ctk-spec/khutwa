@@ -123,6 +123,8 @@ model TherapistProfile {
   appointments Appointment[] @relation("TherapistAppointments")
   reviews      Review[]
   payouts      Payout[]
+  commissions  Commission[]
+  blocks       TherapistBlock[]
 
   @@index([category])
   @@index([verificationStage])
@@ -139,6 +141,8 @@ model Address {
   lat       Float?
   lng       Float?
   isDefault Boolean @default(false)
+
+  appointments Appointment[]
 }
 
 model FamilyMember {
@@ -161,6 +165,7 @@ model Appointment {
   therapist         TherapistProfile  @relation("TherapistAppointments", fields: [therapistId], references: [userId])
   familyMemberId    String?
   addressId         String?
+  address           Address?          @relation(fields: [addressId], references: [id], onDelete: SetNull)
   mode              SessionMode       @default(HOME)
   scheduledAt       DateTime
   durationMinutes   Int               @default(60)
@@ -175,6 +180,12 @@ model Appointment {
   paymentMethod     PaymentMethodType @default(CASH)
   paymentCollection PaymentCollection?
   paidAt            DateTime?
+
+  // Therapist's last reported position while EN_ROUTE; cleared on arrival
+  // so it isn't kept once the patient no longer needs it.
+  therapistLat        Float?
+  therapistLng        Float?
+  therapistLocatedAt  DateTime?
 
   startedAt      DateTime?
   elapsedSeconds Int?
@@ -192,6 +203,25 @@ model Appointment {
   files          AppointmentFile[]
   review         Review?
   payout         Payout?
+  commission     Commission?
+
+  /// Platform commission (% of the session fee) fixed when the booking was
+  /// made, so later changes in admin Settings only affect new bookings.
+  /// Null for bookings made before commissions existed.
+  commissionPct  Int?
+
+  /// Late-cancellation fee charged when the patient cancelled this booking
+  /// close to its start. Collected on their next completed visit, which is
+  /// recorded in lateFeeSettledById.
+  lateCancelFee      Int     @default(0)
+  lateFeeSettledById String?
+  /// Unpaid late fees from earlier cancellations, added to what the
+  /// therapist collects on this visit (snapshot at booking time).
+  carriedLateFees    Int     @default(0)
+
+  /// Set when the platform re-routed an unanswered/declined request to
+  /// another therapist; points at the original request.
+  reassignedFromId String?
 
   @@index([patientId])
   @@index([therapistId])
@@ -214,7 +244,15 @@ model AppointmentFile {
   titleAr       String
   titleEn       String
   kind          String
-  url           String
+  /// External location for files not stored here; empty for uploads, which
+  /// are served from GET /appointments/:id/files/:fileId with a signed link.
+  url           String      @default("")
+  /// Uploaded bytes (images/PDF, capped at 5 MB — small enough for Postgres,
+  /// and no extra storage service to run).
+  data          Bytes?
+  mimeType      String      @default("")
+  sizeBytes     Int         @default(0)
+  uploadedById  String?
   createdAt     DateTime    @default(now())
 }
 
@@ -359,4 +397,50 @@ model RefreshToken {
 model PlatformSetting {
   key   String @id
   value String
+}
+
+/// Time a therapist has taken off their calendar (no bookings accepted).
+model TherapistBlock {
+  id          String           @id @default(cuid())
+  therapistId String
+  therapist   TherapistProfile @relation(fields: [therapistId], references: [userId], onDelete: Cascade)
+  start       DateTime
+  end         DateTime
+  createdAt   DateTime         @default(now())
+
+  @@index([therapistId, start])
+}
+
+/// Khutwa's cut of a completed session. Patients pay the therapist in cash,
+/// so the therapist owes this to the platform until an admin records it as
+/// received (SETTLED).
+model Commission {
+  id            String           @id @default(cuid())
+  therapistId   String
+  therapist     TherapistProfile @relation(fields: [therapistId], references: [userId])
+  appointmentId String           @unique
+  appointment   Appointment      @relation(fields: [appointmentId], references: [id])
+  /// Session fee the commission was taken from, and the rate applied.
+  baseAmount    Int
+  pct           Int
+  /// Late-cancellation fees collected on this visit, owed to Khutwa on top
+  /// of the commission (included in [amount]).
+  lateFees      Int              @default(0)
+  amount        Int
+  status        PayoutStatus     @default(PENDING)
+  createdAt     DateTime         @default(now())
+  settledAt     DateTime?
+
+  @@index([therapistId, status])
+}
+
+/// Districts the platform serves. Therapists whose area matches an inactive
+/// zone (by Arabic name) are hidden from search and can't be booked.
+/// Areas with no zone row are unaffected.
+model ServiceZone {
+  id        String  @id @default(cuid())
+  nameAr    String  @unique
+  nameEn    String
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
 }

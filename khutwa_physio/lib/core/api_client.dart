@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Backend base URL.
@@ -126,7 +127,26 @@ class ApiClient {
     return body;
   }
 
-  Future<bool> _tryRefresh() async {
+  Future<bool>? _refreshing;
+
+  /// Rotates the token pair. Concurrent callers (several requests hitting a
+  /// 401 at once, or the realtime socket) share one refresh: the refresh
+  /// token is single-use, so a second parallel call would be rejected and
+  /// end the session.
+  Future<bool> _tryRefresh() {
+    return _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
+  }
+
+  /// Gets a fresh access token; false when offline or the session is over.
+  Future<bool> refreshSession() async {
+    try {
+      return await _tryRefresh();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _doRefresh() async {
     final refresh = _refreshToken;
     if (refresh == null) return false;
     final res = await http
@@ -176,6 +196,23 @@ class ApiClient {
           body: jsonEncode(body ?? {}),
         ),
       );
+
+  /// Uploads one file as multipart/form-data (field "file") with extra text
+  /// [fields]. The request is rebuilt on a token-refresh retry.
+  Future<dynamic> postFile(
+    String path, {
+    required List<int> bytes,
+    required String filename,
+    required String mimeType,
+    Map<String, String> fields = const {},
+  }) =>
+      _send(() async {
+        final req = http.MultipartRequest('POST', Uri.parse('$apiBase/api$path'))
+          ..fields.addAll(fields)
+          ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename, contentType: MediaType.parse(mimeType)));
+        if (_accessToken != null) req.headers['Authorization'] = 'Bearer $_accessToken';
+        return http.Response.fromStream(await req.send());
+      });
 
   Future<dynamic> delete(String path) => _send(
         () => http.delete(Uri.parse('$apiBase/api$path'), headers: _headers),

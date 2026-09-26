@@ -1,24 +1,27 @@
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../i18n/LangContext';
-import { useToast } from '../components/ToastContext';
 import { PageHeader } from '../components/PageHeader';
-import { alerts, chart, districts, leaders } from '../data/mockData';
 import { useRange } from '../lib/useRange';
 import { useApi } from '../lib/useApi';
-import { fetchOverview } from '../lib/adminApi';
-import { mapOverviewToKpis } from '../lib/mappers';
+import { fetchInsights } from '../lib/adminApi';
+import { mapInsightsToAlerts, mapInsightsToKpis } from '../lib/mappers';
 
-// Alerts, the daily bookings chart, district coverage, and the top-performer
-// leaderboard have no backing admin endpoint yet (no time-series, geo, or
-// per-therapist ranking aggregation on the backend) — these sections stay on
-// mock data. TODO(backend): no endpoint yet for chart/districts/alerts/leaders.
+/** Areas under this fill rate are called out below the coverage bars. */
+const LOW_FILL_PCT = 60;
+
 export function Overview() {
-  const { t, pick, num, money, kmoney, pct } = useLang();
-  const { showToast } = useToast();
+  const { t, pick, num, money, kmoney, pct, lang } = useLang();
   const { range, setRange } = useRange();
   const navigate = useNavigate();
-  const { data: overview, loading, error } = useApi(fetchOverview);
-  const kpis = overview ? mapOverviewToKpis(overview) : [];
+  const { data: insights, loading, error } = useApi(() => fetchInsights(range), [range]);
+  const kpis = insights ? mapInsightsToKpis(insights) : [];
+  const alerts = insights ? mapInsightsToAlerts(insights) : [];
+  const chart = insights?.chart ?? [];
+  const areas = insights?.areas ?? [];
+  const leaders = insights?.leaders ?? [];
+  const lowAreas = areas.filter((a) => a.fillPct < LOW_FILL_PCT);
+  const dayLabel = (iso: string) =>
+    new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-JO' : 'en-GB', { day: 'numeric', month: range === 'week' ? undefined : 'numeric' });
 
   return (
     <div className="animate-scIn flex flex-1 min-h-0 flex-col">
@@ -31,7 +34,7 @@ export function Overview() {
             {kpis.map((k) => {
               const up = k.trendPct >= 0;
               const value =
-                k.kind === 'kmoney' ? kmoney(k.value) : k.kind === 'pct' ? pct(k.value) : num(k.value);
+                k.kind === 'kmoney' ? kmoney(k.value) : k.kind === 'money' ? money(k.value) : k.kind === 'pct' ? pct(k.value) : num(k.value);
               const trendLabel = `${up ? '+' : '−'}${num(Math.abs(k.trendPct))}${pct(0).slice(-1)}`;
               return (
                 <div key={pick(k.label)} className="flex flex-col gap-[13px] rounded-[20px] border border-[#E8E0D5] bg-white p-[19px]">
@@ -68,7 +71,9 @@ export function Overview() {
               <div className="flex items-start justify-between gap-[14px]">
                 <div className="flex flex-col gap-1">
                   <div className="text-[16.5px] font-semibold">{t('bookingsChart')}</div>
-                  <div className="text-[12.5px] font-light text-[#6B807C]">{t('bookingsChartSub')}</div>
+                  <div className="text-[12.5px] font-light text-[#6B807C]">
+                    {pick(range === 'week' ? ['آخر ٧ أيام', 'Last 7 days'] : range === 'month' ? ['آخر ٣٠ يوماً', 'Last 30 days'] : ['آخر ٩٠ يوماً', 'Last 90 days'])}
+                  </div>
                 </div>
                 <div className="flex gap-[14px]">
                   <div className="flex items-center gap-[7px]">
@@ -87,12 +92,16 @@ export function Overview() {
                     <div className="flex w-full flex-1 flex-col justify-end gap-[3px]">
                       <div
                         className="w-full rounded-t-[5px]"
-                        style={{ height: `${c.done}%`, background: '#0E5F55' }}
+                        style={{ height: `${c.doneH}%`, background: '#0E5F55' }}
                         title={`${t('legendDone')} ${num(c.done)}`}
                       />
-                      <div className="w-full rounded-b-[5px]" style={{ height: `${c.cancelled}%`, background: '#EFD3C0' }} />
+                      <div
+                        className="w-full rounded-b-[5px]"
+                        style={{ height: `${c.lostH}%`, background: '#EFD3C0' }}
+                        title={`${t('legendCancel')} ${num(c.lost)}`}
+                      />
                     </div>
-                    <div className="text-[10.5px] text-[#93A29F]">{num(pick(c.label))}</div>
+                    <div className="text-[10.5px] text-[#93A29F]">{dayLabel(c.start)}</div>
                   </div>
                 ))}
               </div>
@@ -104,28 +113,38 @@ export function Overview() {
                 <div className="text-[12.5px] font-light text-[#6B807C]">{t('districtsSub')}</div>
               </div>
               <div className="flex flex-col gap-[13px]">
-                {districts.map((d) => {
-                  const color = d.pct >= 80 ? '#0E5F55' : d.pct >= 60 ? '#9A7B1F' : '#C7622F';
+                {areas.length === 0 ? (
+                  <div className="text-[12.5px] font-light text-[#93A29F]">{pick(['لا توجد طلبات في هذه الفترة', 'No requests in this period'])}</div>
+                ) : null}
+                {areas.map((d) => {
+                  const color = d.fillPct >= 80 ? '#0E5F55' : d.fillPct >= LOW_FILL_PCT ? '#9A7B1F' : '#C7622F';
                   return (
                     <div key={pick(d.name)} className="flex flex-col gap-[7px]">
                       <div className="flex items-baseline justify-between gap-[10px]">
                         <span className="text-[13.5px] font-medium">{pick(d.name)}</span>
-                        <span className="text-xs text-[#93A29F]">{pct(d.pct)}</span>
+                        <span className="text-xs text-[#93A29F]">
+                          {pct(d.fillPct)} · {num(d.requests)} {pick(['طلب', 'requests'])}
+                        </span>
                       </div>
                       <div className="h-[7px] overflow-hidden rounded-full bg-[#F1EBE1]">
-                        <div className="h-full rounded-full" style={{ width: `${d.pct}%`, background: color }} />
+                        <div className="h-full rounded-full" style={{ width: `${d.fillPct}%`, background: color }} />
                       </div>
                     </div>
                   );
                 })}
               </div>
+              {lowAreas.length ? (
               <div className="flex gap-[10px] rounded-2xl border border-[#EFD3C0] bg-[#F8E7DB] p-[13px]">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C7622F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-[1px] shrink-0">
                   <path d="M12 3l9 16H3l9-16z" />
                   <path d="M12 9v5M12 17v.01" />
                 </svg>
-                <div className="text-xs font-light leading-[1.65] text-[#7A3A17]">{t('gapAlert')}</div>
+                <div className="text-xs font-light leading-[1.65] text-[#7A3A17]">
+                  {lowAreas.map((a) => pick(a.name)).join(pick(['، ', ', ']))}{' '}
+                  {pick([`أقل من ${num(LOW_FILL_PCT)}٪ تلبية — تحتاج أخصائيين إضافيين.`, `under ${LOW_FILL_PCT}% fill — more therapists needed there.`])}
+                </div>
               </div>
+              ) : null}
             </div>
           </div>
 
@@ -138,6 +157,9 @@ export function Overview() {
                 </button>
               </div>
               <div className="flex flex-col gap-[10px]">
+                {alerts.length === 0 ? (
+                  <div className="text-[12.5px] font-light text-[#93A29F]">{pick(['لا شيء يحتاج تدخّلاً الآن', 'Nothing needs attention right now'])}</div>
+                ) : null}
                 {alerts.map((a) => (
                   <div
                     key={pick(a.title)}
@@ -155,7 +177,7 @@ export function Overview() {
                       <div className="text-xs font-light leading-[1.5] text-[#6B807C]">{pick(a.body)}</div>
                     </div>
                     <button
-                      onClick={() => showToast(pick(a.toastMsg))}
+                      onClick={() => navigate(a.to)}
                       className="shrink-0 rounded-[11px] px-[13px] py-2 text-xs font-semibold active:scale-[.97]"
                       style={{ background: a.hot ? '#C7622F' : '#F6F2EC', color: a.hot ? '#F8E7DB' : '#4F6663' }}
                     >
@@ -169,14 +191,17 @@ export function Overview() {
             <div className="flex flex-col gap-4 rounded-[22px] border border-[#E8E0D5] bg-white p-[21px]">
               <div className="text-[16.5px] font-semibold">{t('topTherapists')}</div>
               <div className="flex flex-col gap-[2px]">
+                {leaders.length === 0 ? (
+                  <div className="text-[12.5px] font-light text-[#93A29F]">{pick(['لا جلسات مكتملة في هذه الفترة', 'No completed sessions in this period'])}</div>
+                ) : null}
                 {leaders.map((p, i) => (
-                  <div key={pick(p.name)} className="flex items-center gap-3 border-b border-[#F0EAE0] py-[11px] last:border-0">
+                  <div key={p.name} className="flex items-center gap-3 border-b border-[#F0EAE0] py-[11px] last:border-0">
                     <div className="w-[22px] shrink-0 text-[12.5px] font-semibold text-[#C4B9A8]">{num(i + 1)}</div>
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E3EDE9] text-xs font-semibold text-[#0E5F55]">
-                      {pick(p.initials)}
+                      {p.initials || p.name.replace(/^(د\.|Dr\.)\s*/, '').slice(0, 1)}
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
-                      <div className="truncate text-[13.5px] font-semibold">{pick(p.name)}</div>
+                      <div className="truncate text-[13.5px] font-semibold">{p.name}</div>
                       <div className="text-[11.5px] font-light text-[#93A29F]">
                         {num(p.sessions)} {pick(['جلسة', 'sessions'])}
                       </div>

@@ -1,11 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/bi.dart';
+import '../../models/chat_message.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
 
+/// One-tap suggestions shown above the composer, per side of the chat.
+const _patientReplies = <Bi>[
+  Bi('تمام، بستناك', 'Great, see you then'),
+  Bi('بتأخر ١٠ دقايق', 'I will be 10 min late'),
+  Bi('المصعد معطّل', 'The lift is out'),
+  Bi('عندي ألم اليوم', 'I am in pain today'),
+];
+const _therapistReplies = <Bi>[
+  Bi('أنا في الطريق', 'I am on my way'),
+  Bi('وصلت، أنا تحت البيت', 'I have arrived, I am downstairs'),
+  Bi('بتأخر ١٠ دقايق', 'I will be 10 min late'),
+  Bi('جهّز مساحة فارغة ومنشفة لو سمحت', 'Please have some floor space and a towel ready'),
+];
+
+/// Chat with the other party of a booking. Patients reach it with the
+/// therapist selected ([AppState.selectedProviderId]); therapists call
+/// [AppState.openChat] first. New messages arrive over the realtime socket;
+/// while it is down the thread is re-fetched every 20 s instead.
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
 
@@ -15,33 +36,58 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final controller = TextEditingController();
+  late final AppState _app;
+  Timer? _poll;
+  bool _resolving = true;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final app = pv.Provider.of<AppState>(context, listen: false);
-      if (app.selectedProviderId.isNotEmpty) {
-        app.loadChatThread(app.selectedProviderId);
-        if (app.selectedProviderDetail == null) {
-          app.loadSelectedProvider();
-        }
+    _app = pv.Provider.of<AppState>(context, listen: false);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  Future<void> _start() async {
+    final app = _app;
+    if (app.isPatient && app.selectedProviderId.isNotEmpty) {
+      if (app.selectedProviderDetail?.id != app.selectedProviderId) {
+        await app.loadSelectedProvider();
       }
+      final p = app.selectedProviderDetail;
+      if (p != null && p.id == app.selectedProviderId) {
+        app.openChat(ChatPartner(id: p.id, name: p.name, initials: p.initials));
+      }
+    }
+    if (!mounted) return;
+    setState(() => _resolving = false);
+    final partner = app.chatPartner;
+    if (partner == null) return;
+    app.loadChatThread(partner.id);
+    app.loadChatPresence(partner.id);
+    _poll = Timer.periodic(const Duration(seconds: 20), (_) {
+      app.loadChatPresence(partner.id);
+      if (!app.realtime.connected) app.loadChatThread(partner.id, quiet: true);
     });
   }
 
   @override
   void dispose() {
+    _poll?.cancel();
+    _app.closeChat();
     controller.dispose();
     super.dispose();
   }
 
-  void _send([String? text]) {
-    final app = pv.Provider.of<AppState>(context, listen: false);
+  Future<void> _send([String? text]) async {
+    final partner = _app.chatPartner;
     final body = text ?? controller.text;
-    if (body.trim().isEmpty || app.selectedProviderId.isEmpty) return;
-    app.sendChatMessage(app.selectedProviderId, body);
-    controller.clear();
+    if (body.trim().isEmpty || partner == null) return;
+    if (text == null) controller.clear();
+    final sent = await _app.sendChatMessage(partner.id, body);
+    // Give the typed text back so it isn't lost.
+    if (!sent && text == null && controller.text.isEmpty) {
+      controller.text = body;
+    }
   }
 
   @override
@@ -49,11 +95,22 @@ class _ChatScreenState extends State<ChatScreen> {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final lang = app.lang;
-    final p = app.selectedProviderDetail;
+    final p = app.chatPartner;
+    final quickReplies = app.isTherapist ? _therapistReplies : _patientReplies;
 
     if (p == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: _resolving
+              ? const CircularProgressIndicator()
+              : Text(lang == 'ar' ? 'تعذّر فتح المحادثة' : 'Could not open this chat',
+                  style: const TextStyle(color: KColors.muted)),
+        ),
+      );
     }
+    final online = app.chatPartnerOnline;
+    final statusColor = online ? KColors.success : KColors.mutedFainter;
 
     return Scaffold(
       appBar: AppBar(
@@ -72,9 +129,12 @@ class _ChatScreenState extends State<ChatScreen> {
                 Text(p.name.pick(lang), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                 Row(
                   children: [
-                    Container(width: 7, height: 7, decoration: const BoxDecoration(color: KColors.success, shape: BoxShape.circle)),
+                    Container(width: 7, height: 7, decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)),
                     const SizedBox(width: 5),
-                    Text(lang == 'ar' ? 'متصل الآن' : 'Online', style: const TextStyle(fontSize: 11.5, color: KColors.success)),
+                    Text(
+                      online ? (lang == 'ar' ? 'متصل الآن' : 'Online') : (lang == 'ar' ? 'غير متصل' : 'Offline'),
+                      style: TextStyle(fontSize: 11.5, color: statusColor),
+                    ),
                   ],
                 ),
               ],
@@ -85,11 +145,19 @@ class _ChatScreenState extends State<ChatScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView.builder(
+            child: app.chatMessages.isEmpty
+                ? Center(
+                    child: app.chatLoading
+                        ? const CircularProgressIndicator()
+                        : Text(lang == 'ar' ? 'ابدأ المحادثة' : 'Say hello', style: const TextStyle(color: KColors.muted)),
+                  )
+                : ListView.builder(
+              // Reversed so the newest message stays in view as more arrive.
+              reverse: true,
               padding: const EdgeInsets.all(18),
               itemCount: app.chatMessages.length,
               itemBuilder: (context, i) {
-                final m = app.chatMessages[i];
+                final m = app.chatMessages[app.chatMessages.length - 1 - i];
                 return Align(
                   alignment: m.fromPatient ? Alignment.centerRight : Alignment.centerLeft,
                   child: Container(
@@ -129,10 +197,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     height: 36,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      itemCount: MockData.quickReplies.length,
+                      itemCount: quickReplies.length,
                       separatorBuilder: (context, i) => const SizedBox(width: 8),
                       itemBuilder: (context, i) {
-                        final label = MockData.quickReplies[i].pick(lang);
+                        final label = quickReplies[i].pick(lang);
                         return Material(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(99),

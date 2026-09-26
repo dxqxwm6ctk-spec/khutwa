@@ -1,16 +1,13 @@
 import type {
   ApiAppointment,
   ApiAppointmentStatus,
-  ApiFinance,
-  ApiOverview,
-  ApiPayout,
+  ApiInsights,
   ApiVerificationQueueItem,
   Bi,
   BookingRecord,
   Kpi,
   OpsStatus,
   OpsTab,
-  Transaction,
   VerificationQueueItem,
   VerifyStage,
 } from '../types';
@@ -26,49 +23,111 @@ function bi(s: string): Bi {
   return [s, s];
 }
 
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+/** Arabic-Indic digits for the Arabic half of generated copy. */
+function ar(s: string): string {
+  return s.replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+}
+
 // ---------------------------------------------------------------------------
-// Overview -> Kpi[]
-// The backend's /admin/overview returns five plain aggregates with no
-// historical series (no trend %, no sparkline history, no completed-session
-// footnote breakdown) — those are cosmetic flourishes from the mock data that
-// have no backing endpoint yet. Trend/sparkline are zeroed out rather than
-// invented; footers report the real underlying counts we do have.
-export function mapOverviewToKpis(o: ApiOverview): Kpi[] {
-  const flat = [50, 50, 50, 50, 50, 50, 50, 50, 50, 50];
-  return [
-    {
-      label: ['إجمالي المبيعات (هذا الشهر)', 'Gross bookings value (this month)'],
-      value: o.gmvThisMonth,
-      kind: 'money',
-      trendPct: 0,
-      foot: bi(`${o.doneThisMonth} completed sessions`),
-      spark: flat,
-    },
-    {
-      label: ['الحجوزات هذا الشهر', 'Appointments this month'],
-      value: o.appointmentsThisMonth,
-      kind: 'count',
-      trendPct: 0,
-      foot: bi(`${o.doneThisMonth} completed`),
-      spark: flat,
-    },
-    {
-      label: ['أخصائيون نشطون', 'Active therapists'],
-      value: o.activeTherapists,
-      kind: 'count',
-      trendPct: 0,
-      foot: bi('Currently available'),
-      spark: flat,
-    },
-    {
-      label: ['مرضى جدد هذا الشهر', 'New patients this month'],
-      value: o.newPatientsThisMonth,
-      kind: 'count',
-      trendPct: 0,
-      foot: bi('Signed up this month'),
-      spark: flat,
-    },
-  ];
+// Insights -> Kpi[] / alerts
+
+const kpiLabels: Record<ApiInsights['kpis'][number]['key'], Bi> = {
+  gmv: ['قيمة الجلسات المكتملة', 'Completed sessions value'],
+  bookings: ['طلبات الحجز', 'Booking requests'],
+  therapists: ['أخصائيون متاحون الآن', 'Therapists available now'],
+  fillRate: ['نسبة تلبية الطلبات', 'Request fill rate'],
+  newPatients: ['مرضى جدد', 'New patients'],
+};
+
+function kpiFoot(key: ApiInsights['kpis'][number]['key'], foot: number): Bi {
+  switch (key) {
+    case 'gmv':
+    case 'bookings':
+      return [ar(`${foot} جلسة مكتملة`), `${foot} completed sessions`];
+    case 'therapists':
+      return [ar(`من أصل ${foot} موثّقاً`), `of ${foot} verified`];
+    case 'fillRate':
+      return [ar(`${foot} طلباً بدون تلبية`), `${foot} requests went unfilled`];
+    default:
+      return ['', ''];
+  }
+}
+
+/** The four headline cards; trend is vs. the previous period of equal length. */
+export function mapInsightsToKpis(i: ApiInsights): Kpi[] {
+  return i.kpis
+    .filter((k) => k.key !== 'newPatients')
+    .map((k) => ({
+      label: kpiLabels[k.key],
+      value: k.value,
+      kind: k.kind,
+      trendPct: k.trendPct,
+      foot: kpiFoot(k.key, k.foot),
+      spark: k.spark,
+    }));
+}
+
+export interface InsightAlert {
+  glyph: Bi;
+  title: Bi;
+  body: Bi;
+  action: Bi;
+  hot: boolean;
+  /** Dashboard route where the admin can act on it. */
+  to: string;
+}
+
+export function mapInsightsToAlerts(i: ApiInsights): InsightAlert[] {
+  return i.alerts.map((a): InsightAlert => {
+    switch (a.kind) {
+      case 'unfilled':
+        return {
+          glyph: ['ط', '!'],
+          title: [ar(`${a.count} طلبات بانتظار رد الأخصائي`), `${a.count} requests awaiting a therapist`],
+          body: [ar(`أقدمها منذ ${a.oldestMinutes} دقيقة`), `Oldest waiting ${a.oldestMinutes} min`],
+          action: ['عرض', 'View'],
+          hot: a.hot,
+          to: '/ops',
+        };
+      case 'licence':
+        return {
+          glyph: ['ر', 'L'],
+          title: [ar(`${a.count} ترخيص منتهٍ`), `${a.count} expired licence${a.count > 1 ? 's' : ''}`],
+          body: bi(a.names.join('، ')),
+          action: ['راجع', 'Review'],
+          hot: a.hot,
+          to: '/verify',
+        };
+      case 'lowReviews':
+        return {
+          glyph: ['ت', '★'],
+          title: [ar(`${a.count} تقييم منخفض`), `${a.count} low rating${a.count > 1 ? 's' : ''}`],
+          body: ['تقييمات بنجمتين أو أقل في هذه الفترة', 'Two stars or fewer in this period'],
+          action: ['راجع', 'Review'],
+          hot: a.hot,
+          to: '/quality',
+        };
+      case 'commissions':
+        return {
+          glyph: ['ع', '$'],
+          title: [ar(`عمولات مستحقة على الأخصائيين`), `Commission due from therapists`],
+          body: [ar(`${a.amount} د.أ عن ${a.count} جلسة`), `${a.amount} JOD from ${a.count} sessions`],
+          action: ['راجع', 'Review'],
+          hot: a.hot,
+          to: '/finance',
+        };
+      case 'verification':
+        return {
+          glyph: ['و', 'V'],
+          title: [ar(`${a.count} طلبات توثيق`), `${a.count} verification request${a.count > 1 ? 's' : ''}`],
+          body: ['أخصائيون بانتظار المراجعة', 'Therapists waiting for review'],
+          action: ['راجع', 'Review'],
+          hot: a.hot,
+          to: '/verify',
+        };
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -165,19 +224,3 @@ export function mapVerificationItem(v: ApiVerificationQueueItem): VerificationQu
   };
 }
 
-// ---------------------------------------------------------------------------
-// Finance -> Transaction[] (payout list)
-
-export function mapPayoutToTransaction(p: ApiPayout): Transaction {
-  return {
-    initials: bi(initialsOf(p.therapist.user.name)),
-    name: bi(p.therapist.user.name),
-    meta: bi(p.status === 'SETTLED' ? `Settled ${p.settledAt ? new Date(p.settledAt).toLocaleDateString() : ''}` : 'Pending'),
-    amount: p.amount,
-    onHold: false,
-  };
-}
-
-export function mapFinanceTotals(f: ApiFinance) {
-  return f.totals;
-}

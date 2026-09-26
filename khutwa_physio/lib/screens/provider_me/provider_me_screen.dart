@@ -9,20 +9,90 @@ import '../../theme/colors.dart';
 /// The provider (therapist) "me" / profile tab: identity card, language
 /// toggle, settings rows, and auto-accept switch. Ported from
 /// khutwa_provider's screens/me_screen.dart.
-class ProviderMeScreen extends StatelessWidget {
+class ProviderMeScreen extends StatefulWidget {
   const ProviderMeScreen({super.key});
+
+  @override
+  State<ProviderMeScreen> createState() => _ProviderMeScreenState();
+}
+
+class _ProviderMeScreenState extends State<ProviderMeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final app = pv.Provider.of<AppState>(context, listen: false);
+      if (app.myProfile == null) app.loadMyProfile();
+    });
+  }
+
+  Future<void> _setServiceArea(BuildContext context, AppState app) async {
+    final ar = app.isArabic;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ar ? 'تعيين موقعك الحالي كنقطة انطلاق؟' : 'Use your current location as your base?'),
+        content: Text(ar
+            ? 'يُستخدم لحساب المسافة للمرضى ولعرضك على الخريطة (بدقة تقريبية ~١ كم).'
+            : 'Used for patient distances and the map (shown to patients rounded to ~1 km).'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ar ? 'إلغاء' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(ar ? 'تعيين' : 'Set')),
+        ],
+      ),
+    );
+    if (ok == true && await app.setServiceLocationHere()) {
+      app.showToast(ar ? 'تم تحديث نقطة الانطلاق' : 'Base location updated');
+    }
+  }
+
+  /// Settings-row subtitles from the therapist's own profile; '—' until it
+  /// loads or when the field was never filled in.
+  static String _rowMeta(Map<String, dynamic>? raw, String key, bool arabic) {
+    if (raw == null) return '—';
+    String str(String k) => (raw[k] as String?)?.trim() ?? '';
+    final String value;
+    switch (key) {
+      case 'hours':
+        value = str(arabic ? 'availabilityHoursAr' : 'availabilityHoursEn');
+      case 'zone':
+        final area = str(arabic ? 'areaAr' : 'areaEn');
+        final km = (raw['serviceRadiusKm'] as num?)?.round();
+        value = [
+          if (km != null) arabic ? '$km كم' : '$km km',
+          if (area.isNotEmpty) area,
+        ].join(arabic ? ' من ' : ' from ');
+      case 'spec':
+        value = str(arabic ? 'specialtyAr' : 'specialtyEn');
+      case 'license':
+        final until = DateTime.tryParse(raw['licenseValidUntil'] as String? ?? '');
+        final number = str('licenseNumber');
+        value = [
+          if (number.isNotEmpty) number,
+          if (until != null) arabic ? 'سارية حتى ${until.year}' : 'Valid until ${until.year}',
+        ].join(' — ');
+      case 'bank':
+        final bank = str('bankName');
+        final last4 = str('bankAccountLast4');
+        value = [if (bank.isNotEmpty) bank, if (last4.isNotEmpty) '••$last4'].join(' ');
+      default:
+        value = '';
+    }
+    return value.isEmpty ? '—' : value;
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final arabic = app.isArabic;
+    final profile = app.myProfile;
     final meRows = [
-      (arabic ? 'و' : 'H', t.providerRowAvail, t.providerRowAvailM),
-      (arabic ? 'ن' : 'Z', t.providerRowZone, t.providerRowZoneM),
-      (arabic ? 'ت' : 'S', t.providerRowSpec, t.providerRowSpecM),
-      (arabic ? 'ر' : 'L', t.providerRowLicense, t.providerRowLicenseM),
-      (arabic ? 'ب' : 'B', t.providerRowBank, t.providerRowBankM),
+      (arabic ? 'و' : 'H', t.providerRowAvail, _rowMeta(app.myProfileRaw, 'hours', arabic)),
+      (arabic ? 'ن' : 'Z', t.providerRowZone, _rowMeta(app.myProfileRaw, 'zone', arabic)),
+      (arabic ? 'ت' : 'S', t.providerRowSpec, _rowMeta(app.myProfileRaw, 'spec', arabic)),
+      (arabic ? 'ر' : 'L', t.providerRowLicense, _rowMeta(app.myProfileRaw, 'license', arabic)),
+      (arabic ? 'ب' : 'B', t.providerRowBank, _rowMeta(app.myProfileRaw, 'bank', arabic)),
       (arabic ? 'م' : '?', t.providerRowHelp, t.providerRowHelpM),
     ];
 
@@ -54,7 +124,7 @@ class ProviderMeScreen extends StatelessWidget {
                               height: 58,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(18)),
-                              child: Text(t.providerMeInitials, style: const TextStyle(color: KColors.bg, fontSize: 17, fontWeight: FontWeight.w600)),
+                              child: Text(profile?.initials.pick(app.lang) ?? '', style: const TextStyle(color: KColors.bg, fontSize: 17, fontWeight: FontWeight.w600)),
                             ),
                             const SizedBox(width: 14),
                             Expanded(
@@ -62,12 +132,13 @@ class ProviderMeScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(t.providerMeName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: KColors.bg)),
+                                  Text(profile?.name.pick(app.lang) ?? app.userName ?? '', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: KColors.bg)),
                                   const SizedBox(height: 4),
-                                  Text(t.providerMeSpec, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.66), height: 1.5)),
+                                  Text(profile?.spec.pick(app.lang) ?? '', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.66), height: 1.5)),
                                 ],
                               ),
                             ),
+                            if (app.myVerified)
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                               decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
@@ -82,9 +153,8 @@ class ProviderMeScreen extends StatelessWidget {
                             decoration: BoxDecoration(border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.14)))),
                             child: Row(
                               children: [
-                                _MeStat(value: arabic ? '4.9' : '4.9', label: t.providerStatRating, color: KColors.providerGold),
-                                _MeStat(value: '640+', label: t.providerStatTotal, color: KColors.bg),
-                                _MeStat(value: arabic ? '94٪' : '94%', label: t.providerStatAccept, color: KColors.bg),
+                                _MeStat(value: profile == null ? '—' : profile.rating.toStringAsFixed(1), label: t.providerStatRating, color: KColors.providerGold),
+                                _MeStat(value: profile == null ? '—' : '${profile.sessionsCount}', label: t.providerStatTotal, color: KColors.bg),
                               ],
                             ),
                           ),
@@ -136,7 +206,10 @@ class ProviderMeScreen extends StatelessWidget {
                         ),
                         for (var i = 0; i < meRows.length; i++)
                           InkWell(
-                            onTap: () => app.showToast(t.providerTRow),
+                            // Only the service area is editable from here (it
+                            // uses the current location); the other rows are
+                            // read-only until they get their own screens.
+                            onTap: i == 1 ? () => _setServiceArea(context, app) : null,
                             child: Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(border: Border(bottom: BorderSide(color: KColors.cardBorderSoft))),
@@ -161,7 +234,7 @@ class ProviderMeScreen extends StatelessWidget {
                                       ],
                                     ),
                                   ),
-                                  const Icon(Icons.chevron_right, color: KColors.dashedBorder),
+                                  if (i == 1) const Icon(Icons.my_location_rounded, size: 18, color: KColors.teal),
                                 ],
                               ),
                             ),

@@ -1,13 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart' as pv;
 
 import '../../l10n/app_localizations.dart';
+import '../../models/bi.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
+import '../../models/visit.dart';
+import '../../widgets/attachments.dart';
 import '../../widgets/fake_map.dart';
+import '../../widgets/khutwa_map.dart';
+import '../../widgets/reschedule_sheet.dart';
 
 class TrackScreen extends StatefulWidget {
   const TrackScreen({super.key});
@@ -17,27 +24,64 @@ class TrackScreen extends StatefulWidget {
 }
 
 class _TrackScreenState extends State<TrackScreen> {
-  int eta = 14;
-  Timer? _timer;
+  Timer? _poll;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (eta > 1) setState(() => eta -= 1);
-    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final app = pv.Provider.of<AppState>(context, listen: false);
       if (app.selectedProviderDetail == null && app.selectedProviderId.isNotEmpty) {
         app.loadSelectedProvider();
       }
+      app.loadTrackedAppointment();
+      app.loadConfig();
+    });
+    // Refresh every 10 s: the timeline follows the therapist's actions, and
+    // while they're on the way the map pin follows their shared position.
+    _poll = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted) pv.Provider.of<AppState>(context, listen: false).loadTrackedAppointment();
     });
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _poll?.cancel();
     super.dispose();
+  }
+
+  static const _order = ['PENDING', 'CONFIRMED', 'EN_ROUTE', 'ARRIVED', 'IN_SESSION', 'DONE'];
+
+  String _hm(DateTime t, bool ar) {
+    final h12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final text = '$h12:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? (ar ? 'ص' : 'AM') : (ar ? 'م' : 'PM')}';
+    return ar ? arabicDigits(text) : text;
+  }
+
+  Future<void> _confirmCancel(BuildContext context, AppState app, String id, bool ar, {int fee = 0}) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ar ? 'إلغاء الحجز؟' : 'Cancel this booking?'),
+        content: fee > 0
+            ? Text(ar
+                ? 'الموعد بعد أقل من ${app.lateCancelWindowHours} ساعات، لذلك يُضاف رسم إلغاء متأخر $fee د.أ يُدفع مع زيارتك القادمة.'
+                : 'The visit is less than ${app.lateCancelWindowHours} hours away, so a $fee JOD late-cancellation fee applies, paid with your next visit.')
+            : null,
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ar ? 'تراجع' : 'Keep it')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(ar ? 'إلغاء الحجز' : 'Cancel booking', style: const TextStyle(color: KColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (await app.cancelAppointment(id) && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.toastCancelled)));
+      context.pop();
+    }
   }
 
   @override
@@ -47,27 +91,94 @@ class _TrackScreenState extends State<TrackScreen> {
     final lang = app.lang;
     final ar = lang == 'ar';
     final p = app.selectedProviderDetail;
-    final arrived = eta <= 4;
-    final step = arrived ? 3 : 2;
+    final a = app.trackedAppointment;
 
-    if (p == null) {
+    if (p == null || a == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    final status = a['status'] as String? ?? 'PENDING';
+    final ended = status == 'CANCELLED' || status == 'DECLINED';
+    final history = <String, DateTime>{
+      for (final h in (a['statusHistory'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+        h['status'] as String: DateTime.parse(h['createdAt'] as String).toLocal(),
+    };
+    final scheduledAt = DateTime.tryParse(a['scheduledAt'] as String? ?? '')?.toLocal();
+    // EN_ROUTE is a legacy status no screen sets; treat it as confirmed.
+    final reached = _order.indexOf(status);
+    String when(String st, String fallback) => history[st] != null ? _hm(history[st]!, ar) : fallback;
+
     final steps = [
-      (t.stepConfirmed, ar ? '٤:٤٨ م' : '4:48 PM'),
-      (t.stepOnTheWay, arrived ? (ar ? 'وصل قريب من بابك' : 'Almost at your door') : (ar ? 'يتحرك الآن' : 'Leaving now')),
-      (t.stepArrived, ar ? '٦٠ دقيقة' : '60 minutes'),
-      (t.stepComplete, ar ? 'بعد الجلسة' : 'After the session'),
+      (ar ? 'تم إرسال الطلب' : 'Request sent', when('PENDING', '')),
+      (t.stepConfirmed, when('CONFIRMED', ar ? 'بانتظار موافقة الأخصائي' : 'Waiting for the therapist')),
+      (t.stepOnTheWay, when('EN_ROUTE', '')),
+      (ar ? 'وصل الأخصائي' : 'Therapist arrived', when('ARRIVED', scheduledAt == null ? '' : '${ar ? "الموعد" : "Scheduled"} ${_hm(scheduledAt, ar)}')),
+      (t.stepArrived, when('IN_SESSION', '')),
+      (t.stepComplete, when('DONE', ar ? 'بعد الجلسة' : 'After the session')),
     ];
+
+    final headline = switch (status) {
+      'PENDING' => ar ? 'بانتظار تأكيد ${p.name.pick(lang)}' : 'Waiting for ${p.name.pick(lang)} to confirm',
+      'CONFIRMED' => ar ? '${p.name.pick(lang)} أكّد موعدك' : '${p.name.pick(lang)} confirmed your visit',
+      'EN_ROUTE' => ar ? '${p.name.pick(lang)} في الطريق إليك' : '${p.name.pick(lang)} is on the way',
+      'ARRIVED' => ar ? '${p.name.pick(lang)} وصل' : '${p.name.pick(lang)} has arrived',
+      'IN_SESSION' => ar ? 'الجلسة جارية' : 'Session in progress',
+      'DONE' => ar ? 'اكتملت الجلسة' : 'Session complete',
+      'DECLINED' => ar ? 'تعذّر على الأخصائي قبول الحجز' : 'The therapist couldn\'t take this booking',
+      _ => ar ? 'تم إلغاء الحجز' : 'Booking cancelled',
+    };
+    var pill = scheduledAt == null
+        ? ''
+        : '${ar ? "الموعد" : "Visit at"} ${_hm(scheduledAt, ar)}';
+    final canCancel = status == 'PENDING' || status == 'CONFIRMED';
+    final address = a['address'] as Map<String, dynamic>?;
+    final home = address?['lat'] != null && address?['lng'] != null
+        ? LatLng((address!['lat'] as num).toDouble(), (address['lng'] as num).toDouble())
+        : null;
+    final live = status == 'EN_ROUTE' && a['therapistLat'] != null && a['therapistLng'] != null
+        ? LatLng((a['therapistLat'] as num).toDouble(), (a['therapistLng'] as num).toDouble())
+        : null;
+    final km = home != null && live != null ? const Distance().as(LengthUnit.Meter, home, live) / 1000 : null;
+    if (km != null) {
+      pill = ar
+          ? 'على بُعد ${arabicDigits(km.toStringAsFixed(1))} كم'
+          : '${km.toStringAsFixed(1)} km away';
+    }
+    final mapPoints = [?home, ?live];
+    final phone = ((a['therapist'] as Map<String, dynamic>?)?['user'] as Map<String, dynamic>?)?['phone'] as String? ?? '';
 
     return Scaffold(
       body: Column(
         children: [
           SizedBox(
             height: 280,
-            child: FakeMapBackground(
-              child: SafeArea(
+            child: Stack(
+              children: [
+                if (mapPoints.isEmpty)
+                  const FakeMapBackground()
+                else
+                  KhutwaMap(
+                    // Rebuild when the pin set changes so the view refits.
+                    key: ValueKey(mapPoints.length),
+                    fitPoints: mapPoints,
+                    fitPadding: const EdgeInsets.fromLTRB(50, 90, 50, 60),
+                    zoom: 15,
+                    layers: [
+                      MarkerLayer(markers: [
+                        if (home != null)
+                          Marker(
+                            point: home,
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.topCenter,
+                            child: const Icon(Icons.home_rounded, size: 34, color: KColors.orange),
+                          ),
+                        if (live != null)
+                          Marker(point: live, width: 30, height: 30, child: const MapDot(color: KColors.teal, icon: Icons.directions_car)),
+                      ]),
+                    ],
+                  ),
+                SafeArea(
                 bottom: false,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -83,6 +194,7 @@ class _TrackScreenState extends State<TrackScreen> {
                         ),
                       ),
                       const SizedBox(width: 10),
+                      if (pill.isNotEmpty)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(
@@ -91,7 +203,7 @@ class _TrackScreenState extends State<TrackScreen> {
                           border: Border.all(color: KColors.cardBorder),
                         ),
                         child: Text(
-                          arrived ? (ar ? 'وصل — على الباب' : 'Arrived — at your door') : t.arrivesIn(eta),
+                          pill,
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: KColors.teal),
                         ),
                       ),
@@ -99,6 +211,7 @@ class _TrackScreenState extends State<TrackScreen> {
                   ),
                 ),
               ),
+              ],
             ),
           ),
           Expanded(
@@ -109,23 +222,26 @@ class _TrackScreenState extends State<TrackScreen> {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 26),
-              child: ListView(
+              child: RefreshIndicator(
+                onRefresh: app.loadTrackedAppointment,
+                child: ListView(
                 children: [
                   Center(
                     child: Container(width: 44, height: 4, decoration: BoxDecoration(color: KColors.dashedBorder, borderRadius: BorderRadius.circular(99))),
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    arrived ? (ar ? '${p.name.pick(lang)} وصلت' : '${p.name.pick(lang)} has arrived') : (ar ? '${p.name.pick(lang)} في الطريق إلك' : '${p.name.pick(lang)} is on the way'),
-                    style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+                    headline,
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ended ? KColors.error : KColors.ink),
                   ),
                   const SizedBox(height: 20),
+                  if (!ended)
                   for (var i = 0; i < steps.length; i++)
                     _TimelineStep(
                       title: steps[i].$1,
                       meta: steps[i].$2,
-                      done: i < step,
-                      active: i == step - 1,
+                      done: i < reached || (i == reached && status == 'DONE'),
+                      active: i == reached,
                       last: i == steps.length - 1,
                     ),
                   const SizedBox(height: 6),
@@ -146,7 +262,8 @@ class _TrackScreenState extends State<TrackScreen> {
                           borderRadius: BorderRadius.circular(15),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(15),
-                            onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.callTherapist))),
+                            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(phone.isEmpty ? t.callTherapist : '${t.callTherapist}: $phone'))),
                             child: const SizedBox(width: 46, height: 46, child: Icon(Icons.call_outlined, color: KColors.teal)),
                           ),
                         ),
@@ -164,16 +281,40 @@ class _TrackScreenState extends State<TrackScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Center(
-                    child: TextButton(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.toastCancelled)));
-                        context.pop();
-                      },
-                      child: Text(t.cancelBooking, style: const TextStyle(color: KColors.error, fontWeight: FontWeight.w600)),
-                    ),
+                  Text(ar ? 'المرفقات' : 'Attachments', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
+                  AttachmentList(
+                    appointmentId: a['id'] as String,
+                    files: [
+                      for (final f in (a['files'] as List<dynamic>? ?? const []))
+                        VisitFile.fromJson(f as Map<String, dynamic>),
+                    ],
+                    canUpload: !ended && status != 'DONE',
                   ),
+                  const SizedBox(height: 12),
+                  if (canCancel)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        TextButton(
+                          onPressed: () => showRescheduleSheet(
+                            context,
+                            appointmentId: a['id'] as String,
+                            therapistId: p.id,
+                            durationMinutes: (a['durationMinutes'] as num?)?.toInt() ?? 60,
+                            current: scheduledAt,
+                          ),
+                          child: Text(ar ? 'تغيير الموعد' : 'Reschedule', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        ),
+                        TextButton(
+                          onPressed: () => _confirmCancel(context, app, a['id'] as String, ar,
+                              fee: app.lateCancelFeeFor(status, scheduledAt)),
+                          child: Text(t.cancelBooking, style: const TextStyle(color: KColors.error, fontWeight: FontWeight.w600)),
+                        ),
+                      ],
+                    ),
                 ],
+              ),
               ),
             ),
           ),

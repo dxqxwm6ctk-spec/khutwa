@@ -11,12 +11,14 @@ import {
 import { PaymentCollection, PaymentMethodType, Role, SessionMode } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
-  ArrayNotEmpty,
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsISO8601,
+  IsLatitude,
+  IsLongitude,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -32,6 +34,11 @@ import {
 } from '../auth/jwt-auth.guard';
 import { AppointmentsService } from './appointments.service';
 
+// Patients pay the therapist in cash after the session; there is no payment
+// gateway yet. Add CARD/CLIQ (and APP collection) here once one is wired up.
+const ACCEPTED_PAYMENT_METHODS: PaymentMethodType[] = [PaymentMethodType.CASH];
+const ACCEPTED_COLLECTIONS: PaymentCollection[] = [PaymentCollection.CASH];
+
 class CreateAppointmentDto {
   @IsString() @IsNotEmpty() therapistId!: string;
   @IsOptional() @IsString() familyMemberId?: string;
@@ -43,7 +50,9 @@ class CreateAppointmentDto {
   @IsString() @IsNotEmpty() conditionEn!: string;
   @IsOptional() @IsString() patientNoteAr?: string;
   @IsOptional() @IsString() patientNoteEn?: string;
-  @IsOptional() @IsEnum(PaymentMethodType) paymentMethod?: PaymentMethodType;
+  @IsOptional()
+  @IsIn(ACCEPTED_PAYMENT_METHODS, { message: 'Only cash payment is available for now' })
+  paymentMethod?: PaymentMethodType;
 }
 
 class ExerciseCheckDto {
@@ -65,12 +74,22 @@ class SessionUpdateDto {
 }
 
 class WrapUpDto {
+  // May be empty: a therapist can close a visit without assigning homework.
   @IsArray()
-  @ArrayNotEmpty()
   @IsString({ each: true })
   homePlanSelected!: string[];
 
-  @IsEnum(PaymentCollection) paymentCollection!: PaymentCollection;
+  @IsIn(ACCEPTED_COLLECTIONS, { message: 'Only cash collection is available for now' })
+  paymentCollection!: PaymentCollection;
+}
+
+class RescheduleDto {
+  @IsISO8601() scheduledAt!: string;
+}
+
+class LocationDto {
+  @Type(() => Number) @IsLatitude() lat!: number;
+  @Type(() => Number) @IsLongitude() lng!: number;
 }
 
 class ReviewDto {
@@ -90,6 +109,14 @@ export class AppointmentsController {
     return this.appointments.create(user.id, dto);
   }
 
+  /** Unpaid late-cancellation fees that the patient's next visit will
+   * include (shown on the booking summary before they confirm). */
+  @Get('late-fees')
+  @Roles(Role.PATIENT)
+  lateFees(@CurrentUser() user: AuthUser) {
+    return this.appointments.outstandingLateFees(user.id);
+  }
+
   @Get('mine')
   @Roles(Role.PATIENT)
   mine(@CurrentUser() user: AuthUser, @Query('tab') tab?: 'upcoming' | 'past') {
@@ -98,14 +125,23 @@ export class AppointmentsController {
 
   @Get('therapist/today')
   @Roles(Role.THERAPIST)
-  therapistToday(@CurrentUser() user: AuthUser) {
-    return this.appointments.therapistToday(user.id);
+  therapistToday(
+    @CurrentUser() user: AuthUser,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.appointments.therapistToday(user.id, { from, to });
   }
 
   @Get('therapist/agenda')
   @Roles(Role.THERAPIST)
-  therapistAgenda(@CurrentUser() user: AuthUser, @Query('date') date: string) {
-    return this.appointments.therapistAgenda(user.id, date);
+  therapistAgenda(
+    @CurrentUser() user: AuthUser,
+    @Query('date') date?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.appointments.therapistAgenda(user.id, { date, from, to });
   }
 
   @Get(':id')
@@ -123,6 +159,18 @@ export class AppointmentsController {
   @Roles(Role.THERAPIST)
   decline(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.appointments.decline(id, user.id);
+  }
+
+  @Patch(':id/en-route')
+  @Roles(Role.THERAPIST)
+  enRoute(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.appointments.markEnRoute(id, user.id);
+  }
+
+  @Post(':id/location')
+  @Roles(Role.THERAPIST)
+  location(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: LocationDto) {
+    return this.appointments.reportLocation(id, user.id, dto.lat, dto.lng);
   }
 
   @Patch(':id/arrived')
@@ -151,6 +199,17 @@ export class AppointmentsController {
   @Roles(Role.THERAPIST)
   wrapUp(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: WrapUpDto) {
     return this.appointments.wrapUp(id, user.id, dto);
+  }
+
+  @Patch(':id/reschedule')
+  reschedule(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: RescheduleDto) {
+    return this.appointments.reschedule(id, user, dto.scheduledAt);
+  }
+
+  @Patch(':id/cancel')
+  @Roles(Role.PATIENT)
+  cancel(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.appointments.cancel(id, user.id);
   }
 
   @Post(':id/review')

@@ -87,14 +87,6 @@ export interface VerificationQueueItem {
   docsComplete: number; // 0-4, how many of the 4 checklist items are pre-checked
 }
 
-export interface Transaction {
-  initials: Bi;
-  name: Bi;
-  meta: Bi;
-  amount: number;
-  onHold: boolean;
-}
-
 export type Severity = 'high' | 'med' | 'low';
 
 export interface Complaint {
@@ -117,14 +109,6 @@ export interface RatingBucket {
   pct: number;
 }
 
-export interface TeamMember {
-  initials: Bi;
-  name: Bi;
-  email: string;
-  role: Bi;
-  owner: boolean;
-}
-
 export interface PriceSetting {
   key: 'home' | 'online' | 'travel' | 'cancel';
   label: Bi;
@@ -137,7 +121,7 @@ export interface PriceSetting {
 }
 
 export interface ToggleSetting {
-  key: 'cash' | 'auto' | 'plan' | 'family' | 'insurance';
+  key: 'auto' | 'plan' | 'family';
   label: Bi;
   meta: Bi;
 }
@@ -225,25 +209,97 @@ export interface ApiVerificationQueueItem {
   user: { id: string; name: string; phone: string; createdAt: string };
 }
 
-export interface ApiPayout {
-  id: string;
-  therapistId: string;
-  appointmentId: string | null;
-  amount: number;
-  status: 'PENDING' | 'SETTLED';
-  createdAt: string;
-  settledAt: string | null;
-  therapist: { userId: string; user: { id: string; name: string } };
-}
-
+/** GET /api/admin/finance — the commission ledger. */
 export interface ApiFinance {
-  payouts: ApiPayout[];
-  totals: {
-    pendingAmount: number;
-    pendingCount: number;
-    settledAmount: number;
-    settledCount: number;
-  };
+  therapists: {
+    therapistId: string;
+    name: string;
+    phone: string;
+    owed: number;
+    owedCount: number;
+    received: number;
+  }[];
+  recent: {
+    id: string;
+    amount: number;
+    pct: number;
+    baseAmount: number;
+    /** Late-cancellation fees collected on this visit, included in amount. */
+    lateFees: number;
+    status: 'PENDING' | 'SETTLED';
+    createdAt: string;
+    settledAt: string | null;
+    therapist: { userId: string; user: { name: string } };
+    appointment: { scheduledAt: string; patient: { name: string } };
+  }[];
+  totals: { owedAmount: number; owedCount: number; receivedAmount: number; receivedCount: number };
 }
 
 export type ApiSettings = Record<string, string>;
+
+// ---------------------------------------------------------------------------
+// GET /api/admin/insights?range=week|month|quarter
+
+export type ApiKpiKey = 'gmv' | 'bookings' | 'therapists' | 'fillRate' | 'newPatients';
+
+export interface ApiInsights {
+  range: 'week' | 'month' | 'quarter';
+  from: string;
+  to: string;
+  kpis: {
+    key: ApiKpiKey;
+    value: number;
+    kind: 'money' | 'count' | 'pct';
+    trendPct: number;
+    /** gmv/bookings: completed sessions; therapists: approved total;
+     *  fillRate: requests nobody took. */
+    foot: number;
+    spark: number[];
+  }[];
+  chart: { start: string; done: number; lost: number; doneH: number; lostH: number }[];
+  areas: { name: Bi; requests: number; fillPct: number }[];
+  alerts: (
+    | { kind: 'unfilled'; hot: boolean; count: number; oldestMinutes: number }
+    | { kind: 'licence'; hot: boolean; count: number; names: string[] }
+    | { kind: 'lowReviews'; hot: boolean; count: number }
+    | { kind: 'commissions'; hot: boolean; count: number; amount: number }
+    | { kind: 'verification'; hot: boolean; count: number }
+  )[];
+  leaders: { name: string; initials: string; rating: number; sessions: number; gmv: number }[];
+  paySplit: { method: 'cash' | 'card' | 'cliq' | 'wallet'; count: number; pct: number }[];
+  takeRate: { homePct: number; onlinePct: number; revenue: number; effectivePct: number };
+  quality: {
+    avgRating: number;
+    avgRatingPrev: number;
+    reviewCount: number;
+    onTimePct: number;
+    arrivedCount: number;
+    cancelPct: number;
+    repeatPct: number;
+    ratingDist: { stars: number; count: number; pct: number }[];
+    lowReviews: {
+      stars: number;
+      textAr: string;
+      textEn: string;
+      createdAt: string;
+      therapist: string;
+      patient: string;
+      appointmentId: string;
+    }[];
+  };
+}
+
+export interface ApiZone {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  active: boolean;
+  sortOrder: number;
+}
+
+export interface ApiTeamMember {
+  id: string;
+  name: string;
+  phone: string;
+  createdAt: string;
+}

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/visit.dart';
 import '../../models/visit_request.dart';
@@ -14,8 +13,21 @@ import '../../theme/colors.dart';
 /// khutwa_provider's screens/today_screen.dart, adapted to read AppState via
 /// pv.Provider.of and copy via AppLocalizations instead of constructor
 /// injection.
-class ProviderTodayScreen extends StatelessWidget {
+class ProviderTodayScreen extends StatefulWidget {
   const ProviderTodayScreen({super.key});
+
+  @override
+  State<ProviderTodayScreen> createState() => _ProviderTodayScreenState();
+}
+
+class _ProviderTodayScreenState extends State<ProviderTodayScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      pv.Provider.of<AppState>(context, listen: false).loadTherapistHome();
+    });
+  }
 
   Color _tagBg(VisitStatus s) => switch (s) {
         VisitStatus.enRoute => KColors.orangeTint,
@@ -29,8 +41,8 @@ class ProviderTodayScreen extends StatelessWidget {
         _ => KColors.teal,
       };
 
-  String _statusLabel(AppLocalizations t, VisitStatus s) => switch (s) {
-        VisitStatus.enRoute => t.providerStEnRoute,
+  String _statusLabel(AppLocalizations t, Visit v) => switch (v.status) {
+        VisitStatus.enRoute => v.hasArrived ? t.providerStLive : t.providerStEnRoute,
         VisitStatus.next => t.providerStNext,
         VisitStatus.done => t.providerStDone,
         VisitStatus.confirmed => t.providerStNext,
@@ -40,10 +52,17 @@ class ProviderTodayScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
-    final requests = MockData.providerRequests.where((r) => app.pendingRequestKeys.contains(r.key)).toList();
-    final hasRequests = app.avail && requests.isNotEmpty;
+    final requests = app.pendingRequests.where((r) => app.pendingRequestKeys.contains(r.key)).toList();
+    // Pending requests are shown even while unavailable: they arrived before
+    // the toggle flipped and still need an answer.
+    final hasRequests = requests.isNotEmpty;
+    final visits = app.todayVisits;
 
-    return SingleChildScrollView(
+    return RefreshIndicator(
+      onRefresh: app.loadTherapistHome,
+      color: KColors.teal,
+      child: SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 26),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,13 +104,23 @@ class ProviderTodayScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                for (var i = 0; i < MockData.todayVisits.length; i++) ...[
+                if (visits.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 28),
+                    child: Center(
+                      child: app.todayLoading && !app.todayLoaded
+                          ? const CircularProgressIndicator(color: KColors.teal)
+                          : Text(t.providerNoVisitsToday,
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w300, color: KColors.muted)),
+                    ),
+                  ),
+                for (var i = 0; i < visits.length; i++) ...[
                   _VisitRow(
-                    visit: MockData.todayVisits[i],
+                    visit: visits[i],
                     arabic: app.isArabic,
-                    tagBg: _tagBg(MockData.todayVisits[i].status),
-                    tagFg: _tagFg(MockData.todayVisits[i].status),
-                    statusLabel: _statusLabel(t, MockData.todayVisits[i].status),
+                    tagBg: _tagBg(visits[i].status),
+                    tagFg: _tagFg(visits[i].status),
+                    statusLabel: _statusLabel(t, visits[i]),
                     onTap: () {
                       app.openVisit(i);
                       context.push('/provider/visit');
@@ -99,54 +128,11 @@ class ProviderTodayScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 11),
                 ],
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(17),
-                  decoration: BoxDecoration(
-                    color: KColors.tealTint,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: KColors.tealTintBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(color: KColors.teal, borderRadius: BorderRadius.circular(13)),
-                        child: const Icon(Icons.add, color: KColors.bg, size: 19),
-                      ),
-                      const SizedBox(width: 13),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(t.providerGapTitle, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: KColors.teal)),
-                            const SizedBox(height: 3),
-                            Text(t.providerGapSub, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Color(0xFF3D5B56))),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: () => app.showToast(t.providerTGap),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: KColors.teal,
-                          foregroundColor: KColors.bg,
-                          elevation: 0,
-                          minimumSize: Size.zero,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        child: Text(t.providerOpen, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -156,6 +142,15 @@ class _Header extends StatelessWidget {
   final AppState app;
   final AppLocalizations t;
   const _Header({required this.app, required this.t});
+
+  String _name(AppState app) => app.myProfile?.name.pick(app.lang) ?? app.userName ?? '';
+
+  String _initials(AppState app) {
+    final p = app.myProfile;
+    if (p != null) return p.initials.pick(app.lang);
+    final n = (app.userName ?? '').trim();
+    return n.isEmpty ? '' : n.substring(0, 1);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -180,7 +175,7 @@ class _Header extends StatelessWidget {
                   borderRadius: BorderRadius.circular(15),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
                 ),
-                child: Text(t.providerMeInitials, style: const TextStyle(color: KColors.bg, fontSize: 15, fontWeight: FontWeight.w600)),
+                child: Text(_initials(app), style: const TextStyle(color: KColors.bg, fontSize: 15, fontWeight: FontWeight.w600)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -190,7 +185,7 @@ class _Header extends StatelessWidget {
                   children: [
                     Text(t.providerGreeting, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.62))),
                     const SizedBox(height: 3),
-                    Text(t.providerMeName, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: KColors.bg)),
+                    Text(_name(app), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: KColors.bg)),
                   ],
                 ),
               ),
@@ -210,6 +205,7 @@ class _Header extends StatelessWidget {
                     clipBehavior: Clip.none,
                     children: [
                       const Icon(Icons.notifications_outlined, color: KColors.bg, size: 18),
+                      if (app.unreadNotificationCount > 0)
                       Positioned(
                         top: -2,
                         right: -2,
@@ -275,15 +271,16 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Builder(builder: (context) {
-            final totalMinutes = MockData.todayVisits.fold<int>(0, (sum, v) => sum + v.durationMinutes);
+            final visits = app.todayVisits;
+            final totalMinutes = visits.fold<int>(0, (sum, v) => sum + v.durationMinutes);
             final hours = totalMinutes / 60;
             final hoursLabel = hours == hours.roundToDouble() ? hours.toStringAsFixed(0) : hours.toStringAsFixed(2);
-            final earnedToday = MockData.todayVisits
+            final earnedToday = visits
                 .where((v) => v.status == VisitStatus.done)
                 .fold<int>(0, (sum, v) => sum + v.fee);
             return Row(
               children: [
-                _StatCard(value: '${MockData.todayVisits.length}', label: t.providerStatVisits, color: KColors.bg),
+                _StatCard(value: '${visits.length}', label: t.providerStatVisits, color: KColors.bg),
                 const SizedBox(width: 9),
                 _StatCard(value: hoursLabel, label: t.providerStatHours, color: KColors.bg),
                 const SizedBox(width: 9),
@@ -392,6 +389,7 @@ class _RequestCard extends StatelessWidget {
                 decoration: BoxDecoration(color: KColors.bg, borderRadius: BorderRadius.circular(99)),
                 child: Text(when, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF4F6663))),
               ),
+              if (where.isNotEmpty)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 decoration: BoxDecoration(color: KColors.bg, borderRadius: BorderRadius.circular(99)),
@@ -411,9 +409,8 @@ class _RequestCard extends StatelessWidget {
                     child: SizedBox(
                       height: 44,
                       child: ElevatedButton(
-                        onPressed: () {
-                          app.acceptRequest(r.key);
-                          app.showToast(t.providerTAccept);
+                        onPressed: () async {
+                          if (await app.acceptRequest(r.key)) app.showToast(t.providerTAccept);
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: KColors.teal,
@@ -430,9 +427,8 @@ class _RequestCard extends StatelessWidget {
                     child: SizedBox(
                       height: 44,
                       child: OutlinedButton(
-                        onPressed: () {
-                          app.declineRequest(r.key);
-                          app.showToast(t.providerTDecline);
+                        onPressed: () async {
+                          if (await app.declineRequest(r.key)) app.showToast(t.providerTDecline);
                         },
                         style: OutlinedButton.styleFrom(
                           backgroundColor: KColors.bg,
@@ -506,6 +502,7 @@ class _VisitRow extends StatelessWidget {
                   Text(arabic ? visit.nameAr : visit.nameEn, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Text(arabic ? visit.conditionAr : visit.conditionEn, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: KColors.muted)),
+                  if ((arabic ? visit.areaAr : visit.areaEn).isNotEmpty) ...[
                   const SizedBox(height: 3),
                   Row(
                     children: [
@@ -514,6 +511,7 @@ class _VisitRow extends StatelessWidget {
                       Text(arabic ? visit.areaAr : visit.areaEn, style: const TextStyle(fontSize: 11.5, color: KColors.mutedFaint)),
                     ],
                   ),
+                  ],
                 ],
               ),
             ),

@@ -31,3 +31,13 @@ class ChatMessage {
     );
   }
 }
+
+/// The person on the other side of a chat thread.
+class ChatPartner {
+  const ChatPartner({required this.id, required this.name, required this.initials});
+
+  /// Their user id (the thread key on the API).
+  final String id;
+  final Bi name;
+  final Bi initials;
+}

@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/bi.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
+import '../../widgets/address_sheet.dart';
 import '../../widgets/sticky_bottom_bar.dart';
 
 class BookingScreen extends StatefulWidget {
@@ -17,6 +18,37 @@ class BookingScreen extends StatefulWidget {
 
 class _BookingScreenState extends State<BookingScreen> {
   final notesController = TextEditingController();
+
+  static const _dowAr = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+  static const _dowEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final app = pv.Provider.of<AppState>(context, listen: false);
+      app.loadSelectedProviderBusy();
+      app.loadAddresses();
+      app.loadConfig();
+      app.loadFamilyMembers();
+      app.loadOutstandingLateFees();
+    });
+  }
+
+  String _dayLabel(int i, DateTime d, bool ar) {
+    if (i == 0) return ar ? 'اليوم' : 'Today';
+    if (i == 1) return ar ? 'غداً' : 'Tomorrow';
+    return ar ? _dowAr[d.weekday - 1] : _dowEn[d.weekday - 1];
+  }
+
+  static String _slotLabel(String id, bool ar) {
+    final parts = id.split(':');
+    final h = int.parse(parts[0]);
+    final h12 = h % 12 == 0 ? 12 : h % 12;
+    final suffix = h < 12 ? (ar ? 'ص' : 'AM') : (ar ? 'م' : 'PM');
+    final text = '$h12:${parts[1]} $suffix';
+    return ar ? arabicDigits(text) : text;
+  }
 
   @override
   void dispose() {
@@ -31,7 +63,14 @@ class _BookingScreenState extends State<BookingScreen> {
     final lang = app.lang;
     final ar = lang == 'ar';
 
-    final openSlots = app.bookingDayIndex == 0 ? MockData.openSlotsToday : MockData.openSlotsOtherDays;
+    final today = DateTime.now();
+    final days = [
+      for (var i = 0; i < AppState.bookingDays; i++) DateTime(today.year, today.month, today.day + i),
+    ];
+    final blocker = app.bookingBlocker;
+    final forMember = app.selectedFamilyMemberId == 'self'
+        ? null
+        : app.familyMembers.where((f) => f.id == app.selectedFamilyMemberId).firstOrNull;
 
     return Scaffold(
       appBar: AppBar(title: Text(t.bookSession)),
@@ -41,6 +80,27 @@ class _BookingScreenState extends State<BookingScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                if (forMember != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: KColors.orangeTint, borderRadius: BorderRadius.circular(14)),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${ar ? "الحجز لـ" : "Booking for"} ${forMember.name.pick(lang)}',
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: KColors.orange),
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () => app.selectFamilyMember('self'),
+                          child: Text(ar ? 'لي أنا' : 'For me', style: const TextStyle(fontSize: 12.5, color: KColors.teal, fontWeight: FontWeight.w600)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                ],
                 Text(t.sessionType, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
                 Row(
@@ -71,7 +131,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   height: 70,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: MockData.dayNumbers.length,
+                    itemCount: days.length,
                     separatorBuilder: (context, i) => const SizedBox(width: 9),
                     itemBuilder: (context, i) {
                       final selected = app.bookingDayIndex == i;
@@ -88,10 +148,10 @@ class _BookingScreenState extends State<BookingScreen> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(ar ? MockData.dayLabelsAr[i] : MockData.dayLabelsEn[i],
+                              Text(_dayLabel(i, days[i], ar),
                                   style: TextStyle(fontSize: 11.5, color: selected ? KColors.teal : KColors.muted)),
                               const SizedBox(height: 4),
-                              Text('${MockData.dayNumbers[i]}',
+                              Text(localizeNumber(days[i].day, lang),
                                   style: TextStyle(
                                       fontSize: 16, fontWeight: FontWeight.w700, color: selected ? KColors.teal : KColors.ink)),
                             ],
@@ -111,15 +171,15 @@ class _BookingScreenState extends State<BookingScreen> {
                   mainAxisSpacing: 9,
                   crossAxisSpacing: 9,
                   childAspectRatio: 2.1,
-                  children: MockData.allSlotIds.map((id) {
-                    final open = openSlots.contains(id);
+                  children: AppState.bookingSlotIds.map((id) {
+                    final open = app.isSlotOpen(app.bookingDay, id);
                     final selected = app.bookingSlot == id;
-                    final label = MockData.slotLabels[id]![ar ? 0 : 1];
+                    final label = _slotLabel(id, ar);
                     return GestureDetector(
                       onTap: open
                           ? () => app.setBookingSlot(id)
                           : () => ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(ar ? 'هذا الموعد محجوز' : 'That slot is taken')),
+                                SnackBar(content: Text(ar ? 'هذا الموعد غير متاح' : 'That time isn\'t available')),
                               ),
                       child: Container(
                         decoration: BoxDecoration(
@@ -142,9 +202,10 @@ class _BookingScreenState extends State<BookingScreen> {
                   }).toList(),
                 ),
                 const SizedBox(height: 24),
+                if (app.sessionType == SessionType.home) ...[
                 Text(t.deliveryAddress, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
-                for (final a in MockData.addresses) ...[
+                for (final a in app.addresses) ...[
                   _OptionCard(
                     title: a.title.pick(lang),
                     meta: a.detail.pick(lang),
@@ -154,7 +215,13 @@ class _BookingScreenState extends State<BookingScreen> {
                   ),
                   const SizedBox(height: 10),
                 ],
+                OutlinedButton.icon(
+                  onPressed: () => showAddAddressSheet(context),
+                  icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+                  label: Text(ar ? 'إضافة عنوان' : 'Add address'),
+                ),
                 const SizedBox(height: 12),
+                ],
                 Text(t.addNotes, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 11),
                 TextField(
@@ -172,14 +239,12 @@ class _BookingScreenState extends State<BookingScreen> {
               children: [
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: app.bookingSlot != null ? KColors.teal : KColors.disabled,
+                    backgroundColor: blocker == null ? KColors.teal : KColors.disabled,
                   ),
-                  onPressed: app.bookingSlot != null
+                  onPressed: blocker == null
                       ? () => context.push('/payment')
-                      : () => ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(ar ? 'اختر موعد للمتابعة' : 'Pick a time to continue')),
-                          ),
-                  child: Text(app.bookingSlot != null ? t.continueLabel : t.chooseTime),
+                      : () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(blocker))),
+                  child: Text(blocker == null ? t.continueLabel : (app.bookingSlot == null ? t.chooseTime : t.continueLabel)),
                 ),
               ],
             ),

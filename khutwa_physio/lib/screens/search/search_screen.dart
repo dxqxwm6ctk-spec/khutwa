@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/provider.dart' as model;
 import '../../state/app_state.dart';
@@ -25,20 +24,36 @@ class _SearchScreenState extends State<SearchScreen> {
   String gender = 'all';
   SortOption sort = SortOption.nearest;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final app = pv.Provider.of<AppState>(context, listen: false);
+      if (app.providers.isEmpty) app.loadProviders();
+      if (app.isLoggedIn && !app.addressesLoaded) app.loadAddresses();
+    });
+  }
+
   List<model.Provider> get _results {
     final q = query.trim().toLowerCase();
-    var list = MockData.providers.where((p) {
+    final app = pv.Provider.of<AppState>(context, listen: false);
+    var list = app.providers.where((p) {
       if (gender != 'all' && p.gender != gender) return false;
       if (specialty != 'all' && p.category != specialty) return false;
       if (q.isEmpty) return true;
-      final app = pv.Provider.of<AppState>(context, listen: false);
-      final haystack = (p.name.pick(app.lang) + p.spec.pick(app.lang)).toLowerCase();
+      final haystack = [p.name.ar, p.name.en, p.spec.ar, p.spec.en, p.area.ar, p.area.en].join(' ').toLowerCase();
       return haystack.contains(q);
     }).toList();
     list.sort((a, b) {
       switch (sort) {
         case SortOption.nearest:
-          return a.distanceKm.compareTo(b.distanceKm);
+          // Unknown distances (no coordinates on either side) sort last,
+          // then by rating so the order is still meaningful.
+          final da = app.distanceTo(a), db = app.distanceTo(b);
+          if (da != null && db != null) return da.compareTo(db);
+          if (da != null) return -1;
+          if (db != null) return 1;
+          return b.rating.compareTo(a.rating);
         case SortOption.rating:
           return b.rating.compareTo(a.rating);
         case SortOption.price:
@@ -120,7 +135,9 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
           const SizedBox(height: 8),
           Expanded(
-            child: results.isEmpty
+            child: results.isEmpty && app.providersLoading
+                ? const Center(child: CircularProgressIndicator())
+                : results.isEmpty
                 ? _EmptyResults(t: t, onClear: () => setState(() {
                     query = '';
                     specialty = 'all';
@@ -135,6 +152,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       return ProviderCard(
                         provider: p,
                         lang: lang,
+                        distanceKm: app.distanceTo(p),
                         onTap: () {
                           app.selectProvider(p.id);
                           context.push('/physio/${p.id}');

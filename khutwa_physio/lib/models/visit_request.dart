@@ -45,14 +45,15 @@ class VisitRequest {
     final patient = json['patient'] as Map<String, dynamic>?;
     final name = (patient?['name'] as String?)?.trim() ?? '';
     final initials = name.isEmpty ? '?' : name.substring(0, 1);
-    final scheduledAt = DateTime.tryParse(json['scheduledAt'] as String? ?? '');
-    final when = scheduledAt == null
+    final scheduledAt = DateTime.tryParse(json['scheduledAt'] as String? ?? '')?.toLocal();
+    final hm = scheduledAt == null
         ? ''
-        : '${scheduledAt.day}/${scheduledAt.month} ${scheduledAt.hour.toString().padLeft(2, '0')}:${scheduledAt.minute.toString().padLeft(2, '0')}';
+        : '${scheduledAt.hour.toString().padLeft(2, '0')}:${scheduledAt.minute.toString().padLeft(2, '0')}';
+    final when = scheduledAt == null ? '' : '${scheduledAt.day}/${scheduledAt.month} $hm';
     final expiresAt = DateTime.tryParse(json['requestExpiresAt'] as String? ?? '');
-    final expires = expiresAt == null
-        ? ''
-        : _expiresLabel(expiresAt);
+    final mins = expiresAt?.difference(DateTime.now()).inMinutes;
+    final address = json['address'] as Map<String, dynamic>?;
+    final online = json['mode'] == 'ONLINE';
     return VisitRequest(
       key: key,
       initialsAr: initials,
@@ -63,18 +64,12 @@ class VisitRequest {
       conditionEn: json['conditionEn'] as String? ?? '',
       whenAr: when,
       whenEn: when,
-      whereAr: '',
-      whereEn: '',
+      whereAr: online ? 'أونلاين' : (address?['titleAr'] as String? ?? ''),
+      whereEn: online ? 'Online' : (address?['titleEn'] as String? ?? ''),
       fee: (json['fee'] as num?)?.toInt() ?? 0,
-      expiresAr: expires,
-      expiresEn: expires,
+      expiresAr: mins == null ? '' : (mins <= 0 ? 'منتهي' : 'ينتهي خلال $mins د'),
+      expiresEn: mins == null ? '' : (mins <= 0 ? 'Expired' : 'Expires in $mins min'),
       appointmentId: json['id'] as String? ?? '',
     );
-  }
-
-  static String _expiresLabel(DateTime expiresAt) {
-    final mins = expiresAt.difference(DateTime.now()).inMinutes;
-    if (mins <= 0) return 'Expired';
-    return 'Expires in $mins min';
   }
 }

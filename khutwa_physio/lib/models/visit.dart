@@ -34,6 +34,42 @@ class Visit {
   /// action-button state, which [VisitStatus] doesn't represent.
   final String rawStatus;
 
+  /// Local-time start of the visit; null for the placeholder visit.
+  final DateTime? scheduledAt;
+
+  final String patientPhone;
+
+  /// The booking account's user id — the chat thread key.
+  final String patientId;
+  final List<VisitFile> files;
+
+  /// Travel allowance the patient pays on top of [fee] for home visits.
+  final int transportFee;
+
+  /// Unpaid late-cancellation fees from the patient's earlier bookings,
+  /// collected with this visit and passed on to Khutwa in full.
+  final int carriedLateFees;
+
+  /// What the therapist collects in cash at the end of the visit.
+  int get amountToCollect => fee + transportFee + carriedLateFees;
+
+  /// Visit address coordinates, when the patient placed a pin.
+  final double? addressLat;
+  final double? addressLng;
+
+  /// Progress already saved on the server for an in-progress session, so a
+  /// reopened session (e.g. after an app restart) resumes where it left off.
+  final Set<String> doneExerciseIds;
+  final int? painScore;
+  final String sessionNote;
+  final int elapsedSeconds;
+
+  /// True once the therapist has marked arrival (or gone further), so the
+  /// visit screen offers "start session" rather than "I've arrived".
+  bool get hasArrived => rawStatus == 'ARRIVED' || rawStatus == 'IN_SESSION';
+  bool get isEnRoute => rawStatus == 'EN_ROUTE';
+  bool get inSession => rawStatus == 'IN_SESSION';
+
   const Visit({
     required this.key,
     required this.initialsAr,
@@ -58,6 +94,18 @@ class Visit {
     required this.durationMinutes,
     this.appointmentId = '',
     this.rawStatus = '',
+    this.scheduledAt,
+    this.patientPhone = '',
+    this.patientId = '',
+    this.files = const [],
+    this.doneExerciseIds = const {},
+    this.painScore,
+    this.sessionNote = '',
+    this.elapsedSeconds = 0,
+    this.addressLat,
+    this.addressLng,
+    this.transportFee = 0,
+    this.carriedLateFees = 0,
   });
 
   /// Builds a [Visit] from an Appointment JSON object (as returned by
@@ -71,13 +119,18 @@ class Visit {
   factory Visit.fromJson(Map<String, dynamic> json, {required int key}) {
     final patient = json['patient'] as Map<String, dynamic>?;
     final name = (patient?['name'] as String?)?.trim() ?? '';
-    final initials = name.isEmpty ? '?' : name.substring(0, 1);
-    final scheduledAt = DateTime.tryParse(json['scheduledAt'] as String? ?? '');
-    final time = scheduledAt == null
-        ? ''
-        : '${scheduledAt.hour.toString().padLeft(2, '0')}:${scheduledAt.minute.toString().padLeft(2, '0')}';
+    final initials = (patient?['avatarInitials'] as String?)?.trim().isNotEmpty == true
+        ? (patient!['avatarInitials'] as String).trim()
+        : (name.isEmpty ? '?' : name.substring(0, 1));
+    final scheduledAt = DateTime.tryParse(json['scheduledAt'] as String? ?? '')?.toLocal();
+    final time = scheduledAt == null ? '' : hhmm(scheduledAt);
     final durationMinutes = (json['durationMinutes'] as num?)?.toInt() ?? 60;
     final rawStatus = json['status'] as String? ?? '';
+    final address = json['address'] as Map<String, dynamic>?;
+    final online = json['mode'] == 'ONLINE';
+    final files = (json['files'] as List<dynamic>? ?? const [])
+        .map((f) => VisitFile.fromJson(f as Map<String, dynamic>))
+        .toList();
     return Visit(
       key: key,
       initialsAr: initials,
@@ -86,10 +139,10 @@ class Visit {
       nameEn: name,
       conditionAr: json['conditionAr'] as String? ?? '',
       conditionEn: json['conditionEn'] as String? ?? '',
-      areaAr: '',
-      areaEn: '',
-      addressAr: json['patientNoteAr'] as String? ?? '',
-      addressEn: json['patientNoteEn'] as String? ?? '',
+      areaAr: online ? 'جلسة أونلاين' : (address?['titleAr'] as String? ?? ''),
+      areaEn: online ? 'Online session' : (address?['titleEn'] as String? ?? ''),
+      addressAr: address?['detailAr'] as String? ?? '',
+      addressEn: address?['detailEn'] as String? ?? '',
       noteAr: json['patientNoteAr'] as String? ?? '',
       noteEn: json['patientNoteEn'] as String? ?? '',
       timeAr: time,
@@ -98,18 +151,40 @@ class Visit {
       durEn: '$durationMinutes min',
       status: _statusFrom(rawStatus),
       fee: (json['fee'] as num?)?.toInt() ?? 0,
-      paidCash: (json['paymentCollection'] as String?) != 'APP',
+      // paymentCollection is only set at wrap-up; before that, the booking's
+      // chosen method is the best signal of how the patient will pay.
+      paidCash: json['paymentCollection'] != null
+          ? json['paymentCollection'] != 'APP'
+          : (json['paymentMethod'] as String? ?? 'CASH') == 'CASH',
       durationMinutes: durationMinutes,
       appointmentId: json['id'] as String? ?? '',
       rawStatus: rawStatus,
+      scheduledAt: scheduledAt,
+      patientPhone: patient?['phone'] as String? ?? '',
+      patientId: patient?['id'] as String? ?? '',
+      files: files,
+      doneExerciseIds: {
+        for (final c in json['exerciseChecks'] as List<dynamic>? ?? const [])
+          if ((c as Map<String, dynamic>)['done'] == true) c['exerciseId'] as String,
+      },
+      painScore: (json['painScore'] as num?)?.toInt(),
+      sessionNote: json['sessionNoteEn'] as String? ?? json['sessionNoteAr'] as String? ?? '',
+      elapsedSeconds: (json['elapsedSeconds'] as num?)?.toInt() ?? 0,
+      transportFee: (json['transportFee'] as num?)?.toInt() ?? 0,
+      carriedLateFees: (json['carriedLateFees'] as num?)?.toInt() ?? 0,
+      addressLat: (address?['lat'] as num?)?.toDouble(),
+      addressLng: (address?['lng'] as num?)?.toDouble(),
     );
   }
 
+  static String hhmm(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
   static VisitStatus _statusFrom(String backendStatus) => switch (backendStatus) {
-        'EN_ROUTE' => VisitStatus.enRoute,
+        'EN_ROUTE' || 'ARRIVED' || 'IN_SESSION' => VisitStatus.enRoute,
         'DONE' => VisitStatus.done,
         'CONFIRMED' => VisitStatus.confirmed,
-        _ => VisitStatus.next, // PENDING, ARRIVED, IN_SESSION
+        _ => VisitStatus.next, // PENDING
       };
 }
 
@@ -130,5 +205,34 @@ class VisitFile {
     required this.metaAr,
     required this.metaEn,
     required this.isImage,
+    this.url = '',
+    this.id = '',
+    this.uploadedById = '',
   });
+
+  /// Only set for files not stored by the API (legacy); uploads open through
+  /// a signed link from AppState.openFileLink.
+  final String url;
+  final String id;
+  final String uploadedById;
+
+  /// From an `AppointmentFile`: `{ id, titleAr, titleEn, kind, url, createdAt }`.
+  factory VisitFile.fromJson(Map<String, dynamic> json) {
+    final kind = (json['kind'] as String? ?? '').toUpperCase();
+    final isImage = kind == 'IMAGE' || kind == 'PHOTO' || kind == 'XRAY' || (json['mimeType'] as String? ?? '').startsWith('image/');
+    final createdAt = DateTime.tryParse(json['createdAt'] as String? ?? '')?.toLocal();
+    final meta = createdAt == null ? '' : '${createdAt.day}/${createdAt.month}/${createdAt.year}';
+    return VisitFile(
+      kindAr: isImage ? 'صورة' : 'ملف',
+      kindEn: isImage ? 'IMG' : 'DOC',
+      titleAr: json['titleAr'] as String? ?? '',
+      titleEn: json['titleEn'] as String? ?? '',
+      metaAr: meta,
+      metaEn: meta,
+      isImage: isImage,
+      url: json['url'] as String? ?? '',
+      id: json['id'] as String? ?? '',
+      uploadedById: json['uploadedById'] as String? ?? '',
+    );
+  }
 }

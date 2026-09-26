@@ -19,7 +19,13 @@ class Provider {
     required this.next,
     required this.bio,
     required this.tags,
+    this.lat,
+    this.lng,
   });
+
+  /// Approximate (~1 km) base location, when the therapist has one.
+  final double? lat;
+  final double? lng;
 
   /// Backend therapist id (TherapistProfile.userId, a cuid). Mock data used a
   /// small int here; the live API uses the user's string id.
@@ -68,10 +74,27 @@ class Provider {
       name: Bi(name, name),
       spec: Bi(json['specialtyAr'] as String? ?? '', json['specialtyEn'] as String? ?? ''),
       area: Bi(json['areaAr'] as String? ?? '', json['areaEn'] as String? ?? ''),
-      next: const Bi('', ''),
+      next: _nextLabel(DateTime.tryParse(json['nextAvailable'] as String? ?? '')?.toLocal()),
       bio: Bi(json['bioAr'] as String? ?? '', json['bioEn'] as String? ?? ''),
       tags: const [],
+      lat: (json['lat'] as num?)?.toDouble(),
+      lng: (json['lng'] as num?)?.toDouble(),
     );
+  }
+
+  /// "Today 4:00 PM" / "Tomorrow 9:00 AM" / "Thu 10:30 AM"; empty when the
+  /// API didn't compute it or the therapist is fully booked.
+  static Bi _nextLabel(DateTime? at) {
+    if (at == null) return const Bi('', '');
+    final now = DateTime.now();
+    final days = DateTime(at.year, at.month, at.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+    const dowAr = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+    const dowEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final h12 = at.hour % 12 == 0 ? 12 : at.hour % 12;
+    final hm = '$h12:${at.minute.toString().padLeft(2, '0')}';
+    final ar = '${days == 0 ? 'اليوم' : days == 1 ? 'غداً' : dowAr[at.weekday - 1]} ${arabicDigits(hm)} ${at.hour < 12 ? 'ص' : 'م'}';
+    final en = '${days == 0 ? 'Today' : days == 1 ? 'Tomorrow' : dowEn[at.weekday - 1]} $hm ${at.hour < 12 ? 'AM' : 'PM'}';
+    return Bi(ar, en);
   }
 
   static String _initialsFrom(String name) {

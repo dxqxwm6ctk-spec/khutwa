@@ -26,6 +26,10 @@ class AuthRepository {
     return await _api.post('/auth/otp/verify', body) as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> updateMe({required String name}) async {
+    return await _api.patch('/auth/me', {'name': name}) as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> me() async {
     return await _api.get('/auth/me') as Map<String, dynamic>;
   }

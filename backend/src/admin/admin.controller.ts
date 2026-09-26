@@ -1,8 +1,23 @@
-import { Body, Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AppointmentStatus, Role, VerificationStage } from '@prisma/client';
-import { IsEnum } from 'class-validator';
-import { JwtAuthGuard, Roles } from '../auth/jwt-auth.guard';
+import { IsBoolean, IsEnum, IsNotEmpty, IsString, Length } from 'class-validator';
+import { CurrentUser, JwtAuthGuard, Roles, type AuthUser } from '../auth/jwt-auth.guard';
 import { AdminService } from './admin.service';
+import { InsightsService, type InsightsRange } from './insights.service';
+
+class ZoneDto {
+  @IsString() @Length(2, 40) nameAr!: string;
+  @IsString() @Length(2, 40) nameEn!: string;
+}
+
+class ZoneActiveDto {
+  @IsBoolean() active!: boolean;
+}
+
+class InviteDto {
+  @IsString() @IsNotEmpty() phone!: string;
+  @IsString() @Length(2, 60) name!: string;
+}
 
 class UpdateVerificationStageDto {
   @IsEnum(VerificationStage) stage!: VerificationStage;
@@ -12,11 +27,25 @@ class UpdateVerificationStageDto {
 @UseGuards(JwtAuthGuard)
 @Roles(Role.ADMIN)
 export class AdminController {
-  constructor(private admin: AdminService) {}
+  constructor(
+    private admin: AdminService,
+    private insights: InsightsService,
+  ) {}
 
   @Get('overview')
   overview() {
     return this.admin.overview();
+  }
+
+  @Get('insights')
+  getInsights(@Query('range') range?: string) {
+    const r: InsightsRange = range === 'week' || range === 'quarter' ? range : 'month';
+    return this.insights.insights(r);
+  }
+
+  @Post('commissions/:therapistId/settle')
+  settleCommissions(@Param('therapistId') therapistId: string) {
+    return this.admin.settleCommissions(therapistId);
   }
 
   @Get('appointments')
@@ -40,6 +69,36 @@ export class AdminController {
   @Get('finance')
   finance() {
     return this.admin.finance();
+  }
+
+  @Get('zones')
+  zones() {
+    return this.admin.listZones();
+  }
+
+  @Post('zones')
+  addZone(@Body() dto: ZoneDto) {
+    return this.admin.addZone(dto.nameAr, dto.nameEn);
+  }
+
+  @Patch('zones/:id')
+  setZone(@Param('id') id: string, @Body() dto: ZoneActiveDto) {
+    return this.admin.setZoneActive(id, dto.active);
+  }
+
+  @Get('team')
+  team() {
+    return this.admin.listTeam();
+  }
+
+  @Post('team')
+  invite(@Body() dto: InviteDto) {
+    return this.admin.inviteTeamMember(dto.phone, dto.name);
+  }
+
+  @Delete('team/:id')
+  removeMember(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.admin.removeTeamMember(id, user.id);
   }
 
   @Get('settings')

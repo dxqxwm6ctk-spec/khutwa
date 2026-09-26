@@ -1,54 +1,69 @@
-import { useState } from 'react';
 import { useLang } from '../i18n/LangContext';
-import { useToast } from '../components/ToastContext';
 import { PageHeader } from '../components/PageHeader';
-import { complaints, qualityKpis, ratingDist } from '../data/mockData';
 import { severityCardColor, severityTagColor } from '../lib/statusColors';
 import { useRange } from '../lib/useRange';
+import { useApi } from '../lib/useApi';
+import { fetchInsights } from '../lib/adminApi';
+import type { Severity } from '../types';
 
 const severityLabelKey = { high: 'sevHigh', med: 'sevMed', low: 'sevLow' } as const;
+const severityFor = (stars: number): Severity => (stars <= 1 ? 'high' : stars === 2 ? 'med' : 'low');
 
-// TODO(backend): no endpoint yet. AdminController/AdminService expose only
-// overview, appointments, verification-queue, finance, and settings — there
-// is no quality/complaints aggregation (no Complaint model in schema.prisma,
-// no rating-distribution or on-time/repeat/cancellation-rate query anywhere
-// in AdminService). This page intentionally stays on mock data from
-// src/data/mockData.ts until that endpoint exists on the backend.
 export function Quality() {
-  const { t, pick, num } = useLang();
-  const { showToast } = useToast();
+  const { t, pick, num, pct, lang } = useLang();
   const { range, setRange } = useRange();
-  const [openIdx, setOpenIdx] = useState<number[]>([0, 1, 2]);
+  const { data: insights, loading, error } = useApi(() => fetchInsights(range), [range]);
+  const q = insights?.quality;
+  const ratingDist = q?.ratingDist ?? [];
+  const lowReviews = q?.lowReviews ?? [];
 
-  const resolveComplaint = (i: number) => {
-    setOpenIdx((prev) => prev.filter((x) => x !== i));
-    showToast(t('tResolve'));
-  };
-  const escalateComplaint = (i: number) => {
-    setOpenIdx((prev) => prev.filter((x) => x !== i));
-    showToast(t('tEscalate'));
-  };
-
-  const openComplaints = complaints
-    .map((c, i) => ({ ...c, idx: i }))
-    .filter((c) => openIdx.includes(c.idx));
+  const qualityKpis = q
+    ? [
+        {
+          label: pick(['متوسط التقييم', 'Average rating']),
+          value: q.reviewCount ? num(q.avgRating.toFixed(1)) : '—',
+          meta: pick([`من ${num(q.reviewCount)} تقييم${q.avgRatingPrev ? ` — الفترة السابقة ${num(q.avgRatingPrev.toFixed(1))}` : ''}`, `from ${q.reviewCount} reviews${q.avgRatingPrev ? ` — previous period ${q.avgRatingPrev.toFixed(1)}` : ''}`]),
+          colorful: true,
+        },
+        {
+          label: pick(['الوصول في الموعد', 'On-time arrival']),
+          value: q.arrivedCount ? pct(q.onTimePct) : '—',
+          meta: pick([`خلال ١٠ دقائق من الموعد — ${num(q.arrivedCount)} زيارة`, `within 10 min of the slot — ${q.arrivedCount} visits`]),
+          colorful: false,
+        },
+        {
+          label: pick(['مرضى عائدون', 'Returning patients']),
+          value: pct(q.repeatPct),
+          meta: pick(['أكثر من جلسة مكتملة', 'more than one completed session']),
+          colorful: true,
+        },
+        {
+          label: pick(['نسبة الإلغاء', 'Cancellation rate']),
+          value: pct(q.cancelPct),
+          meta: pick(['ألغاها المريض', 'cancelled by the patient']),
+          colorful: false,
+        },
+      ]
+    : [];
 
   return (
     <div className="animate-scIn flex flex-1 min-h-0 flex-col">
       <PageHeader title={t('titleQuality')} subtitle={t('subQuality')} range={range} onRangeChange={setRange} />
       <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
         <div className="flex flex-col gap-[18px]">
+          {loading ? <div className="text-sm text-[#6B807C]">Loading…</div> : null}
+          {error ? <div className="rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}
           <div className="grid grid-cols-4 gap-4">
-            {qualityKpis.map((q) => (
-              <div key={pick(q.label)} className="flex flex-col gap-[9px] rounded-[20px] border border-[#E8E0D5] bg-white p-[19px]">
-                <div className="text-[12.5px] text-[#6B807C]">{pick(q.label)}</div>
+            {qualityKpis.map((k) => (
+              <div key={k.label} className="flex flex-col gap-[9px] rounded-[20px] border border-[#E8E0D5] bg-white p-[19px]">
+                <div className="text-[12.5px] text-[#6B807C]">{k.label}</div>
                 <div
                   className="text-[27px] font-semibold leading-none tracking-[-.7px]"
-                  style={{ color: q.colorful ? '#0E5F55' : '#14312C' }}
+                  style={{ color: k.colorful ? '#0E5F55' : '#14312C' }}
                 >
-                  {pick(q.value)}
+                  {k.value}
                 </div>
-                <div className="text-[11.5px] font-light leading-[1.55] text-[#93A29F]">{pick(q.meta)}</div>
+                <div className="text-[11.5px] font-light leading-[1.55] text-[#93A29F]">{k.meta}</div>
               </div>
             ))}
           </div>
@@ -81,43 +96,34 @@ export function Quality() {
               <div className="flex items-center justify-between gap-3">
                 <div className="text-[16.5px] font-semibold">{t('complaints')}</div>
                 <div className="rounded-full bg-[#F8E7DB] px-[10px] py-1 text-[11.5px] font-semibold text-[#C7622F]">
-                  {num(openComplaints.length)}
+                  {num(lowReviews.length)}
                 </div>
               </div>
               <div className="flex flex-col gap-[10px]">
-                {openComplaints.map((c) => {
-                  const card = severityCardColor(c.severity);
-                  const tag = severityTagColor(c.severity);
+                {lowReviews.map((r) => {
+                  const severity = severityFor(r.stars);
+                  const card = severityCardColor(severity);
+                  const tag = severityTagColor(severity);
                   return (
-                    <div key={pick(c.title)} className="flex flex-col gap-[9px] rounded-[18px] border p-[15px]" style={{ background: card.bg, borderColor: card.bd }}>
+                    <div key={r.appointmentId} className="flex flex-col gap-[9px] rounded-[18px] border p-[15px]" style={{ background: card.bg, borderColor: card.bd }}>
                       <div className="flex items-start gap-[11px]">
                         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                          <div className="text-[13.5px] font-semibold">{pick(c.title)}</div>
-                          <div className="text-[11.5px] font-light text-[#93A29F]">{pick(c.meta)}</div>
+                          <div className="text-[13.5px] font-semibold">
+                            {r.therapist} — {num(r.stars)}★
+                          </div>
+                          <div className="text-[11.5px] font-light text-[#93A29F]">
+                            {r.patient} · {new Date(r.createdAt).toLocaleDateString(lang === 'ar' ? 'ar-JO' : 'en-GB')} · #{r.appointmentId.slice(0, 8).toUpperCase()}
+                          </div>
                         </div>
                         <div className="shrink-0 rounded-full px-[10px] py-[5px] text-[11px] font-semibold" style={{ background: tag.bg, color: tag.fg }}>
-                          {t(severityLabelKey[c.severity])}
+                          {t(severityLabelKey[severity])}
                         </div>
                       </div>
-                      <div className="text-[12.5px] font-light leading-[1.7] text-[#4F6663]">{pick(c.body)}</div>
-                      <div className="flex gap-2 border-t border-[#F0EAE0] pt-[9px]">
-                        <button
-                          onClick={() => resolveComplaint(c.idx)}
-                          className="h-[38px] flex-1 rounded-xl bg-[#0E5F55] text-[12.5px] font-semibold text-[#F6F2EC] active:scale-[.98]"
-                        >
-                          {t('resolve')}
-                        </button>
-                        <button
-                          onClick={() => escalateComplaint(c.idx)}
-                          className="h-[38px] flex-1 rounded-xl border border-[#E8E0D5] bg-white text-[12.5px] font-medium text-[#4F6663] hover:bg-[#F1EBE1]"
-                        >
-                          {t('escalate')}
-                        </button>
-                      </div>
+                      <div className="text-[12.5px] font-light leading-[1.7] text-[#4F6663]">{pick([r.textAr, r.textEn])}</div>
                     </div>
                   );
                 })}
-                {openComplaints.length === 0 ? (
+                {lowReviews.length === 0 ? (
                   <div className="animate-fadeIn flex flex-col items-center gap-[10px] px-5 py-12 text-center">
                     <div className="flex h-[52px] w-[52px] items-center justify-center rounded-[17px] bg-[#E3EDE9] text-[#0E5F55]">
                       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

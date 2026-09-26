@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/visit.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
 import '../../widgets/checklist_row.dart';
@@ -21,10 +21,19 @@ class ProviderWrapScreen extends StatelessWidget {
     final app = pv.Provider.of<AppState>(context);
     final arabic = app.isArabic;
     final mm = app.secs ~/ 60;
-    final exCount = MockData.providerExercises.length;
+    final exCount = app.protocolExercises.length;
+    final plan = app.homePlanExercises;
 
-    final visits = MockData.todayVisits;
-    final nextVisit = app.visitIdx + 1 < visits.length ? visits[app.visitIdx + 1] : null;
+    // Next still-open visit after this one (the current one is closed by
+    // this screen, so skip it and anything already done).
+    final visits = app.todayVisits;
+    final current = app.currentVisit.appointmentId;
+    final nextVisit = visits
+        .where((v) => v.appointmentId != current && v.status != VisitStatus.done)
+        .where((v) => v.scheduledAt != null && app.currentVisit.scheduledAt != null
+            ? v.scheduledAt!.isAfter(app.currentVisit.scheduledAt!)
+            : true)
+        .firstOrNull;
     final nextLabel = nextVisit == null
         ? (arabic ? 'لا توجد زيارة تالية اليوم' : 'No further visits today')
         : '${arabic ? nextVisit.nameAr : nextVisit.nameEn} — ${arabic ? nextVisit.timeAr : nextVisit.timeEn}';
@@ -81,11 +90,15 @@ class ProviderWrapScreen extends StatelessWidget {
               const SizedBox(height: 20),
               Text(t.providerHomePlan, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
-              for (var i = 0; i < MockData.providerHomePlan.length; i++) ...[
+              if (plan.isEmpty) ...[
+                Text(t.providerNoExercises, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
+                const SizedBox(height: 9),
+              ],
+              for (var i = 0; i < plan.length; i++) ...[
                 ChecklistRow(
                   boxSize: 22,
-                  title: arabic ? MockData.providerHomePlan[i].titleAr : MockData.providerHomePlan[i].titleEn,
-                  meta: arabic ? MockData.providerHomePlan[i].metaAr : MockData.providerHomePlan[i].metaEn,
+                  title: plan[i].title.pick(app.lang),
+                  meta: plan[i].meta.pick(app.lang),
                   checked: app.planSelected.contains(i),
                   onTap: () => app.togglePlanItem(i),
                 ),
@@ -94,31 +107,28 @@ class ProviderWrapScreen extends StatelessWidget {
               const SizedBox(height: 11),
               Text(t.providerCollect, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               const SizedBox(height: 11),
-              Row(
-                children: [
-                  Expanded(child: _CollectOption(
-                    selected: app.collectMethod == 'cash',
-                    title: t.providerCollectCash,
-                    meta: t.providerCollectCashMeta,
-                    onTap: () => app.setCollectMethod('cash'),
-                  )),
-                  const SizedBox(width: 9),
-                  Expanded(child: _CollectOption(
-                    selected: app.collectMethod == 'app',
-                    title: t.providerCollectApp,
-                    meta: t.providerCollectAppMeta,
-                    onTap: () => app.setCollectMethod('app'),
-                  )),
-                ],
+              // Cash is the only payment method for now, so there's nothing
+              // to choose — this just reminds the therapist what to collect.
+              _CollectOption(
+                selected: true,
+                title: t.providerCollectCash,
+                meta: t.providerCollectCashMeta(app.currentVisit.amountToCollect),
               ),
               const SizedBox(height: 24),
               PrimaryButton(
                 label: t.providerSendPlan,
-                onPressed: () {
-                  app.resetSessionForNextVisit();
-                  app.showToast(t.providerTWrap);
-                  context.go('/provider/today');
-                },
+                onPressed: app.wrapUpSubmitting
+                    ? null
+                    : () async {
+                        if (app.requireHomePlan && app.planSelected.isEmpty && app.homePlanExercises.isNotEmpty) {
+                          app.showToast(arabic ? 'اختر تمريناً واحداً على الأقل للخطة المنزلية' : 'Pick at least one home-plan exercise');
+                          return;
+                        }
+                        if (await app.submitWrapUp()) {
+                          app.showToast(t.providerTWrap);
+                          if (context.mounted) context.go('/provider/today');
+                        }
+                      },
               ),
             ],
           ),
@@ -132,15 +142,11 @@ class _CollectOption extends StatelessWidget {
   final bool selected;
   final String title;
   final String meta;
-  final VoidCallback onTap;
-  const _CollectOption({required this.selected, required this.title, required this.meta, required this.onTap});
+  const _CollectOption({required this.selected, required this.title, required this.meta});
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
+    return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: selected ? KColors.tealTint : Colors.white,
@@ -156,7 +162,6 @@ class _CollectOption extends StatelessWidget {
             Text(meta, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: selected ? const Color(0xFF3D5B56) : KColors.mutedFaint)),
           ],
         ),
-      ),
     );
   }
 }

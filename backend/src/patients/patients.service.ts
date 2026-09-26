@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { toPublic } from '../therapists/therapists.service';
 
 export interface AddressInput {
   titleAr: string;
@@ -27,7 +28,8 @@ export class PatientsService {
   // ============== Addresses ==============
 
   listAddresses(userId: string) {
-    return this.prisma.address.findMany({ where: { userId } });
+    // Default first, then a stable order so the app's pre-selection doesn't shift.
+    return this.prisma.address.findMany({ where: { userId }, orderBy: [{ isDefault: 'desc' }, { id: 'asc' }] });
   }
 
   async createAddress(userId: string, input: AddressInput) {
@@ -101,7 +103,8 @@ export class PatientsService {
     const byId = new Map(therapists.map((t) => [t.userId, t]));
     return bookmarks
       .map((b) => byId.get(b.therapistId))
-      .filter((t): t is NonNullable<typeof t> => !!t);
+      .filter((t): t is NonNullable<typeof t> => !!t)
+      .map(toPublic);
   }
 
   async addBookmark(userId: string, therapistId: string) {
