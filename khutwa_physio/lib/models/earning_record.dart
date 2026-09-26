@@ -30,7 +30,7 @@ class EarningRecord {
     int n(Object? v) => (v as num?)?.toInt() ?? 0;
     return EarningRecord(
       patientName: ((appt['patient'] as Map<String, dynamic>?)?['name'] as String?)?.trim() ?? '',
-      collected: n(appt['fee']) + n(appt['transportFee']),
+      collected: n(appt['fee']) + n(appt['transportFee']) + n(json['lateFees']),
       commission: n(json['amount']),
       pct: n(json['pct']),
       settled: json['status'] == 'SETTLED',

@@ -10,7 +10,16 @@ const DEFAULTS = {
   // Platform commission, % of the session fee (transport excluded).
   commission_home_pct: '22',
   commission_online_pct: '15',
+  // Charged when a patient cancels a confirmed visit this close to its start.
+  late_cancel_fee_jod: '5',
+  // A visit can't be closed without at least one home-plan exercise.
+  require_home_plan: 'true',
+  // Re-route requests the therapist declines or lets expire.
+  auto_assign_requests: 'false',
 } as const;
+
+/** How close to the start a cancellation counts as late. */
+export const LATE_CANCEL_WINDOW_HOURS = 3;
 
 type SettingKey = keyof typeof DEFAULTS;
 
@@ -40,10 +49,18 @@ export class SettingsService {
 
   /** The subset of platform settings the apps need before booking. */
   async publicConfig() {
-    const [transportFee, allowFamilyBookings] = await Promise.all([
+    const [transportFee, allowFamilyBookings, lateCancelFee, requireHomePlan] = await Promise.all([
       this.number('travel_allowance_jod'),
       this.flag('allow_family_bookings'),
+      this.number('late_cancel_fee_jod'),
+      this.flag('require_home_plan'),
     ]);
-    return { transportFee: Math.round(transportFee), allowFamilyBookings };
+    return {
+      transportFee: Math.round(transportFee),
+      allowFamilyBookings,
+      lateCancelFee: Math.max(0, Math.round(lateCancelFee)),
+      lateCancelWindowHours: LATE_CANCEL_WINDOW_HOURS,
+      requireHomePlan,
+    };
   }
 }

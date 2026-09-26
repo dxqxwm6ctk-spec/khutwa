@@ -29,11 +29,9 @@ const PRICE_SETTING_KEYS: Record<PriceSetting['key'], string> = {
 };
 
 const TOGGLE_SETTING_KEYS: Record<ToggleSetting['key'], string> = {
-  cash: 'allow_cash_payment',
   auto: 'auto_assign_requests',
   plan: 'require_home_plan',
   family: 'allow_family_bookings',
-  insurance: 'insurance_check_before_booking',
 };
 
 export function Settings() {

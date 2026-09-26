@@ -34,7 +34,7 @@ export async function resetBookings(prisma: PrismaClient) {
       "AppointmentFile", "Review", "Payout", "Commission", "Appointment", "TherapistBlock", "Notification"
     RESTART IDENTITY CASCADE`);
   await prisma.therapistProfile.updateMany({ data: { autoAcceptRequests: false, isAvailable: true } });
-  await prisma.platformSetting.deleteMany({ where: { key: { startsWith: 'commission_' } } });
+  await prisma.platformSetting.deleteMany();
 }
 
 export const PHONES = {

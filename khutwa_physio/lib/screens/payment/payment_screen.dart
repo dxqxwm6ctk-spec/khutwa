@@ -73,6 +73,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       const SizedBox(height: 8),
                       if (app.bookingTransportFee > 0)
                         _priceLine(t.transportFee, '${localizeNumber(app.bookingTransportFee, lang)} $unit'),
+                      if (app.outstandingLateFees > 0) ...[
+                        const SizedBox(height: 8),
+                        _priceLine(ar ? 'رسم إلغاء متأخر سابق' : 'Earlier late-cancellation fee',
+                            '${localizeNumber(app.outstandingLateFees, lang)} $unit', color: KColors.orange),
+                      ],
                       const Divider(height: 28),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -210,6 +210,19 @@ model Appointment {
   /// Null for bookings made before commissions existed.
   commissionPct  Int?
 
+  /// Late-cancellation fee charged when the patient cancelled this booking
+  /// close to its start. Collected on their next completed visit, which is
+  /// recorded in lateFeeSettledById.
+  lateCancelFee      Int     @default(0)
+  lateFeeSettledById String?
+  /// Unpaid late fees from earlier cancellations, added to what the
+  /// therapist collects on this visit (snapshot at booking time).
+  carriedLateFees    Int     @default(0)
+
+  /// Set when the platform re-routed an unanswered/declined request to
+  /// another therapist; points at the original request.
+  reassignedFromId String?
+
   @@index([patientId])
   @@index([therapistId])
   @@index([status])
@@ -402,6 +415,9 @@ model Commission {
   /// Session fee the commission was taken from, and the rate applied.
   baseAmount    Int
   pct           Int
+  /// Late-cancellation fees collected on this visit, owed to Khutwa on top
+  /// of the commission (included in [amount]).
+  lateFees      Int              @default(0)
   amount        Int
   status        PayoutStatus     @default(PENDING)
   createdAt     DateTime         @default(now())

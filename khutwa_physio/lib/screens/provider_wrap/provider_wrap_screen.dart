@@ -120,6 +120,10 @@ class ProviderWrapScreen extends StatelessWidget {
                 onPressed: app.wrapUpSubmitting
                     ? null
                     : () async {
+                        if (app.requireHomePlan && app.planSelected.isEmpty && app.homePlanExercises.isNotEmpty) {
+                          app.showToast(arabic ? 'اختر تمريناً واحداً على الأقل للخطة المنزلية' : 'Pick at least one home-plan exercise');
+                          return;
+                        }
                         if (await app.submitWrapUp()) {
                           app.showToast(t.providerTWrap);
                           if (context.mounted) context.go('/provider/today');

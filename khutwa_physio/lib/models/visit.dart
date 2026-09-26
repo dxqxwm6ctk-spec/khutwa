@@ -43,8 +43,12 @@ class Visit {
   /// Travel allowance the patient pays on top of [fee] for home visits.
   final int transportFee;
 
+  /// Unpaid late-cancellation fees from the patient's earlier bookings,
+  /// collected with this visit and passed on to Khutwa in full.
+  final int carriedLateFees;
+
   /// What the therapist collects in cash at the end of the visit.
-  int get amountToCollect => fee + transportFee;
+  int get amountToCollect => fee + transportFee + carriedLateFees;
 
   /// Visit address coordinates, when the patient placed a pin.
   final double? addressLat;
@@ -97,6 +101,7 @@ class Visit {
     this.addressLat,
     this.addressLng,
     this.transportFee = 0,
+    this.carriedLateFees = 0,
   });
 
   /// Builds a [Visit] from an Appointment JSON object (as returned by
@@ -161,6 +166,7 @@ class Visit {
       sessionNote: json['sessionNoteEn'] as String? ?? json['sessionNoteAr'] as String? ?? '',
       elapsedSeconds: (json['elapsedSeconds'] as num?)?.toInt() ?? 0,
       transportFee: (json['transportFee'] as num?)?.toInt() ?? 0,
+      carriedLateFees: (json['carriedLateFees'] as num?)?.toInt() ?? 0,
       addressLat: (address?['lat'] as num?)?.toDouble(),
       addressLng: (address?['lng'] as num?)?.toDouble(),
     );

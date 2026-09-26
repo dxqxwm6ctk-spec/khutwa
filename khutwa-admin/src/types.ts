@@ -129,7 +129,7 @@ export interface PriceSetting {
 }
 
 export interface ToggleSetting {
-  key: 'cash' | 'auto' | 'plan' | 'family' | 'insurance';
+  key: 'auto' | 'plan' | 'family';
   label: Bi;
   meta: Bi;
 }
@@ -232,6 +232,8 @@ export interface ApiFinance {
     amount: number;
     pct: number;
     baseAmount: number;
+    /** Late-cancellation fees collected on this visit, included in amount. */
+    lateFees: number;
     status: 'PENDING' | 'SETTLED';
     createdAt: string;
     settledAt: string | null;

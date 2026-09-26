@@ -48,6 +48,7 @@ class ProviderVisitScreen extends StatelessWidget {
       (t.providerRowSession, '${arabic ? "اليوم" : "Today"} ${arabic ? visit.timeAr : visit.timeEn}', FontWeight.w400, const Color(0xFF4F6663)),
       (t.providerRowAddress, _address(visit, arabic), FontWeight.w400, const Color(0xFF4F6663)),
       (t.providerRowFee, t.providerMoneyJod(visit.fee), FontWeight.w600, KColors.teal),
+      (arabic ? 'تحصّل نقداً' : 'Collect in cash', _collectLine(t, visit, arabic), FontWeight.w600, KColors.orange),
       (t.providerRowPay, visit.paidCash ? t.providerPaidCash : t.providerPaidCard, FontWeight.w400, const Color(0xFF4F6663)),
     ];
 
@@ -317,6 +318,17 @@ class ProviderVisitScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Fee + transport (+ any late-cancellation fee the patient still owes).
+String _collectLine(AppLocalizations t, Visit v, bool arabic) {
+  final parts = [
+    t.providerMoneyJod(v.fee),
+    if (v.transportFee > 0) '${t.providerMoneyJod(v.transportFee)} ${arabic ? "مواصلات" : "transport"}',
+    if (v.carriedLateFees > 0) '${t.providerMoneyJod(v.carriedLateFees)} ${arabic ? "رسم إلغاء سابق" : "earlier late-cancel fee"}',
+  ];
+  final total = t.providerMoneyJod(v.amountToCollect);
+  return parts.length == 1 ? total : '$total (${parts.join(' + ')})';
 }
 
 String _orDash(String s) => s.trim().isEmpty ? '—' : s;

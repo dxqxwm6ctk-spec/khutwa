@@ -31,6 +31,7 @@ class _BookingScreenState extends State<BookingScreen> {
       app.loadAddresses();
       app.loadConfig();
       app.loadFamilyMembers();
+      app.loadOutstandingLateFees();
     });
   }
 

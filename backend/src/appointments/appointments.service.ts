@@ -16,7 +16,7 @@ import {
   Role,
   VerificationStage,
 } from '@prisma/client';
-import { SettingsService } from '../config/settings.service';
+import { LATE_CANCEL_WINDOW_HOURS, SettingsService } from '../config/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockAndAssertFree } from './slots';
 
@@ -97,6 +97,9 @@ export function commissionAmount(fee: number, pct: number) {
   return Math.round((fee * pct) / 100);
 }
 
+/** How many times one request may be passed on to another therapist. */
+const MAX_REASSIGNMENTS = 3;
+
 const EXPIRY_SWEEP_MS = 60 * 1000;
 
 @Injectable()
@@ -141,10 +144,12 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
       if (count === 0) continue;
       expired++;
       await this.appendStatusEvent(id, AppointmentStatus.DECLINED);
+      await this.releaseLateFees(id);
       const appointment = await this.prisma.appointment.findUniqueOrThrow({
         where: { id },
         include: { therapist: { include: { user: { select: { name: true } } } } },
       });
+      if (await this.reassign(id)) continue; // the patient was told about the new therapist
       await this.prisma.notification.create({
         data: {
           userId: appointment.patientId,
@@ -157,6 +162,87 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
       });
     }
     return expired;
+  }
+
+  /**
+   * With "auto-assign" on in Settings, re-routes a request that was declined
+   * or went unanswered to another therapist: same specialty, approved and
+   * available, no more expensive than the original, free at that time, and
+   * not tried before for this request (at most MAX_REASSIGNMENTS hops).
+   * Nearest to the visit address first when locations are known, otherwise
+   * best rated. Returns the new appointment, or null if none could take it.
+   */
+  async reassign(originalId: string) {
+    if (!(await this.settings.flag('auto_assign_requests'))) return null;
+    const original = await this.prisma.appointment.findUniqueOrThrow({
+      where: { id: originalId },
+      include: { address: true, therapist: { select: { category: true } } },
+    });
+    if (original.scheduledAt.getTime() < Date.now()) return null;
+
+    // Walk the chain back to collect every therapist already asked.
+    const tried = new Set<string>([original.therapistId]);
+    let hops = 0;
+    for (let prevId = original.reassignedFromId; prevId; hops++) {
+      const prev = await this.prisma.appointment.findUnique({
+        where: { id: prevId },
+        select: { therapistId: true, reassignedFromId: true },
+      });
+      if (!prev) break;
+      tried.add(prev.therapistId);
+      prevId = prev.reassignedFromId;
+    }
+    if (hops >= MAX_REASSIGNMENTS) return null;
+
+    const candidates = await this.prisma.therapistProfile.findMany({
+      where: {
+        userId: { notIn: [...tried] },
+        category: original.therapist.category,
+        verificationStage: VerificationStage.APPROVED,
+        isAvailable: true,
+        price: { lte: original.fee },
+      },
+      include: { user: { select: { name: true } } },
+    });
+    const home = original.address?.lat != null && original.address?.lng != null ? original.address : null;
+    const distance = (t: { lat: number | null; lng: number | null }) =>
+      home && t.lat != null && t.lng != null ? Math.hypot(t.lat - home.lat!, (t.lng - home.lng!) * Math.cos((home.lat! * Math.PI) / 180)) : Infinity;
+    candidates.sort((a, b) => distance(a) - distance(b) || b.rating - a.rating);
+
+    for (const candidate of candidates) {
+      try {
+        const created = await this.create(original.patientId, {
+          therapistId: candidate.userId,
+          familyMemberId: original.familyMemberId ?? undefined,
+          addressId: original.addressId ?? undefined,
+          mode: original.mode,
+          scheduledAt: original.scheduledAt.toISOString(),
+          durationMinutes: original.durationMinutes,
+          conditionAr: original.conditionAr,
+          conditionEn: original.conditionEn,
+          patientNoteAr: original.patientNoteAr ?? undefined,
+          patientNoteEn: original.patientNoteEn ?? undefined,
+          paymentMethod: original.paymentMethod,
+        });
+        await this.prisma.appointment.update({ where: { id: created.id }, data: { reassignedFromId: originalId } });
+        await this.prisma.notification.create({
+          data: {
+            userId: original.patientId,
+            kind: NotificationKind.REMINDER,
+            titleAr: 'حوّلنا طلبك لأخصائي آخر',
+            titleEn: 'We passed your request to another therapist',
+            bodyAr: `تعذّر على الأخصائي الأول تلبية طلبك، فأرسلناه إلى ${candidate.user.name} لنفس الموعد`,
+            bodyEn: `Your first therapist couldn't take it, so we sent it to ${candidate.user.name} for the same time`,
+          },
+        });
+        return created;
+      } catch (e) {
+        // Busy at that time, blocked, or otherwise unable — try the next one.
+        if (e instanceof ConflictException || e instanceof BadRequestException || e instanceof NotFoundException) continue;
+        throw e;
+      }
+    }
+    return null;
   }
 
   // ============== Patient ==============
@@ -188,6 +274,13 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
     }
     const transportFee = mode === 'HOME' ? Math.round(await this.settings.number('travel_allowance_jod')) : 0;
     const commissionPct = await this.settings.commissionPct(mode);
+    // Unpaid late-cancellation fees ride on this booking (reserved below,
+    // inside the transaction, so no other booking can carry them too).
+    const carried = await this.prisma.appointment.aggregate({
+      where: { patientId, lateCancelFee: { gt: 0 }, lateFeeSettledById: null },
+      _sum: { lateCancelFee: true },
+    });
+    const carriedLateFees = carried._sum.lateCancelFee ?? 0;
     if (input.addressId) {
       const address = await this.prisma.address.findFirst({
         where: { id: input.addressId, userId: patientId },
@@ -215,6 +308,7 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
           fee: therapist.price,
           transportFee,
           commissionPct,
+          carriedLateFees,
           conditionAr: input.conditionAr,
           conditionEn: input.conditionEn,
           patientNoteAr: input.patientNoteAr,
@@ -230,6 +324,12 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
         },
         include: APPOINTMENT_INCLUDE,
       });
+      if (carriedLateFees > 0) {
+        await tx.appointment.updateMany({
+          where: { patientId, lateCancelFee: { gt: 0 }, lateFeeSettledById: null, id: { not: created.id } },
+          data: { lateFeeSettledById: created.id },
+        });
+      }
       await tx.notification.create({
         data: {
           userId: input.therapistId,
@@ -255,6 +355,14 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
       return created;
     });
     return appointment;
+  }
+
+  async outstandingLateFees(patientId: string) {
+    const agg = await this.prisma.appointment.aggregate({
+      where: { patientId, lateCancelFee: { gt: 0 }, lateFeeSettledById: null },
+      _sum: { lateCancelFee: true },
+    });
+    return { amount: agg._sum.lateCancelFee ?? 0 };
   }
 
   /**
@@ -401,10 +509,12 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException('This request is no longer available to decline');
     }
     await this.appendStatusEvent(id, AppointmentStatus.DECLINED);
+    await this.releaseLateFees(id);
     const appointment = await this.prisma.appointment.findUniqueOrThrow({
       where: { id },
       include: APPOINTMENT_INCLUDE,
     });
+    if (await this.reassign(id)) return appointment;
     await this.prisma.notification.create({
       data: {
         userId: appointment.patientId,
@@ -538,6 +648,10 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
     if (appointment.status !== AppointmentStatus.IN_SESSION) {
       throw new BadRequestException('Appointment must be in session to wrap up');
     }
+    if (input.homePlanSelected.length === 0 && (await this.settings.flag('require_home_plan'))) {
+      throw new BadRequestException('Pick at least one home-plan exercise before closing the visit');
+    }
+    const pct = appointment.commissionPct ?? (await this.settings.commissionPct(appointment.mode));
 
     await this.prisma.$transaction(async (tx) => {
       await tx.appointment.update({
@@ -558,16 +672,19 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
           update: { selected: true },
         });
       }
+      // Late-cancellation fees reserved on this booking were collected with
+      // it; they belong to Khutwa, like the commission.
+      const lateFees = appointment.carriedLateFees;
       // The patient paid the therapist in cash, so the therapist now owes
       // Khutwa its cut of the session fee (transport stays with them).
-      const pct = appointment.commissionPct ?? (await this.settings.commissionPct(appointment.mode));
       await tx.commission.create({
         data: {
           therapistId,
           appointmentId: id,
           baseAmount: appointment.fee,
           pct,
-          amount: commissionAmount(appointment.fee, pct),
+          lateFees,
+          amount: commissionAmount(appointment.fee, pct) + lateFees,
         },
       });
       await tx.therapistProfile.update({
@@ -648,21 +765,41 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
     return appointment;
   }
 
+  /** Frees late fees reserved on a booking that won't happen, so the
+   * patient's next booking carries them instead. */
+  private releaseLateFees(appointmentId: string) {
+    return this.prisma.appointment.updateMany({
+      where: { lateFeeSettledById: appointmentId, lateCancelFee: { gt: 0 } },
+      data: { lateFeeSettledById: null },
+    });
+  }
+
   /** Patient cancels a booking that hasn't started yet. Once the therapist
    * is on the way (EN_ROUTE onward) cancelling has to go through support. */
   async cancel(id: string, patientId: string) {
+    const existing = await this.prisma.appointment.findFirst({ where: { id, patientId } });
+    if (!existing) throw new NotFoundException('Appointment not found');
+    // Cancelling a confirmed visit shortly before it starts costs the
+    // therapist the slot, so it carries the late-cancellation fee from
+    // Settings. Withdrawing an unanswered request is always free.
+    const late =
+      existing.status === AppointmentStatus.CONFIRMED &&
+      existing.scheduledAt.getTime() - Date.now() < LATE_CANCEL_WINDOW_HOURS * 60 * 60 * 1000;
+    const fee = late ? Math.max(0, Math.round(await this.settings.number('late_cancel_fee_jod'))) : 0;
     const { count } = await this.prisma.appointment.updateMany({
       where: {
         id,
         patientId,
-        status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED] },
+        status: existing.status,
+        AND: { status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED] } },
       },
-      data: { status: AppointmentStatus.CANCELLED },
+      data: { status: AppointmentStatus.CANCELLED, lateCancelFee: fee },
     });
     if (count === 0) {
       throw new BadRequestException('This booking can no longer be cancelled from the app');
     }
     await this.appendStatusEvent(id, AppointmentStatus.CANCELLED);
+    await this.releaseLateFees(id);
     const appointment = await this.prisma.appointment.findUniqueOrThrow({
       where: { id },
       include: APPOINTMENT_INCLUDE,

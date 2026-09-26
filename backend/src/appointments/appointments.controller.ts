@@ -109,6 +109,14 @@ export class AppointmentsController {
     return this.appointments.create(user.id, dto);
   }
 
+  /** Unpaid late-cancellation fees that the patient's next visit will
+   * include (shown on the booking summary before they confirm). */
+  @Get('late-fees')
+  @Roles(Role.PATIENT)
+  lateFees(@CurrentUser() user: AuthUser) {
+    return this.appointments.outstandingLateFees(user.id);
+  }
+
   @Get('mine')
   @Roles(Role.PATIENT)
   mine(@CurrentUser() user: AuthUser, @Query('tab') tab?: 'upcoming' | 'past') {

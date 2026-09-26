@@ -434,12 +434,39 @@ class AppState extends ChangeNotifier {
   // ----- public platform config (fees, feature flags set by admins) -----
   int configTransportFee = 3;
   bool allowFamilyBookings = true;
+  int lateCancelFee = 5;
+  int lateCancelWindowHours = 3;
+  bool requireHomePlan = true;
+
+  /// Unpaid late-cancellation fees the patient's next visit will include.
+  int outstandingLateFees = 0;
+
+  Future<void> loadOutstandingLateFees() async {
+    if (!isLoggedIn || isTherapist) return;
+    try {
+      final json = await api.get('/appointments/late-fees') as Map<String, dynamic>;
+      outstandingLateFees = (json['amount'] as num?)?.toInt() ?? 0;
+      notifyListeners();
+    } catch (_) {
+      // The server adds them to the booking regardless.
+    }
+  }
+
+  /// The fee cancelling now would cost: only a confirmed visit starting
+  /// within the late window is charged; withdrawing a request is free.
+  int lateCancelFeeFor(String status, DateTime? scheduledAt) {
+    if (status != 'CONFIRMED' || scheduledAt == null) return 0;
+    return scheduledAt.difference(DateTime.now()) < Duration(hours: lateCancelWindowHours) ? lateCancelFee : 0;
+  }
 
   Future<void> loadConfig() async {
     try {
       final json = await api.get('/config') as Map<String, dynamic>;
       configTransportFee = (json['transportFee'] as num?)?.toInt() ?? configTransportFee;
       allowFamilyBookings = json['allowFamilyBookings'] as bool? ?? allowFamilyBookings;
+      lateCancelFee = (json['lateCancelFee'] as num?)?.toInt() ?? lateCancelFee;
+      lateCancelWindowHours = (json['lateCancelWindowHours'] as num?)?.toInt() ?? lateCancelWindowHours;
+      requireHomePlan = json['requireHomePlan'] as bool? ?? requireHomePlan;
       notifyListeners();
     } catch (_) {
       // Keep defaults; the server computes the real fee at booking time.
@@ -448,7 +475,7 @@ class AppState extends ChangeNotifier {
 
   int get bookingBasePrice => selectedProviderDetail?.price ?? 0;
   int get bookingTransportFee => sessionType == SessionType.home ? configTransportFee : 0;
-  int get bookingTotal => bookingBasePrice + bookingTransportFee;
+  int get bookingTotal => bookingBasePrice + bookingTransportFee + outstandingLateFees;
 
   /// Total actually charged for [lastCreatedAppointment], as priced by the
   /// server (falls back to the draft's estimate).
@@ -456,7 +483,7 @@ class AppState extends ChangeNotifier {
     final a = lastCreatedAppointment;
     if (a == null) return bookingTotal;
     int n(String k) => (a[k] as num?)?.toInt() ?? 0;
-    return n('fee') + n('transportFee') - n('promoDiscount');
+    return n('fee') + n('transportFee') + n('carriedLateFees') - n('promoDiscount');
   }
 
   /// Why the draft can't be submitted yet, or null when it can.
@@ -900,6 +927,7 @@ class AppState extends ChangeNotifier {
   /// session and wrap-up screens, and notifications for the bell badge.
   Future<void> loadTherapistHome() async {
     await Future.wait([
+      loadConfig(),
       loadTherapistToday(),
       loadMyProfile(),
       loadTherapistExercises(),

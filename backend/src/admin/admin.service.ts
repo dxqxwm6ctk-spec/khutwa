@@ -94,6 +94,7 @@ export class AdminService {
           amount: true,
           pct: true,
           baseAmount: true,
+          lateFees: true,
           status: true,
           createdAt: true,
           settledAt: true,

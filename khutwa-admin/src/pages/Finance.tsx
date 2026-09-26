@@ -192,6 +192,11 @@ export function Finance() {
                     <td className="px-2 py-[10px] text-end">{money(c.baseAmount)}</td>
                     <td className="px-2 py-[10px] text-end">
                       {money(c.amount)} <span className="text-[#93A29F]">({pct(c.pct)})</span>
+                      {c.lateFees ? (
+                        <div className="text-[11px] text-[#93A29F]">
+                          {pick([`يشمل رسم إلغاء متأخر ${money(c.lateFees)}`, `incl. ${money(c.lateFees)} late-cancel fee`])}
+                        </div>
+                      ) : null}
                     </td>
                     <td className="px-5 py-[10px] text-end font-medium" style={{ color: c.status === 'SETTLED' ? '#2F7D5D' : '#C7622F' }}>
                       {c.status === 'SETTLED' ? pick(['مُستلمة', 'Received']) : pick(['مستحقة', 'Due'])}

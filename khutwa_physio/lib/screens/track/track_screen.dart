@@ -33,6 +33,7 @@ class _TrackScreenState extends State<TrackScreen> {
         app.loadSelectedProvider();
       }
       app.loadTrackedAppointment();
+      app.loadConfig();
     });
     // Refresh every 10 s: the timeline follows the therapist's actions, and
     // while they're on the way the map pin follows their shared position.
@@ -55,11 +56,16 @@ class _TrackScreenState extends State<TrackScreen> {
     return ar ? arabicDigits(text) : text;
   }
 
-  Future<void> _confirmCancel(BuildContext context, AppState app, String id, bool ar) async {
+  Future<void> _confirmCancel(BuildContext context, AppState app, String id, bool ar, {int fee = 0}) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(ar ? 'إلغاء الحجز؟' : 'Cancel this booking?'),
+        content: fee > 0
+            ? Text(ar
+                ? 'الموعد بعد أقل من ${app.lateCancelWindowHours} ساعات، لذلك يُضاف رسم إلغاء متأخر $fee د.أ يُدفع مع زيارتك القادمة.'
+                : 'The visit is less than ${app.lateCancelWindowHours} hours away, so a $fee JOD late-cancellation fee applies, paid with your next visit.')
+            : null,
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ar ? 'تراجع' : 'Keep it')),
           TextButton(
@@ -288,7 +294,8 @@ class _TrackScreenState extends State<TrackScreen> {
                           child: Text(ar ? 'تغيير الموعد' : 'Reschedule', style: const TextStyle(fontWeight: FontWeight.w600)),
                         ),
                         TextButton(
-                          onPressed: () => _confirmCancel(context, app, a['id'] as String, ar),
+                          onPressed: () => _confirmCancel(context, app, a['id'] as String, ar,
+                              fee: app.lateCancelFeeFor(status, scheduledAt)),
                           child: Text(t.cancelBooking, style: const TextStyle(color: KColors.error, fontWeight: FontWeight.w600)),
                         ),
                       ],

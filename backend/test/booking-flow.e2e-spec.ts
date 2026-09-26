@@ -11,6 +11,7 @@ describe('Booking lifecycle (e2e)', () => {
   let patient: { auth: Auth; userId: string };
   let therapist: { auth: Auth; userId: string };
   let admin: { auth: Auth; userId: string };
+  let planId: string;
   const http = () => request(app.getHttpServer());
 
   const book = (scheduledAt: string, extra: Record<string, unknown> = {}) =>
@@ -26,7 +27,21 @@ describe('Booking lifecycle (e2e)', () => {
     patient = await login(app, PHONES.patient, 'PATIENT');
     therapist = await login(app, PHONES.therapist, 'THERAPIST');
     admin = await login(app, PHONES.admin);
+    planId = (await http().get('/api/exercises?kind=HOME_PLAN').set(therapist.auth).expect(200)).body[0].id;
   });
+
+  /** Accepts, arrives, starts and closes [id] as the therapist. */
+  const completeVisit = async (id: string, homePlanSelected: string[] = [planId]) => {
+    for (const step of ['accept', 'arrived', 'start-session']) {
+      await http().patch(`/api/appointments/${id}/${step}`).set(therapist.auth).expect(200);
+    }
+    return http()
+      .patch(`/api/appointments/${id}/wrap-up`)
+      .set(therapist.auth)
+      .send({ homePlanSelected, paymentCollection: 'CASH' });
+  };
+  const setSetting = (patch: Record<string, string>) =>
+    http().patch('/api/admin/settings').set(admin.auth).send(patch).expect(200);
 
   afterAll(async () => {
     await app.close();
@@ -70,7 +85,7 @@ describe('Booking lifecycle (e2e)', () => {
     const done = await http()
       .patch(`/api/appointments/${id}/wrap-up`)
       .set(therapist.auth)
-      .send({ homePlanSelected: [], paymentCollection: 'CASH' })
+      .send({ homePlanSelected: [planId], paymentCollection: 'CASH' })
       .expect(200);
     expect(done.body.status).toBe('DONE');
 
@@ -108,13 +123,88 @@ describe('Booking lifecycle (e2e)', () => {
     await http()
       .patch(`/api/appointments/${body.id}/wrap-up`)
       .set(therapist.auth)
-      .send({ homePlanSelected: [], paymentCollection: 'APP' })
+      .send({ homePlanSelected: [planId], paymentCollection: 'APP' })
       .expect(400);
+    await http()
+      .patch(`/api/appointments/${body.id}/wrap-up`)
+      .set(therapist.auth)
+      .send({ homePlanSelected: [planId], paymentCollection: 'CASH' })
+      .expect(200);
+  });
+
+  it('requires a home plan to close a visit while the setting is on', async () => {
+    const { body } = await book(at(11, 9)).expect(201);
+    const res = await completeVisit(body.id, []);
+    expect(res.status).toBe(400);
+    await setSetting({ require_home_plan: 'false' });
     await http()
       .patch(`/api/appointments/${body.id}/wrap-up`)
       .set(therapist.auth)
       .send({ homePlanSelected: [], paymentCollection: 'CASH' })
       .expect(200);
+    await setSetting({ require_home_plan: 'true' });
+  });
+
+  it('charges a late-cancellation fee and collects it on the next visit', async () => {
+    await setSetting({ late_cancel_fee_jod: '7' });
+    // Confirmed and starting within 3 hours -> late.
+    const soon = new Date(Date.now() + 2 * 60 * 60 * 1000);
+    soon.setUTCMinutes(0, 0, 0);
+    const late = await book(soon.toISOString()).expect(201);
+    await http().patch(`/api/appointments/${late.body.id}/accept`).set(therapist.auth).expect(200);
+    const cancelled = await http().patch(`/api/appointments/${late.body.id}/cancel`).set(patient.auth).expect(200);
+    expect(cancelled.body.lateCancelFee).toBe(7);
+
+    // Withdrawing an unanswered request is free.
+    const free = await book(at(12, 7)).expect(201);
+    expect((await http().patch(`/api/appointments/${free.body.id}/cancel`).set(patient.auth).expect(200)).body.lateCancelFee).toBe(0);
+
+    expect((await http().get('/api/appointments/late-fees').set(patient.auth).expect(200)).body.amount).toBe(7);
+
+    // The next booking carries it; if that one is declined it moves on again.
+    const declined = await book(at(12, 9)).expect(201);
+    expect(declined.body.carriedLateFees).toBe(7);
+    const other = await book(at(12, 11)).expect(201);
+    expect(other.body.carriedLateFees).toBe(0); // reserved on one booking only
+    await http().patch(`/api/appointments/${declined.body.id}/decline`).set(therapist.auth).expect(200);
+    await http().patch(`/api/appointments/${other.body.id}/cancel`).set(patient.auth).expect(200);
+
+    const next = await book(at(12, 13)).expect(201);
+    expect(next.body.carriedLateFees).toBe(7);
+    expect((await completeVisit(next.body.id)).status).toBe(200);
+    const row = (await http().get('/api/earnings').set(therapist.auth).expect(200)).body.find(
+      (c: { appointment: { id: string } }) => c.appointment.id === next.body.id,
+    );
+    expect(row.lateFees).toBe(7);
+    expect(row.amount).toBe(Math.round((next.body.fee * 22) / 100) + 7);
+    expect((await http().get('/api/appointments/late-fees').set(patient.auth).expect(200)).body.amount).toBe(0);
+    await setSetting({ late_cancel_fee_jod: '5' });
+  });
+
+  it('re-routes declined requests when auto-assign is on', async () => {
+    const mine = await prisma.therapistProfile.findUniqueOrThrow({ where: { userId: therapist.userId } });
+    const other = await prisma.therapistProfile.findFirstOrThrow({
+      where: { userId: { not: therapist.userId }, verificationStage: 'APPROVED' },
+    });
+    const saved = { category: other.category, price: other.price };
+    await prisma.therapistProfile.update({ where: { userId: other.userId }, data: { category: mine.category, price: mine.price } });
+    try {
+      // Off: a decline just ends the request.
+      const first = await book(at(13, 9)).expect(201);
+      await http().patch(`/api/appointments/${first.body.id}/decline`).set(therapist.auth).expect(200);
+      expect(await prisma.appointment.count({ where: { reassignedFromId: first.body.id } })).toBe(0);
+
+      await setSetting({ auto_assign_requests: 'true' });
+      const second = await book(at(13, 11)).expect(201);
+      await http().patch(`/api/appointments/${second.body.id}/decline`).set(therapist.auth).expect(200);
+      const moved = await prisma.appointment.findFirstOrThrow({ where: { reassignedFromId: second.body.id } });
+      expect(moved).toMatchObject({ therapistId: other.userId, status: 'PENDING', scheduledAt: new Date(second.body.scheduledAt) });
+      const titles = (await http().get('/api/notifications').set(patient.auth).expect(200)).body.map((n: { titleEn: string }) => n.titleEn);
+      expect(titles).toContain('We passed your request to another therapist');
+    } finally {
+      await setSetting({ auto_assign_requests: 'false' });
+      await prisma.therapistProfile.update({ where: { userId: other.userId }, data: saved });
+    }
   });
 
   it('never double-books a slot, even under concurrent requests', async () => {
@@ -225,7 +315,7 @@ describe('Booking lifecycle (e2e)', () => {
     await http()
       .patch(`/api/appointments/${before.body.id}/wrap-up`)
       .set(therapist.auth)
-      .send({ homePlanSelected: [], paymentCollection: 'CASH' })
+      .send({ homePlanSelected: [planId], paymentCollection: 'CASH' })
       .expect(200);
     const row = (await http().get('/api/earnings').set(therapist.auth).expect(200)).body.find(
       (c: { appointment: { id: string } }) => c.appointment.id === before.body.id,
