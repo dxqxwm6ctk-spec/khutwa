@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
+import '../../widgets/k_ui.dart';
 import '../../widgets/toast_overlay.dart';
 
 /// Bottom-tab shell hosting the provider (therapist) today/schedule/
@@ -19,12 +20,7 @@ class ProviderShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  static const _icons = [
-    Icons.watch_later_outlined,
-    Icons.calendar_month_outlined,
-    Icons.bar_chart_rounded,
-    Icons.person_outline,
-  ];
+  static const _icons = [TablerIcons.sun, TablerIcons.calendar, TablerIcons.wallet, TablerIcons.user];
 
   @override
   Widget build(BuildContext context) {
@@ -36,54 +32,13 @@ class ProviderShell extends StatelessWidget {
       body: Stack(
         children: [
           navigationShell,
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: ToastOverlay(message: app.toast),
-          ),
+          Positioned(left: 0, right: 0, bottom: 40, child: ToastOverlay(message: app.toast)),
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: KColors.cardBorder)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 66,
-            child: Row(
-              children: List.generate(4, (i) {
-                final on = i == navigationShell.currentIndex;
-                return Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => navigationShell.goBranch(
-                      i,
-                      initialLocation: i == navigationShell.currentIndex,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(_icons[i], size: 22, color: on ? KColors.teal : KColors.mutedFainter),
-                        const SizedBox(height: 5),
-                        Text(
-                          labels[i],
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: on ? FontWeight.w600 : FontWeight.w400,
-                            color: on ? KColors.teal : KColors.mutedFainter,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-            ),
-          ),
-        ),
+      bottomNavigationBar: KTabBar(
+        items: [for (var i = 0; i < 4; i++) (_icons[i], labels[i])],
+        currentIndex: navigationShell.currentIndex,
+        onTap: (i) => navigationShell.goBranch(i, initialLocation: i == navigationShell.currentIndex),
       ),
     );
   }

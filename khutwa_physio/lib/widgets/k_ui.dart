@@ -20,6 +20,10 @@ IconData kBackIcon(BuildContext context) =>
 IconData kForwardIcon(BuildContext context) =>
     _rtl(context) ? TablerIcons.chevron_left : TablerIcons.chevron_right;
 
+/// The "go forward" arrow (e.g. the "Next" chip), mirrored in RTL.
+IconData kForwardArrow(BuildContext context) =>
+    _rtl(context) ? TablerIcons.arrow_left : TablerIcons.arrow_right;
+
 // ---------------------------------------------------------------------------
 // Logo
 
@@ -1315,4 +1319,79 @@ void showKToast(BuildContext context, String message, {VoidCallback? onUndo}) {
         action: onUndo == null ? null : SnackBarAction(label: ar ? 'تراجع' : 'Undo', onPressed: onUndo),
       ),
     );
+}
+
+// ---------------------------------------------------------------------------
+// Checklist
+
+/// A checklist row: a 28px checkbox (radius 7; accent with a white check
+/// when checked, a 2px `lineStrong` ring when not), the title, an optional
+/// subtitle, trailing meta and trailing widget, and a divider below.
+class KCheckRow extends StatelessWidget {
+  const KCheckRow({
+    super.key,
+    required this.title,
+    required this.checked,
+    required this.onTap,
+    this.subtitle,
+    this.trailing,
+    this.trailingWidget,
+    this.divider = true,
+    this.padding = const EdgeInsets.symmetric(vertical: 12),
+  });
+
+  final String title;
+  final bool checked;
+  final VoidCallback onTap;
+  final String? subtitle;
+  final String? trailing;
+  final Widget? trailingWidget;
+  final bool divider;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Semantics(
+      checked: checked,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(border: divider ? Border(bottom: BorderSide(color: k.line)) : null),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: KMotion.state,
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: checked ? k.accent : k.surface,
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(color: checked ? k.accent : k.lineStrong, width: 2),
+                ),
+                child: checked ? Icon(TablerIcons.check, size: 18, color: k.onAccent) : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: k.ink)),
+                    if (subtitle != null && subtitle!.isNotEmpty) Text(subtitle!, style: TextStyle(fontSize: 13, color: k.ink2)),
+                  ],
+                ),
+              ),
+              if (trailing != null && trailing!.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Text(trailing!, style: TextStyle(fontSize: 13, color: k.ink2)),
+              ],
+              ?trailingWidget,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

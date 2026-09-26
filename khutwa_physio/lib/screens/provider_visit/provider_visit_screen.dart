@@ -1,346 +1,385 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart' as pv;
 
+import '../../core/format.dart';
 import '../../core/links.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/bi.dart';
 import '../../models/chat_message.dart';
 import '../../models/visit.dart';
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
+import '../../theme/tokens.dart';
 import '../../widgets/attachments.dart';
-import '../../widgets/khutwa_map.dart';
-import '../../widgets/primary_button.dart';
 import '../../widgets/booking_sheets.dart';
+import '../../widgets/k_ui.dart';
+import '../../widgets/khutwa_map.dart';
 
-/// Provider (therapist) visit detail: patient card, note, attachments, and
-/// arrive/start-session actions. Ported from khutwa_provider's
-/// screens/visit_detail_screen.dart. Pushed at `/provider/visit`, reading
-/// the active visit from AppState.currentVisit (set by openVisit()).
-class ProviderVisitScreen extends StatelessWidget {
+/// 21 Visit details (therapist): the patient with call and chat, detail
+/// rows (condition, note, type, fee breakdown, cash payment), a mini map
+/// with directions, attachments, and a sticky bar with reschedule and the
+/// stage button. 21b: "I'm on my way" (shares location) → "I've arrived" →
+/// "Start session"; while on the way the map offers Google Maps and Waze.
+/// Pushed at `/provider/visit`, reading AppState.currentVisit.
+class ProviderVisitScreen extends StatefulWidget {
   const ProviderVisitScreen({super.key});
+
+  @override
+  State<ProviderVisitScreen> createState() => _ProviderVisitScreenState();
+}
+
+class _ProviderVisitScreenState extends State<ProviderVisitScreen> {
+  bool _busy = false;
+
+  Future<void> _stage(AppState app, Visit v, AppLocalizations t) async {
+    setState(() => _busy = true);
+    try {
+      if (v.inSession) {
+        context.push('/provider/session');
+      } else if (v.hasArrived) {
+        if (await app.startSessionTimer() && mounted) context.push('/provider/session');
+      } else if (v.isEnRoute) {
+        if (await app.markArrived()) app.showToast(t.providerTArrived);
+      } else if (await app.setOut()) {
+        app.showToast(t.onWayToast);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
-    final visit = app.currentVisit;
-    final arabic = app.isArabic;
-    final tagBg = visit.status == VisitStatus.enRoute
-        ? KColors.orangeTint
-        : visit.status == VisitStatus.done
-            ? KColors.successTint
-            : KColors.tealTint;
-    final tagFg = visit.status == VisitStatus.enRoute
-        ? KColors.orange
-        : visit.status == VisitStatus.done
-            ? KColors.success
-            : KColors.teal;
-    final statusLabel = visit.status == VisitStatus.enRoute
-        ? (visit.hasArrived ? t.providerStLive : t.providerStEnRoute)
-        : visit.status == VisitStatus.done
-            ? t.providerStDone
-            : t.providerStNext;
+    final k = context.k;
+    final v = app.currentVisit;
+    final ar = app.isArabic;
+    final done = v.rawStatus == 'DONE';
+    final at = v.scheduledAt;
+    final online = v.online;
+    final point = v.addressLat != null && v.addressLng != null ? LatLng(v.addressLat!, v.addressLng!) : null;
+    final address = [ar ? v.areaAr : v.areaEn, ar ? v.addressAr : v.addressEn].where((s) => s.isNotEmpty).join('، ');
 
-    final rows = [
-      (t.providerRowPatient, arabic ? visit.nameAr : visit.nameEn, FontWeight.w600, KColors.ink),
-      (t.providerRowCondition, arabic ? visit.conditionAr : visit.conditionEn, FontWeight.w400, KColors.bodyText),
-      (t.providerRowSession, '${arabic ? "اليوم" : "Today"} ${arabic ? visit.timeAr : visit.timeEn}', FontWeight.w400, KColors.bodyText),
-      (t.providerRowAddress, _address(visit, arabic), FontWeight.w400, KColors.bodyText),
-      (t.providerRowFee, t.providerMoneyJod(visit.fee), FontWeight.w600, KColors.teal),
-      (arabic ? 'تحصّل نقداً' : 'Collect in cash', _collectLine(t, visit, arabic), FontWeight.w600, KColors.orange),
-      (t.providerRowPay, visit.paidCash ? t.providerPaidCash : t.providerPaidCard, FontWeight.w400, KColors.bodyText),
+    final stage = visitStageFromBackend(v.rawStatus);
+    final (IconData stageIcon, String stageLabel) = v.inSession
+        ? (TablerIcons.player_play, t.continueSession)
+        : v.hasArrived
+            ? (TablerIcons.player_play, t.startSession)
+            : v.isEnRoute
+                ? (TablerIcons.map_pin, t.iArrived)
+                : (TablerIcons.car, t.imOnMyWay);
+
+    final feeParts = [
+      t.feeBreakdown('${v.fee}'),
+      if (v.transportFee > 0) t.feeTransport('${v.transportFee}'),
+      if (v.carriedLateFees > 0) t.feeLate('${v.carriedLateFees}'),
     ];
 
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: KColors.cardBorder))),
-              child: Row(
-                children: [
-                  _BackButton(onTap: () => context.pop()),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(t.providerVisitDetails, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 2),
-                        Text('${arabic ? "اليوم" : "Today"} ${arabic ? visit.timeAr : visit.timeEn} — ${arabic ? visit.durAr : visit.durEn}',
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: KColors.muted)),
-                      ],
-                    ),
+      appBar: KTopBar(
+        title: at == null ? t.providerVisitDetails : t.visitAt(clockTime(at, ar)),
+        onBack: () => context.pop(),
+        actions: [Padding(padding: const EdgeInsetsDirectional.only(end: 12), child: KStatusChip(stage: stage))],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(KSpace.screen, 8, KSpace.screen, 24),
+        children: [
+          KCard(
+            child: Row(
+              children: [
+                KAvatar(initials: ar ? v.initialsAr : v.initialsEn),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(ar ? v.nameAr : v.nameEn, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink)),
+                      if ((ar ? v.areaAr : v.areaEn).isNotEmpty) Text(ar ? v.areaAr : v.areaEn, style: TextStyle(fontSize: 14, color: k.ink2)),
+                    ],
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(color: tagBg, borderRadius: BorderRadius.circular(99)),
-                    child: Text(statusLabel, style: TextStyle(color: tagFg, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                ),
+                if (v.patientPhone.isNotEmpty) ...[
+                  KIconButton(
+                    icon: TablerIcons.phone,
+                    tooltip: t.callTherapist,
+                    borderColor: k.lineStrong,
+                    onPressed: () async {
+                      if (!await callPhone(v.patientPhone)) app.showToast(t.providerTCall);
+                    },
                   ),
+                  const SizedBox(width: 8),
                 ],
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(17),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: KColors.cardBorder)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 54,
-                                height: 54,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(17)),
-                                child: Text(arabic ? visit.initialsAr : visit.initialsEn,
-                                    style: const TextStyle(color: KColors.teal, fontSize: 15, fontWeight: FontWeight.w600)),
-                              ),
-                              const SizedBox(width: 13),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(arabic ? visit.nameAr : visit.nameEn, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                                    const SizedBox(height: 4),
-                                    Text(arabic ? visit.areaAr : visit.areaEn, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: KColors.muted)),
-                                  ],
-                                ),
-                              ),
-                              InkWell(
-                                onTap: () async {
-                                  if (!await callPhone(visit.patientPhone)) app.showToast(t.providerTCall);
-                                },
-                                borderRadius: BorderRadius.circular(14),
-                                child: Container(
-                                  width: 44,
-                                  height: 44,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(14)),
-                                  child: const Icon(Icons.call_outlined, color: KColors.teal, size: 17),
-                                ),
-                              ),
-                              if (visit.patientId.isNotEmpty) ...[
-                                const SizedBox(width: 8),
-                                InkWell(
-                                  onTap: () {
-                                    app.openChat(ChatPartner(
-                                      id: visit.patientId,
-                                      name: Bi(visit.nameAr, visit.nameEn),
-                                      initials: Bi(visit.initialsAr, visit.initialsEn),
-                                    ));
-                                    context.push('/chat');
-                                  },
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: Container(
-                                    width: 44,
-                                    height: 44,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(color: KColors.teal, borderRadius: BorderRadius.circular(14)),
-                                    child: const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white, size: 17),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 14),
-                            child: Container(
-                              padding: const EdgeInsets.only(top: 14),
-                              decoration: const BoxDecoration(border: Border(top: BorderSide(color: KColors.cardBorderSoft))),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  for (final row in rows) ...[
-                                    Row(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        SizedBox(width: 96, child: Text(row.$1, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: KColors.mutedFaint))),
-                                        Expanded(child: Text(row.$2, style: TextStyle(fontSize: 13.5, fontWeight: row.$3, color: row.$4, height: 1.6))),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 11),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+                if (v.patientId.isNotEmpty && !done)
+                  Tooltip(
+                    message: t.chat,
+                    child: Material(
+                      color: k.accentSoft,
+                      borderRadius: BorderRadius.circular(KRadius.md),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(KRadius.md),
+                        onTap: () {
+                          app.openChat(ChatPartner(
+                            id: v.patientId,
+                            name: Bi(v.nameAr, v.nameEn),
+                            initials: Bi(v.initialsAr, v.initialsEn),
+                          ));
+                          context.push('/chat');
+                        },
+                        child: SizedBox.square(dimension: 44, child: Icon(TablerIcons.message_circle, size: 22, color: k.accentStrong)),
                       ),
                     ),
-                    const SizedBox(height: 22),
-                    if (visit.addressLat != null && visit.addressLng != null) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(19),
-                        child: SizedBox(
-                          height: 170,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          _Row(label: t.rowCondition, value: ar ? v.conditionAr : v.conditionEn, bold: true),
+          if ((ar ? v.noteAr : v.noteEn).trim().isNotEmpty) _Row(label: t.rowNote, value: ar ? v.noteAr : v.noteEn),
+          _Row(
+            label: t.rowType,
+            value: '${online ? t.onlineSession : t.homeVisit} · ${t.minutesShort(v.durationMinutes)}',
+            bold: true,
+          ),
+          _Row(
+            label: t.rowFee,
+            value: '${money(v.amountToCollect)} ${currency(ar)}',
+            caption: feeParts.length > 1 ? feeParts.join(' + ') : null,
+            bold: true,
+          ),
+          _Row(
+            label: t.rowPayment,
+            last: true,
+            child: Row(
+              children: [
+                Icon(TablerIcons.cash, size: 18, color: k.ink),
+                const SizedBox(width: 6),
+                Text(t.cashFromPatient, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: k.ink)),
+              ],
+            ),
+          ),
+          if (point != null) ...[
+            const SizedBox(height: 16),
+            Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(color: k.surface, borderRadius: BorderRadius.circular(KRadius.lg), border: Border.all(color: k.line)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: v.isEnRoute ? 200 : 150,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
                           child: KhutwaMap(
-                            center: LatLng(visit.addressLat!, visit.addressLng!),
+                            center: point,
                             zoom: 15,
+                            interactive: false,
                             layers: [
                               MarkerLayer(markers: [
                                 Marker(
-                                  point: LatLng(visit.addressLat!, visit.addressLng!),
-                                  width: 40,
-                                  height: 40,
-                                  alignment: Alignment.topCenter,
-                                  child: const Icon(Icons.location_on, size: 40, color: KColors.orange),
+                                  point: point,
+                                  width: 32,
+                                  height: 32,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: k.ink,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: Colors.white, width: 2),
+                                    ),
+                                    child: const Icon(TablerIcons.home, size: 16, color: Colors.white),
+                                  ),
                                 ),
                               ]),
                             ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 22),
-                    ],
-                    Text(t.providerPatientNote, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 11),
-                    Container(
-                      padding: const EdgeInsets.all(15),
-                      decoration: BoxDecoration(color: KColors.orangeTint, borderRadius: BorderRadius.circular(19), border: Border.all(color: KColors.orangeBorder)),
-                      child: Text(_orDash(arabic ? visit.noteAr : visit.noteEn),
-                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w300, color: KColors.orangeTextDark, height: 1.8)),
-                    ),
-                    const SizedBox(height: 22),
-                    Text(t.providerAttachments, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 11),
-                    AttachmentList(appointmentId: visit.appointmentId, files: visit.files),
-                  ],
-                ),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
-              child: Column(
-                children: [
-                  PrimaryButton(
-                    label: visit.hasArrived
-                        ? t.providerStartSession
-                        : visit.isEnRoute
-                            ? t.providerArrived
-                            : (arabic ? 'انطلقت للزيارة' : "I'm on my way"),
-                    background: visit.hasArrived ? KColors.teal : KColors.orange,
-                    onPressed: visit.appointmentId.isEmpty || visit.status == VisitStatus.done
-                        ? null
-                        : () async {
-                            if (visit.hasArrived) {
-                              if (await app.startSessionTimer() && context.mounted) {
-                                context.push('/provider/session');
-                              }
-                            } else if (visit.isEnRoute) {
-                              if (await app.markArrived()) app.showToast(t.providerTArrived);
-                            } else if (await app.setOut()) {
-                              app.showToast(arabic ? 'تم إبلاغ المريض — موقعك يظهر له حتى الوصول' : 'Patient notified — they can follow you until you arrive');
-                            }
-                          },
-                  ),
-                  if (visit.isEnRoute && app.sharingLocation) ...[
-                    const SizedBox(height: 6),
-                    Text(arabic ? 'تتم مشاركة موقعك مع المريض' : 'Sharing your location with the patient',
-                        style: const TextStyle(fontSize: 11.5, color: KColors.muted)),
-                  ],
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(child: OutlinedButton(
-                        onPressed: () async {
-                          final ok = await openDirections(
-                            lat: visit.addressLat,
-                            lng: visit.addressLng,
-                            address: arabic ? '${visit.areaAr} ${visit.addressAr}' : '${visit.areaEn} ${visit.addressEn}',
-                          );
-                          if (!ok) app.showToast(arabic ? 'لا يوجد عنوان للملاحة' : 'No address to navigate to');
-                        },
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: KColors.bodyText,
-                          side: const BorderSide(color: KColors.cardBorder),
-                          minimumSize: const Size.fromHeight(48),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        ),
-                        child: Text(t.providerNavigate, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-                      )),
-                      const SizedBox(width: 10),
-                      Expanded(child: OutlinedButton(
-                        onPressed: visit.hasArrived || visit.status == VisitStatus.done
-                            ? null
-                            : () => showRescheduleSheet(
-                                  context,
-                                  appointmentId: visit.appointmentId,
-                                  therapistId: app.userId ?? '',
-                                  durationMinutes: visit.durationMinutes,
-                                  current: visit.scheduledAt,
+                        if (v.isEnRoute)
+                          Positioned(
+                            left: 12,
+                            right: 12,
+                            bottom: 12,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _NavButton(
+                                    icon: TablerIcons.map_pin,
+                                    label: 'Google Maps',
+                                    onTap: () => openDirections(lat: point.latitude, lng: point.longitude),
+                                  ),
                                 ),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: KColors.bodyText,
-                          side: const BorderSide(color: KColors.cardBorder),
-                          minimumSize: const Size.fromHeight(48),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        ),
-                        child: Text(t.providerReschedule, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-                      )),
-                    ],
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _NavButton(
+                                    icon: TablerIcons.navigation,
+                                    label: 'Waze',
+                                    onTap: () => openWaze(lat: point.latitude, lng: point.longitude),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
+                  if (!v.isEnRoute)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(address, style: TextStyle(fontSize: 14, color: k.ink, height: 1.5))),
+                          const SizedBox(width: 10),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(minimumSize: const Size(44, 40), padding: const EdgeInsets.symmetric(horizontal: 12)),
+                            onPressed: () async {
+                              final ok = await openDirections(lat: point.latitude, lng: point.longitude, address: address);
+                              if (!ok) app.showToast(t.noAddressNav);
+                            },
+                            icon: const Icon(TablerIcons.navigation, size: 18),
+                            label: Text(t.navigate),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
           ],
-        ),
+          if (v.isEnRoute && app.sharingLocation) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: k.surfaceSunken, borderRadius: BorderRadius.circular(KRadius.md)),
+              child: Row(
+                children: [
+                  Icon(TablerIcons.access_point, size: 20, color: k.ink2),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(t.sharingNote, style: TextStyle(fontSize: 14, color: k.ink, height: 1.5))),
+                ],
+              ),
+            ),
+          ],
+          if (v.files.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _Row(label: t.attachments, last: true, child: AttachmentList(appointmentId: v.appointmentId, files: v.files)),
+          ],
+        ],
+      ),
+      bottomNavigationBar: done || v.appointmentId.isEmpty
+          ? null
+          : Container(
+              decoration: BoxDecoration(color: k.surface, border: Border(top: BorderSide(color: k.line))),
+              child: SafeArea(
+                top: false,
+                minimum: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(KSpace.screen, 12, KSpace.screen, 0),
+                  child: Row(
+                    children: [
+                      if (!v.hasArrived && !v.isEnRoute) ...[
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                            onPressed: () => showRescheduleSheet(
+                              context,
+                              appointmentId: v.appointmentId,
+                              therapistId: app.userId ?? '',
+                              durationMinutes: v.durationMinutes,
+                              current: v.scheduledAt,
+                              otherName: ar ? v.nameAr : v.nameEn,
+                            ),
+                            child: Text(t.reschedule),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        flex: 2,
+                        child: KPrimaryButton(
+                          label: stageLabel,
+                          icon: stageIcon,
+                          loading: _busy,
+                          onPressed: () => _stage(app, v, t),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.label, this.value, this.caption, this.child, this.bold = false, this.last = false});
+
+  final String label;
+  final String? value;
+  final String? caption;
+  final Widget? child;
+  final bool bold;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: k.line))),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 84, child: Text(label, style: TextStyle(fontSize: 14, color: k.ink2))),
+          const SizedBox(width: 8),
+          Expanded(
+            child: child ??
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(value ?? '', style: TextStyle(fontSize: 15, fontWeight: bold ? FontWeight.w600 : FontWeight.w400, color: k.ink, height: 1.5)),
+                    if (caption != null) Text(caption!, style: TextStyle(fontSize: 13, color: k.ink2)),
+                  ],
+                ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Fee + transport (+ any late-cancellation fee the patient still owes).
-String _collectLine(AppLocalizations t, Visit v, bool arabic) {
-  final parts = [
-    t.providerMoneyJod(v.fee),
-    if (v.transportFee > 0) '${t.providerMoneyJod(v.transportFee)} ${arabic ? "مواصلات" : "transport"}',
-    if (v.carriedLateFees > 0) '${t.providerMoneyJod(v.carriedLateFees)} ${arabic ? "رسم إلغاء سابق" : "earlier late-cancel fee"}',
-  ];
-  final total = t.providerMoneyJod(v.amountToCollect);
-  return parts.length == 1 ? total : '$total (${parts.join(' + ')})';
-}
+class _NavButton extends StatelessWidget {
+  const _NavButton({required this.icon, required this.label, required this.onTap});
 
-String _orDash(String s) => s.trim().isEmpty ? '—' : s;
-
-String _address(Visit v, bool arabic) {
-  final title = arabic ? v.areaAr : v.areaEn;
-  final detail = arabic ? v.addressAr : v.addressEn;
-  if (title.isEmpty) return _orDash(detail);
-  if (detail.isEmpty) return title;
-  return '$title — $detail';
-}
-
-class _BackButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
   final VoidCallback onTap;
-  const _BackButton({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(13),
-      child: Container(
-        width: 40,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: KColors.cardBorder)),
-        child: const Icon(Icons.arrow_back, size: 19),
+    final k = context.k;
+    return Container(
+      decoration: BoxDecoration(color: k.surface, borderRadius: BorderRadius.circular(KRadius.md), boxShadow: KShadow.e1),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(KRadius.md),
+          onTap: onTap,
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 18, color: k.ink),
+                const SizedBox(width: 6),
+                Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: k.ink)),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

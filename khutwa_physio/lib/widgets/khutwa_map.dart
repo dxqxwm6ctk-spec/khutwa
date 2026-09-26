@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../theme/colors.dart';
 import '../theme/tokens.dart';
 
 /// Raster tile source. OpenStreetMap's public tile servers are fine for
@@ -91,27 +90,6 @@ class KhutwaMap extends StatelessWidget {
         ...layers,
         const SimpleAttributionWidget(source: Text(mapAttribution, style: TextStyle(fontSize: 10))),
       ],
-    );
-  }
-}
-
-/// A round "you are here"/visit-address dot.
-class MapDot extends StatelessWidget {
-  const MapDot({super.key, this.color = KColors.orange, this.icon});
-
-  final Color color;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 3),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 6)],
-      ),
-      child: icon == null ? null : Icon(icon, size: 14, color: Colors.white),
     );
   }
 }

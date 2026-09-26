@@ -1,16 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
+import '../../core/format.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
-import '../../widgets/checklist_row.dart';
-import '../../widgets/primary_button.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/k_ui.dart';
 
-/// Provider (therapist) live-session screen: elapsed timer, protocol
-/// checklist, pain score, and session notes. Ported from khutwa_provider's
-/// screens/session_screen.dart, pushed at `/provider/session`.
+/// The label for a pain score (0–10) in the four bands of the design.
+String painBand(AppLocalizations t, int score, {bool reassess = false}) => switch (score) {
+      0 => t.painNone,
+      <= 3 => t.painMild,
+      <= 6 => t.painModerate,
+      _ => reassess ? t.painSevereReassess : t.painSevere,
+    };
+
+/// 22 Session in progress: the "in session" chip, a large elapsed timer,
+/// the protocol checklist, a 0–10 pain row with its bands, notes, and "End
+/// session" (ink fill). Pushed at `/provider/session`.
 class ProviderSessionScreen extends StatefulWidget {
   const ProviderSessionScreen({super.key});
 
@@ -39,181 +48,192 @@ class _ProviderSessionScreenState extends State<ProviderSessionScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
-    final arabic = app.isArabic;
+    final k = context.k;
+    final ar = app.isArabic;
+    final v = app.currentVisit;
     final exercises = app.protocolExercises;
-
-    final mm = app.secs ~/ 60;
-    final ss = app.secs % 60;
-    final elapsed = '$mm:${ss.toString().padLeft(2, '0')}';
-    final scheduledMinutes = app.currentVisit.durationMinutes;
-    final pct = (app.secs / (scheduledMinutes * 60) * 100).clamp(0, 100).round();
-
-    final painLabels = [t.providerPainNone, t.providerPainMild, t.providerPainMild, t.providerPainMod, t.providerPainMod, t.providerPainHigh];
+    final h = app.secs ~/ 3600, m = (app.secs % 3600) ~/ 60, s = app.secs % 60;
+    final elapsed = h > 0
+        ? '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}'
+        : '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+    final started = v.startedAt ?? DateTime.now().subtract(Duration(seconds: app.secs));
 
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: Row(
-                children: [
-                  InkWell(
-                    onTap: () {
-                      app.stopSessionTimer();
-                      context.pop();
-                    },
-                    borderRadius: BorderRadius.circular(13),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: KColors.cardBorder)),
-                      child: const Icon(Icons.arrow_back, size: 19),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(t.providerSessionInProgress, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                ],
-              ),
+      appBar: KTopBar(
+        title: [ar ? v.nameAr : v.nameEn, ar ? v.conditionAr : v.conditionEn].where((x) => x.isNotEmpty).join(' · '),
+        onBack: () {
+          app.stopSessionTimer();
+          context.pop();
+        },
+        actions: const [Padding(padding: EdgeInsetsDirectional.only(end: 12), child: KStatusChip(stage: VisitStage.inSession))],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(KSpace.screen, 8, KSpace.screen, 24),
+        children: [
+          Center(
+            child: Text(
+              elapsed,
+              style: TextStyle(fontSize: 64, fontWeight: FontWeight.w300, color: k.ink, height: 1.2, fontFeatures: const [FontFeature.tabularFigures()]),
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(color: KColors.ink, borderRadius: BorderRadius.circular(26)),
-                      child: Column(
-                        children: [
-                          Text(t.providerElapsed, style: TextStyle(fontSize: 12.5, letterSpacing: 1.4, color: Colors.white.withValues(alpha: 0.6))),
-                          const SizedBox(height: 14),
-                          Text(elapsed, style: const TextStyle(fontSize: 52, fontWeight: FontWeight.w600, color: KColors.bg, height: 1)),
-                          const SizedBox(height: 14),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(99),
-                            child: LinearProgressIndicator(
-                              value: pct / 100,
-                              minHeight: 8,
-                              backgroundColor: Colors.white.withValues(alpha: 0.16),
-                              valueColor: const AlwaysStoppedAnimation(KColors.orange),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(arabic ? 'من $scheduledMinutes دقيقة مجدولة' : 'of $scheduledMinutes scheduled minutes',
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.62))),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(t.providerProtocol, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                        Text(
-                          arabic
-                              ? '${app.doneExerciseIdx.length} من ${exercises.length}'
-                              : '${app.doneExerciseIdx.length} of ${exercises.length}',
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: KColors.mutedFaint),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    if (exercises.isEmpty) ...[
-                      Text(t.providerNoExercises, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
-                      const SizedBox(height: 10),
-                    ],
-                    for (var i = 0; i < exercises.length; i++) ...[
-                      ChecklistRow(
-                        title: exercises[i].title.pick(app.lang),
-                        meta: exercises[i].meta.pick(app.lang),
-                        checked: app.doneExerciseIdx.contains(i),
-                        onTap: () => app.toggleExerciseDone(i),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                    const SizedBox(height: 12),
-                    Text(t.providerPainScore, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 11),
-                    Row(
-                      children: [
-                        for (var i = 0; i < 6; i++) ...[
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.only(right: i < 5 ? 6 : 0),
-                              child: InkWell(
-                                onTap: () => app.setPain(i),
-                                borderRadius: BorderRadius.circular(13),
-                                child: Container(
-                                  height: 46,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: app.pain == i ? KColors.teal : Colors.white,
-                                    borderRadius: BorderRadius.circular(13),
-                                    border: Border.all(color: app.pain == i ? KColors.teal : KColors.cardBorder, width: 1.5),
-                                  ),
-                                  child: Text(
-                                    '${i * 2}',
-                                    style: TextStyle(
-                                      color: app.pain == i ? KColors.bg : KColors.bodyText,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(painLabels[app.pain], style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: KColors.muted)),
-                    const SizedBox(height: 20),
-                    Text(t.providerSessionNotes, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 11),
-                    Container(
-                      constraints: const BoxConstraints(minHeight: 96),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: KColors.cardBorder)),
-                      padding: const EdgeInsets.all(14),
-                      child: TextField(
-                        controller: _noteController,
-                        onChanged: app.setSessionNote,
-                        maxLines: null,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w300, color: KColors.ink, height: 1.7),
-                        decoration: InputDecoration(
-                          border: InputBorder.none,
-                          hintText: t.providerNotesPh,
-                          hintStyle: const TextStyle(color: KColors.mutedFaint, fontSize: 14),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
+          ),
+          Center(
+            child: Text(t.startedPlanned(clockTime(started, ar), v.durationMinutes), style: TextStyle(fontSize: 14, color: k.ink2)),
+          ),
+          const SizedBox(height: 16),
+          Divider(color: k.line),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: Text(t.protocolTitle, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink))),
+              Text(t.nOfM(app.doneExerciseIdx.length, exercises.length), style: TextStyle(fontSize: 14, color: k.ink2)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          if (exercises.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(t.providerNoExercises, style: TextStyle(fontSize: 14, color: k.ink3)),
+            ),
+          for (var i = 0; i < exercises.length; i++)
+            KCheckRow(
+              title: exercises[i].title.pick(app.lang),
+              trailing: exercises[i].meta.pick(app.lang),
+              checked: app.doneExerciseIdx.contains(i),
+              onTap: () => app.toggleExerciseDone(i),
+            ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(child: Text(t.painAfter, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink))),
+              Text('${app.pain} · ${painBand(t, app.pain)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: k.accentStrong)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _PainRow(value: app.pain, onChanged: app.setPain),
+          const SizedBox(height: 20),
+          TextField(
+            controller: _noteController,
+            onChanged: app.setSessionNote,
+            minLines: 3,
+            maxLines: 6,
+            style: TextStyle(fontSize: 16, color: k.ink, height: 1.6),
+            decoration: InputDecoration(hintText: t.providerNotesPh, hintMaxLines: 3),
+          ),
+        ],
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(color: k.surface, border: Border(top: BorderSide(color: k.line))),
+        child: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(KSpace.screen, 12, KSpace.screen, 0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: k.ink, foregroundColor: k.bg),
+                  onPressed: () {
+                    app.stopSessionTimer();
+                    context.push('/provider/wrap');
+                  },
+                  icon: const Icon(TablerIcons.player_stop, size: 20),
+                  label: Text(t.endSession),
                 ),
-              ),
+                const SizedBox(height: 6),
+                Text(t.endHint, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: k.ink2)),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-              child: Column(
-                children: [
-                  PrimaryButton(
-                    label: t.providerEndSession,
-                    onPressed: () {
-                      app.stopSessionTimer();
-                      context.push('/provider/wrap');
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  Text(t.providerEndHint, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w300, color: KColors.mutedFaint, height: 1.6)),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// Eleven cells 0–10 with the selected one `accent`, and the four bands
+/// underneath (0 none, 1–3 mild, 4–6 moderate, 7–10 severe).
+class _PainRow extends StatelessWidget {
+  const _PainRow({required this.value, required this.onChanged});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final k = context.k;
+    // The band each score belongs to, and the band's cell span.
+    const bands = [(0, 0), (1, 3), (4, 6), (7, 10)];
+    final bandLabels = [t.painNone, t.painMild, t.painModerate, t.painSevereReassess];
+    final activeBand = bands.indexWhere((b) => value >= b.$1 && value <= b.$2);
+    // The scale reads 0 → 10 in the reading direction.
+    return Column(
+        children: [
+          Row(
+            children: [
+              for (var i = 0; i <= 10; i++) ...[
+                if (i > 0) const SizedBox(width: 4),
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: value == i,
+                    label: '$i',
+                    child: Material(
+                      color: value == i ? k.accent : k.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                        side: BorderSide(color: value == i ? k.accent : k.lineStrong),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: () => onChanged(i),
+                        child: SizedBox(
+                          height: 44,
+                          child: Center(
+                            child: Text(
+                              '$i',
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: value == i ? k.onAccent : k.ink),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              for (var b = 0; b < bands.length; b++) ...[
+                if (b > 0) const SizedBox(width: 4),
+                Expanded(
+                  flex: bands[b].$2 - bands[b].$1 + 1,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(height: 2, color: b == activeBand ? k.accent : k.line),
+                      const SizedBox(height: 4),
+                      Text(
+                        bandLabels[b],
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: b == activeBand ? FontWeight.w600 : FontWeight.w400,
+                          color: b == activeBand ? k.accentStrong : k.ink2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
     );
   }
 }

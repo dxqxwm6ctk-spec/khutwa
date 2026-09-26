@@ -713,7 +713,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get providerTabEarnings => 'الأرباح';
 
   @override
-  String get providerTabMe => 'ملفي';
+  String get providerTabMe => 'الملف';
 
   @override
   String get providerTGap => 'الفراغ صار متاح للحجز الفوري';
@@ -1545,4 +1545,429 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cancelAction => 'إلغاء';
+
+  @override
+  String greetMorningName(String name) {
+    return 'صباح الخير، $name';
+  }
+
+  @override
+  String greetEveningName(String name) {
+    return 'مساء الخير، $name';
+  }
+
+  @override
+  String get acceptingRequests => 'أستقبل الطلبات';
+
+  @override
+  String get notAccepting => 'لا أستقبل طلبات';
+
+  @override
+  String get pausedNote =>
+      'لن تصلك طلبات جديدة ولن يظهر ملفك في البحث. زياراتك المؤكدة لا تتأثر.';
+
+  @override
+  String get figVisits => 'زيارات اليوم';
+
+  @override
+  String get figHours => 'ساعات محجوزة';
+
+  @override
+  String get figCollected => 'المُحصّل اليوم';
+
+  @override
+  String get newRequests => 'طلبات جديدة';
+
+  @override
+  String get decline => 'رفض';
+
+  @override
+  String get accept => 'قبول';
+
+  @override
+  String get todaySchedule => 'جدول اليوم';
+
+  @override
+  String get stDone => 'تمت';
+
+  @override
+  String get stNext => 'التالية';
+
+  @override
+  String get stOnWay => 'في الطريق';
+
+  @override
+  String get stInSession => 'جارية';
+
+  @override
+  String get stConfirmed => 'مؤكدة';
+
+  @override
+  String get stArrived => 'وصلت';
+
+  @override
+  String get noVisitsToday => 'لا زيارات اليوم';
+
+  @override
+  String get noVisitsPaused =>
+      'أعِد تشغيل استقبال الطلبات لتظهر للمرضى القريبين منك.';
+
+  @override
+  String get noVisitsOn => 'ستظهر هنا زياراتك المؤكدة لليوم.';
+
+  @override
+  String get startAccepting => 'استقبال الطلبات';
+
+  @override
+  String get homeShort => 'منزلية';
+
+  @override
+  String get onlineShort => 'أونلاين';
+
+  @override
+  String get requestExpired => 'انتهت المهلة';
+
+  @override
+  String visitAt(String time) {
+    return 'زيارة $time';
+  }
+
+  @override
+  String get rowCondition => 'الحالة';
+
+  @override
+  String get rowNote => 'ملاحظة';
+
+  @override
+  String get rowFee => 'أجرك';
+
+  @override
+  String get rowPayment => 'الدفع';
+
+  @override
+  String get cashFromPatient => 'نقداً من المريض';
+
+  @override
+  String feeBreakdown(String session) {
+    return '$session جلسة';
+  }
+
+  @override
+  String feeTransport(String fee) {
+    return '$fee مواصلات';
+  }
+
+  @override
+  String feeLate(String fee) {
+    return '$fee رسوم سابقة';
+  }
+
+  @override
+  String get navigate => 'توجيه';
+
+  @override
+  String get imOnMyWay => 'أنا في الطريق';
+
+  @override
+  String get iArrived => 'وصلت';
+
+  @override
+  String get startSession => 'ابدأ الجلسة';
+
+  @override
+  String get continueSession => 'متابعة الجلسة';
+
+  @override
+  String get sharingNote =>
+      'تشارك موقعك مع المريض الآن. تتوقف المشاركة عند الوصول.';
+
+  @override
+  String get onWayToast => 'تم إبلاغ المريض، ويظهر موقعك له حتى الوصول';
+
+  @override
+  String get noAddressNav => 'لا يوجد عنوان للملاحة';
+
+  @override
+  String get visitDone => 'اكتملت الزيارة';
+
+  @override
+  String bookedBy(String name) {
+    return 'الحجز لـ$name';
+  }
+
+  @override
+  String startedPlanned(String time, int minutes) {
+    return 'بدأت $time · المخطط $minutes د';
+  }
+
+  @override
+  String get protocolTitle => 'بروتوكول الجلسة';
+
+  @override
+  String nOfM(int done, int total) {
+    return '$done من $total';
+  }
+
+  @override
+  String get painAfter => 'الألم بعد الجلسة';
+
+  @override
+  String get painSevereReassess => 'شديد — إعادة تقييم';
+
+  @override
+  String get endSession => 'إنهاء الجلسة';
+
+  @override
+  String get endHint => 'بعدها: البرنامج المنزلي واستلام الأجر';
+
+  @override
+  String get closeVisitTitle => 'إغلاق الزيارة';
+
+  @override
+  String get figDuration => 'المدة';
+
+  @override
+  String get figExercises => 'تمارين';
+
+  @override
+  String figPain(String band) {
+    return 'الألم · $band';
+  }
+
+  @override
+  String get atLeastOneRequired => 'مطلوب تمرين واحد على الأقل';
+
+  @override
+  String get searchLibrary => 'ابحث في مكتبة التمارين';
+
+  @override
+  String get feeCollection => 'استلام الأجر';
+
+  @override
+  String get totalDue => 'المجموع المطلوب';
+
+  @override
+  String receivedCash(String amount) {
+    return 'استلمت نقداً — $amount د.أ';
+  }
+
+  @override
+  String commissionNote(String pct, String amount) {
+    return 'عمولة خِطوة ($pct%): $amount د.أ تُضاف لرصيدك المستحق';
+  }
+
+  @override
+  String get sendAndClose => 'إرسال البرنامج وإغلاق الزيارة';
+
+  @override
+  String get confirmCashFirst => 'أكّد استلام المبلغ نقداً أولاً';
+
+  @override
+  String get pickOneExercise =>
+      'اختر تمريناً واحداً على الأقل للبرنامج المنزلي';
+
+  @override
+  String minutesAbbr(int minutes) {
+    return '$minutes د';
+  }
+
+  @override
+  String get noExercisesFound => 'لا توجد تمارين مطابقة';
+
+  @override
+  String get scheduleTitle => 'الجدول';
+
+  @override
+  String get prevWeek => 'الأسبوع السابق';
+
+  @override
+  String get nextWeek => 'الأسبوع التالي';
+
+  @override
+  String get legendVisit => 'زيارة';
+
+  @override
+  String get legendOnline => 'عبر الإنترنت';
+
+  @override
+  String get legendBlocked => 'وقت محجوب';
+
+  @override
+  String get blockedShort => 'محجوب';
+
+  @override
+  String dayVisits(String day, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count زيارة',
+      few: '$count زيارات',
+      two: 'زيارتان',
+      one: 'زيارة واحدة',
+      zero: 'لا زيارات',
+    );
+    return '$day · $_temp0';
+  }
+
+  @override
+  String get blockTime => 'حجب وقت';
+
+  @override
+  String get blockedWholeDay => 'محجوب · اليوم كاملاً';
+
+  @override
+  String blockedRange(String from, String to) {
+    return 'محجوب · $from – $to';
+  }
+
+  @override
+  String get noVisitsThisDay => 'لا زيارات في هذا اليوم';
+
+  @override
+  String get patientsSeeNothing => 'لن يرى المرضى أي مواعيد متاحة.';
+
+  @override
+  String get patientsCanBook => 'يمكن للمرضى الحجز في أوقاتك المتاحة.';
+
+  @override
+  String get wholeDay => 'اليوم كاملاً';
+
+  @override
+  String get fromLabel => 'من';
+
+  @override
+  String get toLabel => 'إلى';
+
+  @override
+  String blockRange(String from, String to) {
+    return 'حجب $from – $to';
+  }
+
+  @override
+  String get blockDay => 'حجب اليوم كاملاً';
+
+  @override
+  String blockConflict(String time) {
+    return 'لديك زيارة مؤكدة $time في هذا الوقت. لن تُلغى، أعِد جدولتها مع المريض.';
+  }
+
+  @override
+  String get timeBlocked => 'تم حجب الوقت';
+
+  @override
+  String get removeBlockTitle => 'إلغاء حجب هذا الوقت؟';
+
+  @override
+  String get endAfterStart => 'وقت النهاية بعد البداية';
+
+  @override
+  String get earningsTitle => 'الأرباح';
+
+  @override
+  String get sessionsLabel => 'جلسة';
+
+  @override
+  String get cashCollected => 'نقد مُحصّل';
+
+  @override
+  String get khutwaCommission => 'عمولة خِطوة';
+
+  @override
+  String get commissionDue => 'مستحقة';
+
+  @override
+  String get commissionThisMonth => 'هذا الشهر';
+
+  @override
+  String commissionRate(String pct) {
+    return 'العمولة $pct% من المُحصّل · تُسدَّد لحساب خِطوة البنكي';
+  }
+
+  @override
+  String get weeklyNet => 'أسبوعياً';
+
+  @override
+  String get recentPayments => 'آخر الدفعات';
+
+  @override
+  String commissionShort(String amount) {
+    return 'عمولة $amount';
+  }
+
+  @override
+  String get statusDue => 'مستحقة';
+
+  @override
+  String get statusPaid => 'مدفوعة';
+
+  @override
+  String get nothingOwedTitle => 'لا مستحقات عليك الآن';
+
+  @override
+  String get nothingOwedBody => 'سُدّدت كل عمولاتك. شكراً.';
+
+  @override
+  String get noPaymentsYet => 'لا توجد دفعات بعد';
+
+  @override
+  String get noPaymentsBody => 'تظهر هنا زياراتك المكتملة وما حصّلته منها.';
+
+  @override
+  String get autoAcceptTitle => 'قبول الطلبات تلقائياً';
+
+  @override
+  String get autoAcceptMeta => 'للطلبات ضمن منطقتك وتخصصك فقط';
+
+  @override
+  String get rowHours => 'ساعات التوفّر';
+
+  @override
+  String get rowSpecs => 'التخصصات';
+
+  @override
+  String get rowZone => 'منطقة الخدمة وموقع الانطلاق';
+
+  @override
+  String get rowLicense => 'الترخيص والشهادات';
+
+  @override
+  String get licenseVerified => 'موثّقة';
+
+  @override
+  String get licensePending => 'قيد المراجعة';
+
+  @override
+  String get rowBank => 'الحساب البنكي';
+
+  @override
+  String get helpRow => 'المساعدة والدعم';
+
+  @override
+  String get helpMeta => 'فريق خِطوة · 8 ص – 10 م';
+
+  @override
+  String get langName => 'العربية';
+
+  @override
+  String get updateBaseTitle => 'تحديث موقع الانطلاق؟';
+
+  @override
+  String get updateBaseBody =>
+      'سنستخدم موقعك الحالي لحساب المسافات وتحديد الطلبات التي تصلك. يراه المرضى بدقة تقريبية (~1 كم).';
+
+  @override
+  String get useMyLocation => 'استخدم موقعي الحالي';
+
+  @override
+  String get baseUpdated => 'تم تحديث موقع الانطلاق';
+
+  @override
+  String homeSessionsCount(int count) {
+    return '$count جلسة منزلية';
+  }
+
+  @override
+  String appVersion(String v) {
+    return 'الإصدار $v';
+  }
 }

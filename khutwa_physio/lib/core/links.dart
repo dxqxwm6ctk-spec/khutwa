@@ -16,3 +16,9 @@ Future<bool> callPhone(String phone) async {
   if (phone.trim().isEmpty) return false;
   return launchUrl(Uri(scheme: 'tel', path: phone.trim()));
 }
+
+/// Opens Waze navigation to the point (the app if installed, else the web).
+Future<bool> openWaze({required double lat, required double lng}) {
+  final uri = Uri.https('waze.com', '/ul', {'ll': '$lat,$lng', 'navigate': 'yes'});
+  return launchUrl(uri, mode: LaunchMode.externalApplication);
+}

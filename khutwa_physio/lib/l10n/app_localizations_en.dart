@@ -1558,4 +1558,428 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancelAction => 'Cancel';
+
+  @override
+  String greetMorningName(String name) {
+    return 'Good morning, $name';
+  }
+
+  @override
+  String greetEveningName(String name) {
+    return 'Good evening, $name';
+  }
+
+  @override
+  String get acceptingRequests => 'Accepting requests';
+
+  @override
+  String get notAccepting => 'Not accepting requests';
+
+  @override
+  String get pausedNote =>
+      'You won\'t get new requests and won\'t show in search. Your confirmed visits are not affected.';
+
+  @override
+  String get figVisits => 'Visits today';
+
+  @override
+  String get figHours => 'Hours booked';
+
+  @override
+  String get figCollected => 'Collected today';
+
+  @override
+  String get newRequests => 'New requests';
+
+  @override
+  String get decline => 'Decline';
+
+  @override
+  String get accept => 'Accept';
+
+  @override
+  String get todaySchedule => 'Today\'s schedule';
+
+  @override
+  String get stDone => 'Done';
+
+  @override
+  String get stNext => 'Next';
+
+  @override
+  String get stOnWay => 'On the way';
+
+  @override
+  String get stInSession => 'In session';
+
+  @override
+  String get stConfirmed => 'Confirmed';
+
+  @override
+  String get stArrived => 'Arrived';
+
+  @override
+  String get noVisitsToday => 'No visits today';
+
+  @override
+  String get noVisitsPaused =>
+      'Turn requests back on to show up for patients near you.';
+
+  @override
+  String get noVisitsOn => 'Today\'s confirmed visits will show here.';
+
+  @override
+  String get startAccepting => 'Accept requests';
+
+  @override
+  String get homeShort => 'Home';
+
+  @override
+  String get onlineShort => 'Online';
+
+  @override
+  String get requestExpired => 'Expired';
+
+  @override
+  String visitAt(String time) {
+    return 'Visit $time';
+  }
+
+  @override
+  String get rowCondition => 'Condition';
+
+  @override
+  String get rowNote => 'Note';
+
+  @override
+  String get rowFee => 'Your fee';
+
+  @override
+  String get rowPayment => 'Payment';
+
+  @override
+  String get cashFromPatient => 'Cash from the patient';
+
+  @override
+  String feeBreakdown(String session) {
+    return '$session session';
+  }
+
+  @override
+  String feeTransport(String fee) {
+    return '$fee transport';
+  }
+
+  @override
+  String feeLate(String fee) {
+    return '$fee earlier fee';
+  }
+
+  @override
+  String get navigate => 'Directions';
+
+  @override
+  String get imOnMyWay => 'I\'m on my way';
+
+  @override
+  String get iArrived => 'I\'ve arrived';
+
+  @override
+  String get startSession => 'Start session';
+
+  @override
+  String get continueSession => 'Continue session';
+
+  @override
+  String get sharingNote =>
+      'You\'re sharing your location with the patient. Sharing stops when you arrive.';
+
+  @override
+  String get onWayToast =>
+      'The patient has been told and can follow you until you arrive';
+
+  @override
+  String get noAddressNav => 'No address to navigate to';
+
+  @override
+  String get visitDone => 'Visit complete';
+
+  @override
+  String bookedBy(String name) {
+    return 'Booked for $name';
+  }
+
+  @override
+  String startedPlanned(String time, int minutes) {
+    return 'Started $time · planned $minutes min';
+  }
+
+  @override
+  String get protocolTitle => 'Session protocol';
+
+  @override
+  String nOfM(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get painAfter => 'Pain after the session';
+
+  @override
+  String get painSevereReassess => 'Severe — reassess';
+
+  @override
+  String get endSession => 'End session';
+
+  @override
+  String get endHint => 'Next: the home plan and collecting the fee';
+
+  @override
+  String get closeVisitTitle => 'Close the visit';
+
+  @override
+  String get figDuration => 'Duration';
+
+  @override
+  String get figExercises => 'Exercises';
+
+  @override
+  String figPain(String band) {
+    return 'Pain · $band';
+  }
+
+  @override
+  String get atLeastOneRequired => 'At least one exercise is required';
+
+  @override
+  String get searchLibrary => 'Search the exercise library';
+
+  @override
+  String get feeCollection => 'Collecting the fee';
+
+  @override
+  String get totalDue => 'Total due';
+
+  @override
+  String receivedCash(String amount) {
+    return 'Received in cash — $amount JOD';
+  }
+
+  @override
+  String commissionNote(String pct, String amount) {
+    return 'Khutwa\'s commission ($pct%): $amount JOD is added to what you owe';
+  }
+
+  @override
+  String get sendAndClose => 'Send the plan and close the visit';
+
+  @override
+  String get confirmCashFirst => 'Confirm you received the cash first';
+
+  @override
+  String get pickOneExercise => 'Pick at least one home-plan exercise';
+
+  @override
+  String minutesAbbr(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get noExercisesFound => 'No matching exercises';
+
+  @override
+  String get scheduleTitle => 'Schedule';
+
+  @override
+  String get prevWeek => 'Previous week';
+
+  @override
+  String get nextWeek => 'Next week';
+
+  @override
+  String get legendVisit => 'Visit';
+
+  @override
+  String get legendOnline => 'Online';
+
+  @override
+  String get legendBlocked => 'Blocked time';
+
+  @override
+  String get blockedShort => 'Blocked';
+
+  @override
+  String dayVisits(String day, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count visits',
+      one: '1 visit',
+      zero: 'no visits',
+    );
+    return '$day · $_temp0';
+  }
+
+  @override
+  String get blockTime => 'Block time';
+
+  @override
+  String get blockedWholeDay => 'Blocked · whole day';
+
+  @override
+  String blockedRange(String from, String to) {
+    return 'Blocked · $from – $to';
+  }
+
+  @override
+  String get noVisitsThisDay => 'No visits this day';
+
+  @override
+  String get patientsSeeNothing => 'Patients won\'t see any free times.';
+
+  @override
+  String get patientsCanBook => 'Patients can book your free times.';
+
+  @override
+  String get wholeDay => 'Whole day';
+
+  @override
+  String get fromLabel => 'From';
+
+  @override
+  String get toLabel => 'To';
+
+  @override
+  String blockRange(String from, String to) {
+    return 'Block $from – $to';
+  }
+
+  @override
+  String get blockDay => 'Block the whole day';
+
+  @override
+  String blockConflict(String time) {
+    return 'You have a confirmed visit at $time in this time. It won\'t be cancelled; reschedule it with the patient.';
+  }
+
+  @override
+  String get timeBlocked => 'Time blocked';
+
+  @override
+  String get removeBlockTitle => 'Remove this blocked time?';
+
+  @override
+  String get endAfterStart => 'The end must be after the start';
+
+  @override
+  String get earningsTitle => 'Earnings';
+
+  @override
+  String get sessionsLabel => 'Sessions';
+
+  @override
+  String get cashCollected => 'Cash collected';
+
+  @override
+  String get khutwaCommission => 'Khutwa\'s commission';
+
+  @override
+  String get commissionDue => 'Due';
+
+  @override
+  String get commissionThisMonth => 'This month';
+
+  @override
+  String commissionRate(String pct) {
+    return '$pct% of what you collect · paid to Khutwa\'s bank account';
+  }
+
+  @override
+  String get weeklyNet => 'Weekly';
+
+  @override
+  String get recentPayments => 'Recent payments';
+
+  @override
+  String commissionShort(String amount) {
+    return 'commission $amount';
+  }
+
+  @override
+  String get statusDue => 'Due';
+
+  @override
+  String get statusPaid => 'Paid';
+
+  @override
+  String get nothingOwedTitle => 'Nothing owed right now';
+
+  @override
+  String get nothingOwedBody => 'All your commission is paid. Thank you.';
+
+  @override
+  String get noPaymentsYet => 'No payments yet';
+
+  @override
+  String get noPaymentsBody =>
+      'Your completed visits and what you collected show here.';
+
+  @override
+  String get autoAcceptTitle => 'Accept requests automatically';
+
+  @override
+  String get autoAcceptMeta => 'Only requests in your area and specialty';
+
+  @override
+  String get rowHours => 'Available hours';
+
+  @override
+  String get rowSpecs => 'Specialties';
+
+  @override
+  String get rowZone => 'Service area and base';
+
+  @override
+  String get rowLicense => 'Licence and certificates';
+
+  @override
+  String get licenseVerified => 'Verified';
+
+  @override
+  String get licensePending => 'Under review';
+
+  @override
+  String get rowBank => 'Bank account';
+
+  @override
+  String get helpRow => 'Help and support';
+
+  @override
+  String get helpMeta => 'Khutwa team · 8 am – 10 pm';
+
+  @override
+  String get langName => 'English';
+
+  @override
+  String get updateBaseTitle => 'Update your base location?';
+
+  @override
+  String get updateBaseBody =>
+      'We will use your current location to work out distances and which requests reach you. Patients see it rounded to about 1 km.';
+
+  @override
+  String get useMyLocation => 'Use my current location';
+
+  @override
+  String get baseUpdated => 'Base location updated';
+
+  @override
+  String homeSessionsCount(int count) {
+    return '$count home sessions';
+  }
+
+  @override
+  String appVersion(String v) {
+    return 'Version $v';
+  }
 }

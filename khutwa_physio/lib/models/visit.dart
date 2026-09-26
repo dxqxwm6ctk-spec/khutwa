@@ -68,6 +68,16 @@ class Visit {
 
   /// True once the therapist has marked arrival (or gone further), so the
   /// visit screen offers "start session" rather than "I've arrived".
+  /// An online session rather than a home visit.
+  final bool online;
+
+  /// Khutwa's commission on this visit, fixed at booking (null for older
+  /// bookings).
+  final int? commissionPct;
+
+  /// When the session timer started.
+  final DateTime? startedAt;
+
   bool get hasArrived => rawStatus == 'ARRIVED' || rawStatus == 'IN_SESSION';
   bool get isEnRoute => rawStatus == 'EN_ROUTE';
   bool get inSession => rawStatus == 'IN_SESSION';
@@ -104,6 +114,9 @@ class Visit {
     this.painScore,
     this.sessionNote = '',
     this.elapsedSeconds = 0,
+    this.online = false,
+    this.commissionPct,
+    this.startedAt,
     this.addressLat,
     this.addressLng,
     this.transportFee = 0,
@@ -172,6 +185,9 @@ class Visit {
       painScore: (json['painScore'] as num?)?.toInt(),
       sessionNote: json['sessionNoteEn'] as String? ?? json['sessionNoteAr'] as String? ?? '',
       elapsedSeconds: (json['elapsedSeconds'] as num?)?.toInt() ?? 0,
+      online: online,
+      commissionPct: (json['commissionPct'] as num?)?.toInt(),
+      startedAt: DateTime.tryParse(json['startedAt'] as String? ?? '')?.toLocal(),
       transportFee: (json['transportFee'] as num?)?.toInt() ?? 0,
       carriedLateFees: (json['carriedLateFees'] as num?)?.toInt() ?? 0,
       addressLat: (address?['lat'] as num?)?.toDouble(),

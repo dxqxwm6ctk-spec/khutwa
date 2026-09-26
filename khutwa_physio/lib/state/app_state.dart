@@ -1210,10 +1210,26 @@ class AppState extends ChangeNotifier {
   }
 
   // ----- week agenda (schedule tab) -----
-  /// Local midnight of the first day shown in the schedule strip (today).
+  /// Weeks from the current one shown in the schedule (0 = this week).
+  int weekOffset = 0;
+
+  /// Local midnight of the Saturday that starts the shown week (weeks run
+  /// Saturday to Friday in Jordan).
   DateTime get weekStart {
     final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
+    final back = (now.weekday - DateTime.saturday) % 7;
+    return DateTime(now.year, now.month, now.day - back + 7 * weekOffset);
+  }
+
+  /// Moves the schedule a week back or forward; the current week selects
+  /// today, others their first day.
+  Future<void> shiftWeek(int delta) async {
+    weekOffset += delta;
+    selectedDay = weekOffset == 0 ? DateTime.now().difference(weekStart).inDays : 0;
+    weekVisits = {};
+    weekBlocks = {};
+    notifyListeners();
+    await loadWeekAgenda();
   }
 
   static const weekLength = 7;
@@ -1323,8 +1339,8 @@ class AppState extends ChangeNotifier {
 
   List<int> planSelected = [];
 
-  /// Selected day in the schedule strip, as an offset from [weekStart].
-  int selectedDay = 0;
+  /// The day selected in the schedule, as an offset from [weekStart].
+  int selectedDay = (DateTime.now().weekday - DateTime.saturday) % 7;
 
   String? toast;
   Timer? _toastTimer;
@@ -1416,8 +1432,7 @@ class AppState extends ChangeNotifier {
       for (var i = 0; i < protocolExercises.length; i++)
         if (v.doneExerciseIds.contains(protocolExercises[i].id)) i,
     ];
-    // The server stores 0–10; the picker has six steps of two.
-    pain = ((v.painScore ?? 0) / 2).round().clamp(0, 5);
+    pain = (v.painScore ?? 0).clamp(0, 10);
     sessionNote = v.sessionNote;
   }
 
@@ -1596,10 +1611,11 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  Future<void> setPain(int i) async {
-    pain = i;
+  /// The pain score after the session, 0–10.
+  Future<void> setPain(int score) async {
+    pain = score;
     notifyListeners();
-    await _pushSessionUpdate(painScore: i * 2);
+    await _pushSessionUpdate(painScore: score);
   }
 
   Timer? _noteDebounce;

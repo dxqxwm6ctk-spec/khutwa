@@ -16,7 +16,6 @@ import '../screens/physio/physio_screen.dart';
 import '../screens/program/program_screen.dart';
 import '../screens/provider_earnings/provider_earnings_screen.dart';
 import '../screens/provider_me/provider_me_screen.dart';
-import '../screens/provider_notifs/provider_notifs_screen.dart';
 import '../screens/provider_schedule/provider_schedule_screen.dart';
 import '../screens/provider_session/provider_session_screen.dart';
 import '../screens/provider_shell/provider_shell.dart';
@@ -130,6 +129,6 @@ GoRouter buildRouter(AppState appState) => GoRouter(
         GoRoute(path: '/provider/visit', builder: (context, state) => const ProviderVisitScreen()),
         GoRoute(path: '/provider/session', builder: (context, state) => const ProviderSessionScreen()),
         GoRoute(path: '/provider/wrap', builder: (context, state) => const ProviderWrapScreen()),
-        GoRoute(path: '/provider/notifications', builder: (context, state) => const ProviderNotifsScreen()),
+        GoRoute(path: '/provider/notifications', builder: (context, state) => const NotifsScreen()),
       ],
     );

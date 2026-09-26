@@ -20,7 +20,7 @@ IconData notificationIcon(NotificationKind kind) => switch (kind) {
       NotificationKind.license => TablerIcons.certificate,
     };
 
-/// 19 Notifications, grouped by day. Unread rows sit on `surface` with a
+/// 19 / 27 Notifications (both roles), grouped by day. Unread rows sit on `surface` with a
 /// 600-weight title and a clay dot; read rows are transparent at 500.
 /// "Mark all as read" in the top bar; 19b is the empty state.
 class NotifsScreen extends StatefulWidget {
@@ -77,7 +77,7 @@ class _NotifsScreenState extends State<NotifsScreen> {
     return Scaffold(
       appBar: KTopBar(
         title: t.notificationsTitle,
-        onBack: () => context.canPop() ? context.pop() : context.go('/home'),
+        onBack: () => context.canPop() ? context.pop() : context.go(app.isTherapist ? '/provider/today' : '/home'),
         actions: [
           if (anyUnread)
             TextButton(

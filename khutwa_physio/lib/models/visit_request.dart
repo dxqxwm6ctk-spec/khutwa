@@ -21,6 +21,15 @@ class VisitRequest {
   /// Empty for pre-backend mock rows.
   final String appointmentId;
 
+  /// When the request stops being answerable; drives the countdown.
+  final DateTime? expiresAt;
+  final DateTime? scheduledAt;
+  final bool online;
+
+  /// The patient's area (address title), when known.
+  final String areaAr;
+  final String areaEn;
+
   const VisitRequest({
     required this.key,
     required this.initialsAr,
@@ -37,6 +46,11 @@ class VisitRequest {
     required this.expiresAr,
     required this.expiresEn,
     this.appointmentId = '',
+    this.expiresAt,
+    this.scheduledAt,
+    this.online = false,
+    this.areaAr = '',
+    this.areaEn = '',
   });
 
   /// Builds a [VisitRequest] from a PENDING Appointment JSON object (as
@@ -52,7 +66,7 @@ class VisitRequest {
         ? ''
         : '${scheduledAt.hour.toString().padLeft(2, '0')}:${scheduledAt.minute.toString().padLeft(2, '0')}';
     final when = scheduledAt == null ? '' : '${scheduledAt.day}/${scheduledAt.month} $hm';
-    final expiresAt = DateTime.tryParse(json['requestExpiresAt'] as String? ?? '');
+    final expiresAt = DateTime.tryParse(json['requestExpiresAt'] as String? ?? '')?.toLocal();
     final mins = expiresAt?.difference(DateTime.now()).inMinutes;
     final address = json['address'] as Map<String, dynamic>?;
     final online = json['mode'] == 'ONLINE';
@@ -72,6 +86,11 @@ class VisitRequest {
       expiresAr: mins == null ? '' : (mins <= 0 ? 'منتهي' : 'ينتهي خلال $mins د'),
       expiresEn: mins == null ? '' : (mins <= 0 ? 'Expired' : 'Expires in $mins min'),
       appointmentId: json['id'] as String? ?? '',
+      expiresAt: expiresAt,
+      scheduledAt: scheduledAt,
+      online: online,
+      areaAr: address?['titleAr'] as String? ?? '',
+      areaEn: address?['titleEn'] as String? ?? '',
     );
   }
 }

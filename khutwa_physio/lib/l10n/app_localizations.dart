@@ -2911,6 +2911,744 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancelAction;
+
+  /// No description provided for @greetMorningName.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning, {name}'**
+  String greetMorningName(String name);
+
+  /// No description provided for @greetEveningName.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening, {name}'**
+  String greetEveningName(String name);
+
+  /// No description provided for @acceptingRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepting requests'**
+  String get acceptingRequests;
+
+  /// No description provided for @notAccepting.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepting requests'**
+  String get notAccepting;
+
+  /// No description provided for @pausedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You won\'t get new requests and won\'t show in search. Your confirmed visits are not affected.'**
+  String get pausedNote;
+
+  /// No description provided for @figVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits today'**
+  String get figVisits;
+
+  /// No description provided for @figHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours booked'**
+  String get figHours;
+
+  /// No description provided for @figCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected today'**
+  String get figCollected;
+
+  /// No description provided for @newRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'New requests'**
+  String get newRequests;
+
+  /// No description provided for @decline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get decline;
+
+  /// No description provided for @accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get accept;
+
+  /// No description provided for @todaySchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s schedule'**
+  String get todaySchedule;
+
+  /// No description provided for @stDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get stDone;
+
+  /// No description provided for @stNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get stNext;
+
+  /// No description provided for @stOnWay.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way'**
+  String get stOnWay;
+
+  /// No description provided for @stInSession.
+  ///
+  /// In en, this message translates to:
+  /// **'In session'**
+  String get stInSession;
+
+  /// No description provided for @stConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get stConfirmed;
+
+  /// No description provided for @stArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived'**
+  String get stArrived;
+
+  /// No description provided for @noVisitsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No visits today'**
+  String get noVisitsToday;
+
+  /// No description provided for @noVisitsPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn requests back on to show up for patients near you.'**
+  String get noVisitsPaused;
+
+  /// No description provided for @noVisitsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s confirmed visits will show here.'**
+  String get noVisitsOn;
+
+  /// No description provided for @startAccepting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept requests'**
+  String get startAccepting;
+
+  /// No description provided for @homeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get homeShort;
+
+  /// No description provided for @onlineShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get onlineShort;
+
+  /// No description provided for @requestExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get requestExpired;
+
+  /// No description provided for @visitAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit {time}'**
+  String visitAt(String time);
+
+  /// No description provided for @rowCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'Condition'**
+  String get rowCondition;
+
+  /// No description provided for @rowNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get rowNote;
+
+  /// No description provided for @rowFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Your fee'**
+  String get rowFee;
+
+  /// No description provided for @rowPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get rowPayment;
+
+  /// No description provided for @cashFromPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash from the patient'**
+  String get cashFromPatient;
+
+  /// No description provided for @feeBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'{session} session'**
+  String feeBreakdown(String session);
+
+  /// No description provided for @feeTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'{fee} transport'**
+  String feeTransport(String fee);
+
+  /// No description provided for @feeLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{fee} earlier fee'**
+  String feeLate(String fee);
+
+  /// No description provided for @navigate.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get navigate;
+
+  /// No description provided for @imOnMyWay.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m on my way'**
+  String get imOnMyWay;
+
+  /// No description provided for @iArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve arrived'**
+  String get iArrived;
+
+  /// No description provided for @startSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Start session'**
+  String get startSession;
+
+  /// No description provided for @continueSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue session'**
+  String get continueSession;
+
+  /// No description provided for @sharingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re sharing your location with the patient. Sharing stops when you arrive.'**
+  String get sharingNote;
+
+  /// No description provided for @onWayToast.
+  ///
+  /// In en, this message translates to:
+  /// **'The patient has been told and can follow you until you arrive'**
+  String get onWayToast;
+
+  /// No description provided for @noAddressNav.
+  ///
+  /// In en, this message translates to:
+  /// **'No address to navigate to'**
+  String get noAddressNav;
+
+  /// No description provided for @visitDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit complete'**
+  String get visitDone;
+
+  /// No description provided for @bookedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked for {name}'**
+  String bookedBy(String name);
+
+  /// No description provided for @startedPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {time} · planned {minutes} min'**
+  String startedPlanned(String time, int minutes);
+
+  /// No description provided for @protocolTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session protocol'**
+  String get protocolTitle;
+
+  /// No description provided for @nOfM.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String nOfM(int done, int total);
+
+  /// No description provided for @painAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Pain after the session'**
+  String get painAfter;
+
+  /// No description provided for @painSevereReassess.
+  ///
+  /// In en, this message translates to:
+  /// **'Severe — reassess'**
+  String get painSevereReassess;
+
+  /// No description provided for @endSession.
+  ///
+  /// In en, this message translates to:
+  /// **'End session'**
+  String get endSession;
+
+  /// No description provided for @endHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: the home plan and collecting the fee'**
+  String get endHint;
+
+  /// No description provided for @closeVisitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the visit'**
+  String get closeVisitTitle;
+
+  /// No description provided for @figDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get figDuration;
+
+  /// No description provided for @figExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercises'**
+  String get figExercises;
+
+  /// No description provided for @figPain.
+  ///
+  /// In en, this message translates to:
+  /// **'Pain · {band}'**
+  String figPain(String band);
+
+  /// No description provided for @atLeastOneRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one exercise is required'**
+  String get atLeastOneRequired;
+
+  /// No description provided for @searchLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the exercise library'**
+  String get searchLibrary;
+
+  /// No description provided for @feeCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collecting the fee'**
+  String get feeCollection;
+
+  /// No description provided for @totalDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Total due'**
+  String get totalDue;
+
+  /// No description provided for @receivedCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Received in cash — {amount} JOD'**
+  String receivedCash(String amount);
+
+  /// No description provided for @commissionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Khutwa\'s commission ({pct}%): {amount} JOD is added to what you owe'**
+  String commissionNote(String pct, String amount);
+
+  /// No description provided for @sendAndClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the plan and close the visit'**
+  String get sendAndClose;
+
+  /// No description provided for @confirmCashFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm you received the cash first'**
+  String get confirmCashFirst;
+
+  /// No description provided for @pickOneExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one home-plan exercise'**
+  String get pickOneExercise;
+
+  /// No description provided for @minutesAbbr.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String minutesAbbr(int minutes);
+
+  /// No description provided for @noExercisesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching exercises'**
+  String get noExercisesFound;
+
+  /// No description provided for @scheduleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get scheduleTitle;
+
+  /// No description provided for @prevWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous week'**
+  String get prevWeek;
+
+  /// No description provided for @nextWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get nextWeek;
+
+  /// No description provided for @legendVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit'**
+  String get legendVisit;
+
+  /// No description provided for @legendOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get legendOnline;
+
+  /// No description provided for @legendBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked time'**
+  String get legendBlocked;
+
+  /// No description provided for @blockedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get blockedShort;
+
+  /// No description provided for @dayVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} · {count, plural, =0{no visits} =1{1 visit} other{{count} visits}}'**
+  String dayVisits(String day, int count);
+
+  /// No description provided for @blockTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Block time'**
+  String get blockTime;
+
+  /// No description provided for @blockedWholeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked · whole day'**
+  String get blockedWholeDay;
+
+  /// No description provided for @blockedRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked · {from} – {to}'**
+  String blockedRange(String from, String to);
+
+  /// No description provided for @noVisitsThisDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No visits this day'**
+  String get noVisitsThisDay;
+
+  /// No description provided for @patientsSeeNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Patients won\'t see any free times.'**
+  String get patientsSeeNothing;
+
+  /// No description provided for @patientsCanBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Patients can book your free times.'**
+  String get patientsCanBook;
+
+  /// No description provided for @wholeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole day'**
+  String get wholeDay;
+
+  /// No description provided for @fromLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get fromLabel;
+
+  /// No description provided for @toLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get toLabel;
+
+  /// No description provided for @blockRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {from} – {to}'**
+  String blockRange(String from, String to);
+
+  /// No description provided for @blockDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Block the whole day'**
+  String get blockDay;
+
+  /// No description provided for @blockConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a confirmed visit at {time} in this time. It won\'t be cancelled; reschedule it with the patient.'**
+  String blockConflict(String time);
+
+  /// No description provided for @timeBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Time blocked'**
+  String get timeBlocked;
+
+  /// No description provided for @removeBlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this blocked time?'**
+  String get removeBlockTitle;
+
+  /// No description provided for @endAfterStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The end must be after the start'**
+  String get endAfterStart;
+
+  /// No description provided for @earningsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get earningsTitle;
+
+  /// No description provided for @sessionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get sessionsLabel;
+
+  /// No description provided for @cashCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash collected'**
+  String get cashCollected;
+
+  /// No description provided for @khutwaCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'Khutwa\'s commission'**
+  String get khutwaCommission;
+
+  /// No description provided for @commissionDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get commissionDue;
+
+  /// No description provided for @commissionThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get commissionThisMonth;
+
+  /// No description provided for @commissionRate.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% of what you collect · paid to Khutwa\'s bank account'**
+  String commissionRate(String pct);
+
+  /// No description provided for @weeklyNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get weeklyNet;
+
+  /// No description provided for @recentPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent payments'**
+  String get recentPayments;
+
+  /// No description provided for @commissionShort.
+  ///
+  /// In en, this message translates to:
+  /// **'commission {amount}'**
+  String commissionShort(String amount);
+
+  /// No description provided for @statusDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get statusDue;
+
+  /// No description provided for @statusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get statusPaid;
+
+  /// No description provided for @nothingOwedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing owed right now'**
+  String get nothingOwedTitle;
+
+  /// No description provided for @nothingOwedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All your commission is paid. Thank you.'**
+  String get nothingOwedBody;
+
+  /// No description provided for @noPaymentsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet'**
+  String get noPaymentsYet;
+
+  /// No description provided for @noPaymentsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your completed visits and what you collected show here.'**
+  String get noPaymentsBody;
+
+  /// No description provided for @autoAcceptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept requests automatically'**
+  String get autoAcceptTitle;
+
+  /// No description provided for @autoAcceptMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Only requests in your area and specialty'**
+  String get autoAcceptMeta;
+
+  /// No description provided for @rowHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Available hours'**
+  String get rowHours;
+
+  /// No description provided for @rowSpecs.
+  ///
+  /// In en, this message translates to:
+  /// **'Specialties'**
+  String get rowSpecs;
+
+  /// No description provided for @rowZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Service area and base'**
+  String get rowZone;
+
+  /// No description provided for @rowLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence and certificates'**
+  String get rowLicense;
+
+  /// No description provided for @licenseVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get licenseVerified;
+
+  /// No description provided for @licensePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get licensePending;
+
+  /// No description provided for @rowBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank account'**
+  String get rowBank;
+
+  /// No description provided for @helpRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Help and support'**
+  String get helpRow;
+
+  /// No description provided for @helpMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Khutwa team · 8 am – 10 pm'**
+  String get helpMeta;
+
+  /// No description provided for @langName.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get langName;
+
+  /// No description provided for @updateBaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update your base location?'**
+  String get updateBaseTitle;
+
+  /// No description provided for @updateBaseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We will use your current location to work out distances and which requests reach you. Patients see it rounded to about 1 km.'**
+  String get updateBaseBody;
+
+  /// No description provided for @useMyLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my current location'**
+  String get useMyLocation;
+
+  /// No description provided for @baseUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Base location updated'**
+  String get baseUpdated;
+
+  /// No description provided for @homeSessionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} home sessions'**
+  String homeSessionsCount(int count);
+
+  /// No description provided for @appVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {v}'**
+  String appVersion(String v);
 }
 
 class _AppLocalizationsDelegate
