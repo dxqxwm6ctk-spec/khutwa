@@ -244,6 +244,28 @@ describe('Booking lifecycle (e2e)', () => {
     await prisma.user.delete({ where: { id: member.userId } });
   });
 
+  it('reports each therapist\u2019s next free slot in the patient\u2019s time zone', async () => {
+    const find = async () =>
+      (await http().get('/api/therapists?utcOffset=180').expect(200)).body.find(
+        (t: { userId: string }) => t.userId === therapist.userId,
+      ).nextAvailable as string;
+    const config = (await http().get('/api/config').expect(200)).body;
+    const first = await find();
+    // It lands on the slot grid, in Amman time (UTC+3).
+    const local = new Date(new Date(first).getTime() + 180 * 60_000);
+    const hm = `${String(local.getUTCHours()).padStart(2, '0')}:${String(local.getUTCMinutes()).padStart(2, '0')}`;
+    expect(config.slotTimes).toContain(hm);
+    expect(new Date(first).getTime()).toBeGreaterThan(Date.now());
+
+    // Booking it moves "next available" on.
+    await book(first).expect(201);
+    expect(new Date(await find()).getTime()).toBeGreaterThan(new Date(first).getTime());
+
+    // Without an offset the field isn't computed.
+    const plain = (await http().get('/api/therapists').expect(200)).body[0];
+    expect(plain).not.toHaveProperty('nextAvailable');
+  });
+
   it('never double-books a slot, even under concurrent requests', async () => {
     const slot = at(3, 10);
     const results = await Promise.all(Array.from({ length: 5 }, () => book(slot)));

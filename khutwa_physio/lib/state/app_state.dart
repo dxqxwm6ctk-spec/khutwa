@@ -341,7 +341,9 @@ class AppState extends ChangeNotifier {
 
   /// Bookable start times, local wall-clock. Every slot is 90 minutes apart,
   /// which fits a 60-minute home visit plus travel.
-  static const bookingSlotIds = ['09:00', '10:30', '12:00', '14:00', '16:00', '17:30', '19:00', '20:30'];
+  /// Replaced by the server's grid from GET /config (the API computes
+  /// "next available" on the same grid).
+  static List<String> bookingSlotIds = const ['09:00', '10:30', '12:00', '14:00', '16:00', '17:30', '19:00', '20:30'];
 
   DateTime get bookingDay {
     final now = DateTime.now();
@@ -467,6 +469,8 @@ class AppState extends ChangeNotifier {
       lateCancelFee = (json['lateCancelFee'] as num?)?.toInt() ?? lateCancelFee;
       lateCancelWindowHours = (json['lateCancelWindowHours'] as num?)?.toInt() ?? lateCancelWindowHours;
       requireHomePlan = json['requireHomePlan'] as bool? ?? requireHomePlan;
+      final slots = (json['slotTimes'] as List<dynamic>?)?.cast<String>();
+      if (slots != null && slots.isNotEmpty) bookingSlotIds = List.unmodifiable(slots);
       notifyListeners();
     } catch (_) {
       // Keep defaults; the server computes the real fee at booking time.

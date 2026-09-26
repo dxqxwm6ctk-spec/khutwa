@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { BOOKING_DAYS, SLOT_TIMES } from '../appointments/slots';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Keys written by the admin dashboard's Settings page (PlatformSetting is a
@@ -68,6 +69,8 @@ export class SettingsService {
       lateCancelFee: Math.max(0, Math.round(lateCancelFee)),
       lateCancelWindowHours: LATE_CANCEL_WINDOW_HOURS,
       requireHomePlan,
+      slotTimes: SLOT_TIMES,
+      bookingDays: BOOKING_DAYS,
     };
   }
 }

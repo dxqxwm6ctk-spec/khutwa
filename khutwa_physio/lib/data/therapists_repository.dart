@@ -10,6 +10,8 @@ class TherapistsRepository {
 
   Future<List<Provider>> list({String? category, String? gender, String? q}) async {
     final params = <String, String>{
+      // Lets the API compute each therapist's next free slot in local time.
+      'utcOffset': '${DateTime.now().timeZoneOffset.inMinutes}',
       if (category != null && category != 'all') 'category': category,
       if (gender != null && gender != 'all') 'gender': gender == 'f' ? 'FEMALE' : 'MALE',
       if (q != null && q.isNotEmpty) 'q': q,

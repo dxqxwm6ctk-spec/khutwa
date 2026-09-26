@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { OCCUPYING_STATUSES } from '../appointments/slots';
+import { nextAvailableSlots, OCCUPYING_STATUSES } from '../appointments/slots';
 import { Gender, Prisma, VerificationStage } from '@prisma/client';
 import { SettingsService } from '../config/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -47,7 +47,7 @@ export class TherapistsService {
     private settings: SettingsService,
   ) {}
 
-  async list(filters: { category?: string; gender?: Gender; q?: string }) {
+  async list(filters: { category?: string; gender?: Gender; q?: string; utcOffsetMinutes?: number }) {
     const where: Prisma.TherapistProfileWhereInput = {
       // Only vetted therapists are bookable; NEW/REVIEW/REJECTED profiles
       // stay out of patient search until an admin approves them.
@@ -72,7 +72,13 @@ export class TherapistsService {
       include: THERAPIST_LIST_INCLUDE,
       orderBy: { rating: 'desc' },
     });
-    return rows.map(toPublic);
+    // "Next available" is only meaningful in the patient's local time, so it
+    // is computed when the app says where it is (utcOffset).
+    const next =
+      filters.utcOffsetMinutes === undefined
+        ? null
+        : await nextAvailableSlots(this.prisma, rows.map((r) => r.userId), filters.utcOffsetMinutes);
+    return rows.map((r) => ({ ...toPublic(r), ...(next ? { nextAvailable: next.get(r.userId) ?? null } : {}) }));
   }
 
   async detail(id: string) {

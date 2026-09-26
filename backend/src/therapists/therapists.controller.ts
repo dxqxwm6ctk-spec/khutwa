@@ -28,8 +28,16 @@ export class TherapistsController {
     @Query('category') category?: string,
     @Query('gender') gender?: Gender,
     @Query('q') q?: string,
+    @Query('utcOffset') utcOffset?: string,
   ) {
-    return this.therapists.list({ category, gender, q });
+    const offset = utcOffset === undefined ? undefined : Number(utcOffset);
+    return this.therapists.list({
+      category,
+      gender,
+      q,
+      // Minutes the patient's local time is ahead of UTC (Amman: 180).
+      utcOffsetMinutes: offset !== undefined && Number.isFinite(offset) && Math.abs(offset) <= 14 * 60 ? offset : undefined,
+    });
   }
 
   @Get('me')
