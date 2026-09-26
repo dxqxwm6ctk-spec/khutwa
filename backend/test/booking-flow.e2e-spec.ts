@@ -207,6 +207,43 @@ describe('Booking lifecycle (e2e)', () => {
     }
   });
 
+  it('hides therapists in switched-off service zones', async () => {
+    const own = await prisma.therapistProfile.findUniqueOrThrow({ where: { userId: therapist.userId } });
+    const zone = await prisma.serviceZone.upsert({
+      where: { nameAr: own.areaAr },
+      create: { nameAr: own.areaAr, nameEn: own.areaEn },
+      update: {},
+    });
+    await http().patch(`/api/admin/zones/${zone.id}`).set(admin.auth).send({ active: false }).expect(200);
+    try {
+      const list = await http().get('/api/therapists').expect(200);
+      expect(list.body.map((t: { userId: string }) => t.userId)).not.toContain(therapist.userId);
+      await http().get(`/api/therapists/${therapist.userId}`).expect(404);
+      await book(at(14, 9)).expect(400);
+    } finally {
+      await http().patch(`/api/admin/zones/${zone.id}`).set(admin.auth).send({ active: true }).expect(200);
+    }
+    await book(at(14, 9)).expect(201);
+    await http().post('/api/admin/zones').set(admin.auth).send({ nameAr: own.areaAr, nameEn: 'dup' }).expect(409);
+  });
+
+  it('manages the dashboard team and revokes access at once', async () => {
+    const phone = '+962791112233';
+    await prisma.user.deleteMany({ where: { phone } });
+    await http().post('/api/admin/team').set(admin.auth).send({ name: 'Ops Person', phone: '0791112233' }).expect(201);
+    await http().post('/api/admin/team').set(admin.auth).send({ name: 'Patient', phone: PHONES.patient }).expect(409);
+
+    const member = await login(app, phone);
+    await http().get('/api/admin/team').set(member.auth).expect(200);
+    await http().delete(`/api/admin/team/${admin.userId}`).set(admin.auth).expect(400); // not yourself
+
+    await http().delete(`/api/admin/team/${member.userId}`).set(admin.auth).expect(200);
+    // Their still-unexpired token no longer opens admin routes.
+    await http().get('/api/admin/team').set(member.auth).expect(403);
+    await prisma.refreshToken.deleteMany({ where: { userId: member.userId } });
+    await prisma.user.delete({ where: { id: member.userId } });
+  });
+
   it('never double-books a slot, even under concurrent requests', async () => {
     const slot = at(3, 10);
     const results = await Promise.all(Array.from({ length: 5 }, () => book(slot)));

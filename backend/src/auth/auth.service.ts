@@ -34,6 +34,19 @@ interface FloodBucket {
 
 const isProduction = () => process.env.NODE_ENV === 'production';
 
+/** Canonical +9627XXXXXXXX form of a Jordanian mobile number. */
+export function normalizeJordanPhone(raw: string): string {
+  let p = raw.replace(/[\s-]/g, '');
+  if (p.startsWith('00962')) p = '+962' + p.slice(5);
+  if (p.startsWith('962')) p = '+' + p;
+  if (p.startsWith('07')) p = '+962' + p.slice(1);
+  if (p.startsWith('7') && p.length === 9) p = '+962' + p;
+  if (!/^\+9627\d{8}$/.test(p)) {
+    throw new BadRequestException('Invalid Jordanian phone number');
+  }
+  return p;
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -68,15 +81,7 @@ export class AuthService {
   }
 
   private normalizePhone(raw: string): string {
-    let p = raw.replace(/[\s-]/g, '');
-    if (p.startsWith('00962')) p = '+962' + p.slice(5);
-    if (p.startsWith('962')) p = '+' + p;
-    if (p.startsWith('07')) p = '+962' + p.slice(1);
-    if (p.startsWith('7') && p.length === 9) p = '+962' + p;
-    if (!/^\+9627\d{8}$/.test(p)) {
-      throw new BadRequestException('Invalid Jordanian phone number');
-    }
-    return p;
+    return normalizeJordanPhone(raw);
   }
 
   private generateOtp(): string {

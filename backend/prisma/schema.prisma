@@ -425,3 +425,14 @@ model Commission {
 
   @@index([therapistId, status])
 }
+
+/// Districts the platform serves. Therapists whose area matches an inactive
+/// zone (by Arabic name) are hidden from search and can't be booked.
+/// Areas with no zone row are unaffected.
+model ServiceZone {
+  id        String  @id @default(cuid())
+  nameAr    String  @unique
+  nameEn    String
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
+}

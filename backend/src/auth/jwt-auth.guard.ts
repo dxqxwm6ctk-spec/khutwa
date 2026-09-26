@@ -10,6 +10,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Role } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 
 export interface AuthUser {
   id: string;
@@ -31,6 +32,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private jwt: JwtService,
     private reflector: Reflector,
+    private prisma: PrismaService,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -55,6 +57,15 @@ export class JwtAuthGuard implements CanActivate {
     );
     if (roles?.length && !roles.includes(req.user.role)) {
       throw new ForbiddenException('You do not have access to this resource');
+    }
+    // Dashboard access can be revoked (see AdminService.removeTeamMember);
+    // the token's role claim lives for its whole TTL, so admin routes
+    // re-check the current role.
+    if (roles?.includes(Role.ADMIN)) {
+      const current = await this.prisma.user.findUnique({ where: { id: req.user.id }, select: { role: true } });
+      if (current?.role !== Role.ADMIN) {
+        throw new ForbiddenException('You do not have access to this resource');
+      }
     }
     return true;
   }

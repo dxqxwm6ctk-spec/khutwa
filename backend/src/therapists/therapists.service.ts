@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { OCCUPYING_STATUSES } from '../appointments/slots';
 import { Gender, Prisma, VerificationStage } from '@prisma/client';
+import { SettingsService } from '../config/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Public (patient-facing) shapes never carry the therapist's phone number:
@@ -41,13 +42,17 @@ export function toPublic<T extends Record<string, unknown>>(profile: T) {
 
 @Injectable()
 export class TherapistsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private settings: SettingsService,
+  ) {}
 
   async list(filters: { category?: string; gender?: Gender; q?: string }) {
     const where: Prisma.TherapistProfileWhereInput = {
       // Only vetted therapists are bookable; NEW/REVIEW/REJECTED profiles
       // stay out of patient search until an admin approves them.
       verificationStage: VerificationStage.APPROVED,
+      areaAr: { notIn: await this.settings.inactiveAreas() },
       ...(filters.category ? { category: filters.category } : {}),
       ...(filters.gender ? { gender: filters.gender } : {}),
       ...(filters.q
@@ -75,7 +80,11 @@ export class TherapistsService {
       where: { userId: id },
       include: THERAPIST_DETAIL_INCLUDE,
     });
-    if (!therapist || therapist.verificationStage !== VerificationStage.APPROVED) {
+    if (
+      !therapist ||
+      therapist.verificationStage !== VerificationStage.APPROVED ||
+      (await this.settings.inactiveAreas()).includes(therapist.areaAr)
+    ) {
       throw new NotFoundException('Therapist not found');
     }
     return toPublic(therapist);

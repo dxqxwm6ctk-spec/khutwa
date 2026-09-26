@@ -41,6 +41,13 @@ export class SettingsService {
     return (await this.raw(key)) !== 'false';
   }
 
+  /** Arabic area names of switched-off service zones (therapists there are
+   * hidden and can't be booked). */
+  async inactiveAreas(): Promise<string[]> {
+    const zones = await this.prisma.serviceZone.findMany({ where: { active: false }, select: { nameAr: true } });
+    return zones.map((z) => z.nameAr);
+  }
+
   /** Current commission % for a session mode, clamped to 0–100. */
   async commissionPct(mode: 'HOME' | 'ONLINE'): Promise<number> {
     const n = await this.number(mode === 'ONLINE' ? 'commission_online_pct' : 'commission_home_pct');

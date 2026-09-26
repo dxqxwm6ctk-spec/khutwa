@@ -257,6 +257,9 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
     if (!therapist.isAvailable) {
       throw new BadRequestException('This therapist is not currently accepting requests');
     }
+    if ((await this.settings.inactiveAreas()).includes(therapist.areaAr)) {
+      throw new BadRequestException('Khutwa is not serving this area at the moment');
+    }
     const scheduledAt = new Date(input.scheduledAt);
     if (scheduledAt.getTime() < Date.now() - BOOKING_GRACE_MS) {
       throw new BadRequestException('That time has already passed');

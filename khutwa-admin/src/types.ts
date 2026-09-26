@@ -109,14 +109,6 @@ export interface RatingBucket {
   pct: number;
 }
 
-export interface TeamMember {
-  initials: Bi;
-  name: Bi;
-  email: string;
-  role: Bi;
-  owner: boolean;
-}
-
 export interface PriceSetting {
   key: 'home' | 'online' | 'travel' | 'cancel';
   label: Bi;
@@ -295,4 +287,19 @@ export interface ApiInsights {
       appointmentId: string;
     }[];
   };
+}
+
+export interface ApiZone {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  active: boolean;
+  sortOrder: number;
+}
+
+export interface ApiTeamMember {
+  id: string;
+  name: string;
+  phone: string;
+  createdAt: string;
 }

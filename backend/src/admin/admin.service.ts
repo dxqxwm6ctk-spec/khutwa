@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { AppointmentStatus, PayoutStatus, Prisma, VerificationStage } from '@prisma/client';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { AppointmentStatus, PayoutStatus, Prisma, Role, VerificationStage } from '@prisma/client';
+import { normalizeJordanPhone } from '../auth/auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const ADMIN_APPOINTMENT_INCLUDE = {
@@ -176,6 +177,81 @@ export class AdminService {
       },
     });
     return { settledCount: count, settledAmount };
+  }
+
+  // ----- service zones -----
+
+  listZones() {
+    return this.prisma.serviceZone.findMany({ orderBy: [{ sortOrder: 'asc' }, { nameEn: 'asc' }] });
+  }
+
+  async setZoneActive(id: string, active: boolean) {
+    const zone = await this.prisma.serviceZone.findUnique({ where: { id } });
+    if (!zone) throw new NotFoundException('Zone not found');
+    return this.prisma.serviceZone.update({ where: { id }, data: { active } });
+  }
+
+  async addZone(nameAr: string, nameEn: string) {
+    const max = await this.prisma.serviceZone.aggregate({ _max: { sortOrder: true } });
+    try {
+      return await this.prisma.serviceZone.create({
+        data: { nameAr: nameAr.trim(), nameEn: nameEn.trim(), sortOrder: (max._max.sortOrder ?? 0) + 1 },
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        throw new ConflictException('That zone already exists');
+      }
+      throw e;
+    }
+  }
+
+  // ----- dashboard team (ADMIN accounts) -----
+
+  listTeam() {
+    return this.prisma.user.findMany({
+      where: { role: Role.ADMIN },
+      select: { id: true, name: true, phone: true, createdAt: true },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  /** Creates an admin account for a phone number that isn't registered yet;
+   * they sign in to the dashboard with the normal OTP flow. Existing patient
+   * or therapist accounts are never promoted. */
+  async inviteTeamMember(rawPhone: string, name: string) {
+    const phone = normalizeJordanPhone(rawPhone);
+    const existing = await this.prisma.user.findUnique({ where: { phone } });
+    if (existing) {
+      throw new ConflictException(
+        existing.role === Role.ADMIN ? 'Already on the team' : 'That number belongs to a patient or therapist account',
+      );
+    }
+    const clean = name.trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    return this.prisma.user.create({
+      data: {
+        phone,
+        name: clean,
+        role: Role.ADMIN,
+        avatarInitials: (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : clean.slice(0, 2)).toUpperCase(),
+      },
+      select: { id: true, name: true, phone: true, createdAt: true },
+    });
+  }
+
+  /** Removes dashboard access: the account drops to a plain patient role and
+   * its sessions are revoked. You can't remove yourself or the last admin. */
+  async removeTeamMember(id: string, byUserId: string) {
+    if (id === byUserId) throw new BadRequestException("You can't remove yourself");
+    const admins = await this.prisma.user.count({ where: { role: Role.ADMIN } });
+    const target = await this.prisma.user.findFirst({ where: { id, role: Role.ADMIN } });
+    if (!target) throw new NotFoundException('Team member not found');
+    if (admins <= 1) throw new BadRequestException('The dashboard needs at least one admin');
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id }, data: { role: Role.PATIENT } }),
+      this.prisma.refreshToken.deleteMany({ where: { userId: id } }),
+    ]);
+    return { ok: true };
   }
 
   async getSettings() {
