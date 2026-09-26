@@ -35,3 +35,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    # Inter + IBM Plex Sans Arabic (300-700), found by google_fonts by name
+    # so the app never downloads fonts at runtime.
+    - assets/google_fonts/
