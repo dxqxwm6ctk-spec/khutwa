@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { OCCUPYING_STATUSES } from '../appointments/slots';
 import { Gender, Prisma, VerificationStage } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -95,7 +96,7 @@ export class TherapistsService {
     const rows = await this.prisma.appointment.findMany({
       where: {
         therapistId: id,
-        status: { in: ['PENDING', 'CONFIRMED', 'EN_ROUTE', 'ARRIVED', 'IN_SESSION'] },
+        status: { in: OCCUPYING_STATUSES },
         scheduledAt: { gte: new Date(start.getTime() - 180 * 60 * 1000), lt: end },
       },
       select: { scheduledAt: true, durationMinutes: true },
@@ -106,7 +107,66 @@ export class TherapistsService {
         start: r.scheduledAt,
         end: new Date(r.scheduledAt.getTime() + r.durationMinutes * 60_000),
       }))
-      .filter((r) => r.end > start);
+      .filter((r) => r.end > start)
+      .concat(
+        (
+          await this.prisma.therapistBlock.findMany({
+            where: { therapistId: id, start: { lt: end }, end: { gt: start } },
+            select: { start: true, end: true },
+          })
+        ).map((b) => ({ start: b.start, end: b.end })),
+      )
+      .sort((a, b) => a.start.getTime() - b.start.getTime());
+  }
+
+  // ----- blocked time (the therapist's own) -----
+
+  listBlocks(therapistId: string, from?: string, to?: string) {
+    const start = from ? new Date(from) : new Date();
+    const end = to ? new Date(to) : new Date(start.getTime() + 60 * 24 * 60 * 60 * 1000);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      throw new BadRequestException('Invalid range');
+    }
+    return this.prisma.therapistBlock.findMany({
+      where: { therapistId, start: { lt: end }, end: { gt: start } },
+      orderBy: { start: 'asc' },
+    });
+  }
+
+  /** Blocks [start, end). Refuses if a booking still sits in that window —
+   * the therapist should move or decline it first so no patient is left
+   * with a visit that silently won't happen. */
+  async addBlock(therapistId: string, startIso: string, endIso: string) {
+    const start = new Date(startIso);
+    const end = new Date(endIso);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+      throw new BadRequestException('Invalid period');
+    }
+    if (end.getTime() - start.getTime() > 31 * 24 * 60 * 60 * 1000) {
+      throw new BadRequestException('Block at most 31 days at a time');
+    }
+    if (end.getTime() < Date.now()) throw new BadRequestException('That period has already passed');
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${therapistId}))`;
+      const clashes = await tx.appointment.findMany({
+        where: {
+          therapistId,
+          status: { in: OCCUPYING_STATUSES },
+          scheduledAt: { gte: new Date(start.getTime() - 180 * 60 * 1000), lt: end },
+        },
+        select: { scheduledAt: true, durationMinutes: true },
+      });
+      if (clashes.some((a) => a.scheduledAt.getTime() + a.durationMinutes * 60_000 > start.getTime())) {
+        throw new ConflictException('You have bookings in that period — reschedule or decline them first');
+      }
+      return tx.therapistBlock.create({ data: { therapistId, start, end } });
+    });
+  }
+
+  async removeBlock(therapistId: string, id: string) {
+    const { count } = await this.prisma.therapistBlock.deleteMany({ where: { id, therapistId } });
+    if (count === 0) throw new NotFoundException('Blocked period not found');
+    return { ok: true };
   }
 
   /** The signed-in therapist's full own profile, private fields included. */
@@ -121,7 +181,7 @@ export class TherapistsService {
 
   updateSelf(
     userId: string,
-    data: { isAvailable?: boolean; autoAcceptRequests?: boolean },
+    data: { isAvailable?: boolean; autoAcceptRequests?: boolean; lat?: number; lng?: number },
   ) {
     return this.prisma.therapistProfile.update({
       where: { userId },

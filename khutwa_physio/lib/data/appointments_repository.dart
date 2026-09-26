@@ -73,6 +73,13 @@ class AppointmentsRepository {
     return await _api.patch('/appointments/$id/decline') as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> markEnRoute(String id) async {
+    return await _api.patch('/appointments/$id/en-route') as Map<String, dynamic>;
+  }
+
+  Future<void> reportLocation(String id, double lat, double lng) =>
+      _api.post('/appointments/$id/location', {'lat': lat, 'lng': lng});
+
   Future<Map<String, dynamic>> markArrived(String id) async {
     return await _api.patch('/appointments/$id/arrived') as Map<String, dynamic>;
   }
@@ -109,6 +116,11 @@ class AppointmentsRepository {
       'paymentCollection': paymentCollection,
     };
     return await _api.patch('/appointments/$id/wrap-up', body) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> reschedule(String id, DateTime start) async {
+    return await _api.patch('/appointments/$id/reschedule', {'scheduledAt': start.toUtc().toIso8601String()})
+        as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> cancel(String id) async {

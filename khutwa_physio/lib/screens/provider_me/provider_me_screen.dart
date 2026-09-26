@@ -26,6 +26,26 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
     });
   }
 
+  Future<void> _setServiceArea(BuildContext context, AppState app) async {
+    final ar = app.isArabic;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ar ? 'تعيين موقعك الحالي كنقطة انطلاق؟' : 'Use your current location as your base?'),
+        content: Text(ar
+            ? 'يُستخدم لحساب المسافة للمرضى ولعرضك على الخريطة (بدقة تقريبية ~١ كم).'
+            : 'Used for patient distances and the map (shown to patients rounded to ~1 km).'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ar ? 'إلغاء' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(ar ? 'تعيين' : 'Set')),
+        ],
+      ),
+    );
+    if (ok == true && await app.setServiceLocationHere()) {
+      app.showToast(ar ? 'تم تحديث نقطة الانطلاق' : 'Base location updated');
+    }
+  }
+
   /// Settings-row subtitles from the therapist's own profile; '—' until it
   /// loads or when the field was never filled in.
   static String _rowMeta(Map<String, dynamic>? raw, String key, bool arabic) {
@@ -186,7 +206,10 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
                         ),
                         for (var i = 0; i < meRows.length; i++)
                           InkWell(
-                            onTap: () => app.showToast(t.providerTRow),
+                            // Only the service area is editable from here (it
+                            // uses the current location); the other rows are
+                            // read-only until they get their own screens.
+                            onTap: i == 1 ? () => _setServiceArea(context, app) : null,
                             child: Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(border: Border(bottom: BorderSide(color: KColors.cardBorderSoft))),
@@ -211,7 +234,7 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
                                       ],
                                     ),
                                   ),
-                                  const Icon(Icons.chevron_right, color: KColors.dashedBorder),
+                                  if (i == 1) const Icon(Icons.my_location_rounded, size: 18, color: KColors.teal),
                                 ],
                               ),
                             ),

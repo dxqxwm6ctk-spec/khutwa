@@ -11,6 +11,8 @@ import {
 import { Type } from 'class-transformer';
 import {
   IsInt,
+  IsLatitude,
+  IsLongitude,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -31,8 +33,8 @@ class CreateAddressDto {
   @IsString() @IsNotEmpty() titleEn!: string;
   @IsString() @IsNotEmpty() detailAr!: string;
   @IsString() @IsNotEmpty() detailEn!: string;
-  @IsOptional() @Type(() => Number) lat?: number;
-  @IsOptional() @Type(() => Number) lng?: number;
+  @IsOptional() @Type(() => Number) @IsLatitude() lat?: number;
+  @IsOptional() @Type(() => Number) @IsLongitude() lng?: number;
   @IsOptional() isDefault?: boolean;
 }
 
@@ -41,8 +43,8 @@ class UpdateAddressDto {
   @IsOptional() @IsString() titleEn?: string;
   @IsOptional() @IsString() detailAr?: string;
   @IsOptional() @IsString() detailEn?: string;
-  @IsOptional() @Type(() => Number) lat?: number;
-  @IsOptional() @Type(() => Number) lng?: number;
+  @IsOptional() @Type(() => Number) @IsLatitude() lat?: number;
+  @IsOptional() @Type(() => Number) @IsLongitude() lng?: number;
   @IsOptional() isDefault?: boolean;
 }
 

@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart' as pv;
 
+import '../../core/location.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/bi.dart';
-import '../../models/provider.dart' as model;
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
-import '../../widgets/fake_map.dart';
+import '../../widgets/fake_map.dart' show MapPin;
+import '../../widgets/khutwa_map.dart';
 import '../../widgets/star_rating.dart';
 
 class MapScreen extends StatefulWidget {
@@ -29,31 +32,17 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  /// Places each therapist on the stylised map by their real coordinates,
-  /// scaled to fit the box (relative positions are true; the backdrop is
-  /// not a street map). Therapists without coordinates are spread along the
-  /// bottom edge.
-  static List<(double, double)> _positions(List<model.Provider> list) {
-    final located = list.where((p) => p.lat != null && p.lng != null).toList();
-    double minLat = 0, maxLat = 0, minLng = 0, maxLng = 0;
-    if (located.isNotEmpty) {
-      minLat = located.map((p) => p.lat!).reduce((a, b) => a < b ? a : b);
-      maxLat = located.map((p) => p.lat!).reduce((a, b) => a > b ? a : b);
-      minLng = located.map((p) => p.lng!).reduce((a, b) => a < b ? a : b);
-      maxLng = located.map((p) => p.lng!).reduce((a, b) => a > b ? a : b);
+  final _map = MapController();
+
+  Future<void> _locateMe(AppState app) async {
+    final res = await currentLocation();
+    if (!mounted) return;
+    if (res.point == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(describeLocationProblem(res.problem!, app.isArabic))));
+      return;
     }
-    var unlocated = 0;
-    return [
-      for (final p in list)
-        if (p.lat != null && p.lng != null)
-          (
-            0.1 + 0.7 * (maxLng == minLng ? 0.5 : (p.lng! - minLng) / (maxLng - minLng)),
-            // Latitude grows northwards, screen y grows downwards.
-            0.22 + 0.5 * (maxLat == minLat ? 0.5 : (maxLat - p.lat!) / (maxLat - minLat)),
-          )
-        else
-          (0.1 + 0.18 * (unlocated++ % 5), 0.8),
-    ];
+    app.setDeviceLocation(res.point!);
+    _map.move(res.point!, 13);
   }
 
   @override
@@ -72,8 +61,12 @@ class _MapScreenState extends State<MapScreen> {
         ),
       );
     }
-    final positions = _positions(providers);
     final sel = providers[selected.clamp(0, providers.length - 1)];
+    final located = [
+      for (var i = 0; i < providers.length; i++)
+        if (providers[i].lat != null && providers[i].lng != null) (i, LatLng(providers[i].lat!, providers[i].lng!)),
+    ];
+    final origin = app.origin;
 
     return Scaffold(
       body: Column(
@@ -81,25 +74,42 @@ class _MapScreenState extends State<MapScreen> {
           Expanded(
             child: Stack(
               children: [
-                const FakeMapBackground(),
-                Positioned.fill(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      return Stack(
-                        children: [
-                          for (var i = 0; i < providers.length; i++)
-                            Positioned(
-                              left: constraints.maxWidth * positions[i].$1,
-                              top: constraints.maxHeight * positions[i].$2,
+                KhutwaMap(
+                  controller: _map,
+                  fitPoints: [for (final (_, p) in located) p, ?origin],
+                  // Clear of the header card on top and the locate button.
+                  fitPadding: const EdgeInsets.fromLTRB(56, 110, 56, 70),
+                  layers: [
+                    MarkerLayer(
+                      markers: [
+                        if (origin != null)
+                          Marker(point: origin, width: 22, height: 22, child: const MapDot(color: KColors.orange)),
+                        for (final (i, point) in located)
+                          Marker(
+                            point: point,
+                            width: 84,
+                            height: 40,
+                            child: Center(
                               child: MapPin(
                                 priceLabel: localizeNumber(providers[i].price, lang),
                                 selected: selected == i,
                                 onTap: () => setState(() => selected = i),
                               ),
                             ),
-                        ],
-                      );
-                    },
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+                Positioned(
+                  right: 16,
+                  bottom: 16,
+                  child: FloatingActionButton.small(
+                    heroTag: 'locate',
+                    backgroundColor: KColors.bg,
+                    foregroundColor: KColors.teal,
+                    onPressed: () => _locateMe(app),
+                    child: const Icon(Icons.my_location_rounded),
                   ),
                 ),
                 SafeArea(

@@ -7,6 +7,7 @@ import '../../models/booking.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
 import '../../widgets/pill_chip.dart';
+import '../../widgets/reschedule_sheet.dart';
 
 class BookingsScreen extends StatefulWidget {
   const BookingsScreen({super.key});
@@ -122,7 +123,13 @@ class _BookingCard extends StatelessWidget {
           app.openTracking(booking.id, booking.providerId);
           context.push('/track');
         };
-        secondaryAction = () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.toastRescheduleSoon)));
+        secondaryAction = () => showRescheduleSheet(
+              context,
+              appointmentId: booking.id,
+              therapistId: booking.providerId,
+              durationMinutes: booking.durationMinutes,
+              current: booking.scheduledAt,
+            );
       case BookingStatus.pending:
         primaryLabel = t.chat;
         secondaryLabel = t.cancel;

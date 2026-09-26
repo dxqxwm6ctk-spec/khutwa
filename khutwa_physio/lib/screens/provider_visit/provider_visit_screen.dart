@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart' as pv;
 
+import '../../core/links.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/visit.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
+import '../../widgets/khutwa_map.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/reschedule_sheet.dart';
 
 /// Provider (therapist) visit detail: patient card, note, attachments, and
 /// arrive/start-session actions. Ported from khutwa_provider's
@@ -112,8 +117,9 @@ class ProviderVisitScreen extends StatelessWidget {
                                 ),
                               ),
                               InkWell(
-                                onTap: () => app.showToast(
-                                    visit.patientPhone.isEmpty ? t.providerTCall : '${t.providerTCall} ${visit.patientPhone}'),
+                                onTap: () async {
+                                  if (!await callPhone(visit.patientPhone)) app.showToast(t.providerTCall);
+                                },
                                 borderRadius: BorderRadius.circular(14),
                                 child: Container(
                                   width: 44,
@@ -151,6 +157,30 @@ class ProviderVisitScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 22),
+                    if (visit.addressLat != null && visit.addressLng != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(19),
+                        child: SizedBox(
+                          height: 170,
+                          child: KhutwaMap(
+                            center: LatLng(visit.addressLat!, visit.addressLng!),
+                            zoom: 15,
+                            layers: [
+                              MarkerLayer(markers: [
+                                Marker(
+                                  point: LatLng(visit.addressLat!, visit.addressLng!),
+                                  width: 40,
+                                  height: 40,
+                                  alignment: Alignment.topCenter,
+                                  child: const Icon(Icons.location_on, size: 40, color: KColors.orange),
+                                ),
+                              ]),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                    ],
                     Text(t.providerPatientNote, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 11),
                     Container(
@@ -211,25 +241,43 @@ class ProviderVisitScreen extends StatelessWidget {
               child: Column(
                 children: [
                   PrimaryButton(
-                    label: app.visitStarted ? t.providerStartSession : t.providerArrived,
-                    background: app.visitStarted ? KColors.teal : KColors.orange,
+                    label: visit.hasArrived
+                        ? t.providerStartSession
+                        : visit.isEnRoute
+                            ? t.providerArrived
+                            : (arabic ? 'انطلقت للزيارة' : "I'm on my way"),
+                    background: visit.hasArrived ? KColors.teal : KColors.orange,
                     onPressed: visit.appointmentId.isEmpty || visit.status == VisitStatus.done
                         ? null
                         : () async {
-                            if (app.visitStarted) {
+                            if (visit.hasArrived) {
                               if (await app.startSessionTimer() && context.mounted) {
                                 context.push('/provider/session');
                               }
-                            } else if (await app.markArrived()) {
-                              app.showToast(t.providerTArrived);
+                            } else if (visit.isEnRoute) {
+                              if (await app.markArrived()) app.showToast(t.providerTArrived);
+                            } else if (await app.setOut()) {
+                              app.showToast(arabic ? 'تم إبلاغ المريض — موقعك يظهر له حتى الوصول' : 'Patient notified — they can follow you until you arrive');
                             }
                           },
                   ),
+                  if (visit.isEnRoute && app.sharingLocation) ...[
+                    const SizedBox(height: 6),
+                    Text(arabic ? 'تتم مشاركة موقعك مع المريض' : 'Sharing your location with the patient',
+                        style: const TextStyle(fontSize: 11.5, color: KColors.muted)),
+                  ],
                   const SizedBox(height: 10),
                   Row(
                     children: [
                       Expanded(child: OutlinedButton(
-                        onPressed: () => app.showToast(t.providerTNav),
+                        onPressed: () async {
+                          final ok = await openDirections(
+                            lat: visit.addressLat,
+                            lng: visit.addressLng,
+                            address: arabic ? '${visit.areaAr} ${visit.addressAr}' : '${visit.areaEn} ${visit.addressEn}',
+                          );
+                          if (!ok) app.showToast(arabic ? 'لا يوجد عنوان للملاحة' : 'No address to navigate to');
+                        },
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: const Color(0xFF4F6663),
@@ -241,7 +289,15 @@ class ProviderVisitScreen extends StatelessWidget {
                       )),
                       const SizedBox(width: 10),
                       Expanded(child: OutlinedButton(
-                        onPressed: () => app.showToast(t.providerTResched),
+                        onPressed: visit.hasArrived || visit.status == VisitStatus.done
+                            ? null
+                            : () => showRescheduleSheet(
+                                  context,
+                                  appointmentId: visit.appointmentId,
+                                  therapistId: app.userId ?? '',
+                                  durationMinutes: visit.durationMinutes,
+                                  current: visit.scheduledAt,
+                                ),
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: const Color(0xFF4F6663),

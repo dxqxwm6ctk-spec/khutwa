@@ -16,6 +16,8 @@ import {
   IsEnum,
   IsInt,
   IsISO8601,
+  IsLatitude,
+  IsLongitude,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -70,6 +72,15 @@ class WrapUpDto {
   homePlanSelected!: string[];
 
   @IsEnum(PaymentCollection) paymentCollection!: PaymentCollection;
+}
+
+class RescheduleDto {
+  @IsISO8601() scheduledAt!: string;
+}
+
+class LocationDto {
+  @Type(() => Number) @IsLatitude() lat!: number;
+  @Type(() => Number) @IsLongitude() lng!: number;
 }
 
 class ReviewDto {
@@ -133,6 +144,18 @@ export class AppointmentsController {
     return this.appointments.decline(id, user.id);
   }
 
+  @Patch(':id/en-route')
+  @Roles(Role.THERAPIST)
+  enRoute(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.appointments.markEnRoute(id, user.id);
+  }
+
+  @Post(':id/location')
+  @Roles(Role.THERAPIST)
+  location(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: LocationDto) {
+    return this.appointments.reportLocation(id, user.id, dto.lat, dto.lng);
+  }
+
   @Patch(':id/arrived')
   @Roles(Role.THERAPIST)
   arrived(@CurrentUser() user: AuthUser, @Param('id') id: string) {
@@ -159,6 +182,11 @@ export class AppointmentsController {
   @Roles(Role.THERAPIST)
   wrapUp(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: WrapUpDto) {
     return this.appointments.wrapUp(id, user.id, dto);
+  }
+
+  @Patch(':id/reschedule')
+  reschedule(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: RescheduleDto) {
+    return this.appointments.reschedule(id, user, dto.scheduledAt);
   }
 
   @Patch(':id/cancel')

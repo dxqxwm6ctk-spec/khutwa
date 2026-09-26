@@ -1,9 +1,11 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../core/api_client.dart';
+import '../core/location.dart';
 import '../data/appointments_repository.dart';
 import '../data/auth_repository.dart';
 import '../data/chat_repository.dart';
@@ -82,18 +84,27 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Straight-line km from the patient's default address to [p], when both
-  /// have coordinates; null otherwise (addresses are typed, not geocoded).
-  double? distanceTo(model.Provider p) {
+  /// Where the patient is this session, once they've tapped "locate me".
+  LatLng? deviceLocation;
+
+  void setDeviceLocation(LatLng p) {
+    deviceLocation = p;
+    notifyListeners();
+  }
+
+  /// Point distances are measured from: the device when known, otherwise
+  /// the default address when it has coordinates.
+  LatLng? get origin {
+    if (deviceLocation != null) return deviceLocation;
     final a = defaultAddress;
-    if (a?.lat == null || a?.lng == null || p.lat == null || p.lng == null) return null;
-    const r = 6371.0;
-    double rad(double d) => d * math.pi / 180;
-    final dLat = rad(p.lat! - a!.lat!);
-    final dLng = rad(p.lng! - a.lng!);
-    final h = math.pow(math.sin(dLat / 2), 2) +
-        math.cos(rad(a.lat!)) * math.cos(rad(p.lat!)) * math.pow(math.sin(dLng / 2), 2);
-    return 2 * r * math.asin(math.sqrt(h));
+    return a?.lat != null && a?.lng != null ? LatLng(a!.lat!, a.lng!) : null;
+  }
+
+  /// Straight-line km from [origin] to [p]; null when either is unknown.
+  double? distanceTo(model.Provider p) {
+    final o = origin;
+    if (o == null || p.lat == null || p.lng == null) return null;
+    return const Distance().as(LengthUnit.Meter, o, LatLng(p.lat!, p.lng!)) / 1000;
   }
   UserRole? role;
   bool _bootLoading = true;
@@ -161,6 +172,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> logout() async {
     stopSessionTimer();
+    _stopSharing();
     await api.clearTokens();
     userId = null;
     userName = null;
@@ -183,6 +195,7 @@ class AppState extends ChangeNotifier {
     _todayVisits = [];
     todayLoaded = false;
     weekVisits = {};
+    weekBlocks = {};
     myProfile = null;
     myProfileRaw = null;
     myVerified = false;
@@ -562,6 +575,33 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Booked/blocked ranges for any therapist over the next [days] days —
+  /// used by the reschedule sheet, which may be for a booking other than
+  /// the one in the booking draft.
+  Future<List<(DateTime, DateTime)>> therapistBusy(String therapistId, {int days = bookingDays}) async {
+    final now = DateTime.now();
+    final from = DateTime(now.year, now.month, now.day);
+    return _therapists.busy(therapistId, from, DateTime(from.year, from.month, from.day + days));
+  }
+
+  /// Moves a booking (either side may). Reloads whichever lists show it.
+  Future<bool> reschedule(String appointmentId, DateTime start) async {
+    try {
+      final updated = await _appointments.reschedule(appointmentId, start);
+      if (trackedAppointmentId == appointmentId) trackedAppointment = updated;
+      if (isTherapist) {
+        await Future.wait([loadTherapistToday(), loadWeekAgenda()]);
+      } else {
+        await loadBookings();
+      }
+      notifyListeners();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
   Future<bool> cancelAppointment(String id) async {
     try {
       final updated = await _appointments.cancel(id);
@@ -803,13 +843,15 @@ class AppState extends ChangeNotifier {
 
   /// Saves a new address (the same text for both locales — the patient
   /// types it once) and selects it for the booking in progress.
-  Future<bool> addAddress({required String title, required String detail}) async {
+  Future<bool> addAddress({required String title, required String detail, double? lat, double? lng}) async {
     try {
       final address = await _patients.createAddress(
         titleAr: title.trim(),
         titleEn: title.trim(),
         detailAr: detail.trim(),
         detailEn: detail.trim(),
+        lat: lat,
+        lng: lng,
         isDefault: addresses.isEmpty,
       );
       addresses = [...addresses, address];
@@ -951,7 +993,30 @@ class AppState extends ChangeNotifier {
 
   /// Visits per day offset from [weekStart] (0 = today).
   Map<int, List<Visit>> weekVisits = {};
+
+  /// The therapist's blocked periods per day offset (id, start, end).
+  Map<int, List<(String, DateTime, DateTime)>> weekBlocks = {};
   bool weekLoading = false;
+
+  Future<bool> addBlock(DateTime start, DateTime end) async {
+    try {
+      await _therapists.addBlock(start, end);
+      await loadWeekAgenda();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  Future<void> removeBlock(String id) async {
+    try {
+      await _therapists.removeBlock(id);
+      await loadWeekAgenda();
+    } catch (e) {
+      showToast(describeError(e));
+    }
+  }
 
   Future<void> loadWeekAgenda() async {
     weekLoading = true;
@@ -971,6 +1036,16 @@ class AppState extends ChangeNotifier {
         byDay.putIfAbsent(offset, () => []).add(v);
       }
       weekVisits = byDay;
+      final blocksByDay = <int, List<(String, DateTime, DateTime)>>{};
+      for (final b in await _therapists.blocks(start, end)) {
+        // A block spanning days shows on each day it touches.
+        for (var d = 0; d < weekLength; d++) {
+          final dayStart = DateTime(start.year, start.month, start.day + d);
+          final dayEnd = DateTime(start.year, start.month, start.day + d + 1);
+          if (b.$2.isBefore(dayEnd) && b.$3.isAfter(dayStart)) blocksByDay.putIfAbsent(d, () => []).add(b);
+        }
+      }
+      weekBlocks = blocksByDay;
     } catch (_) {
       // Keep whatever was loaded before.
     } finally {
@@ -1102,6 +1177,7 @@ class AppState extends ChangeNotifier {
     }
     visitStarted = currentVisit.hasArrived;
     notifyListeners();
+    _resumeSharingIfEnRoute();
   }
 
   /// Seeds the local session state from what the server already has, so an
@@ -1119,11 +1195,104 @@ class AppState extends ChangeNotifier {
     sessionNote = v.sessionNote;
   }
 
+  // ----- live location while on the way to a visit -----
+  StreamSubscription<Position>? _locationSub;
+  String? _sharingFor;
+  DateTime _lastLocationSent = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Minimum gap between location posts — the patient's track screen
+  /// polls on a similar cadence, so faster posts would be wasted.
+  static const _locationInterval = Duration(seconds: 10);
+
+  bool get sharingLocation => _locationSub != null;
+
+  /// Marks the current visit EN_ROUTE and starts sharing the device's
+  /// position with the patient until arrival. Returns false (with a toast)
+  /// if the server refused; location permission problems don't block
+  /// setting out, the patient just won't see a moving pin.
+  Future<bool> setOut() async {
+    final id = currentVisit.appointmentId;
+    if (id.isEmpty) return false;
+    try {
+      await _appointments.markEnRoute(id);
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+    await loadTherapistToday();
+    final loc = await currentLocation();
+    if (loc.point == null) {
+      showToast(describeLocationProblem(loc.problem!, isArabic));
+      return true;
+    }
+    _startSharing(id, loc.point!);
+    return true;
+  }
+
+  void _startSharing(String appointmentId, LatLng first) {
+    _stopSharing();
+    _sharingFor = appointmentId;
+    _sendLocation(appointmentId, first.latitude, first.longitude, force: true);
+    _locationSub = Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 25),
+    ).listen(
+      (p) => _sendLocation(appointmentId, p.latitude, p.longitude),
+      onError: (_) => _stopSharing(),
+    );
+    notifyListeners();
+  }
+
+  Future<void> _sendLocation(String appointmentId, double lat, double lng, {bool force = false}) async {
+    final now = DateTime.now();
+    if (!force && now.difference(_lastLocationSent) < _locationInterval) return;
+    _lastLocationSent = now;
+    try {
+      await _appointments.reportLocation(appointmentId, lat, lng);
+    } catch (_) {
+      // The server refuses once the visit is no longer EN_ROUTE (arrived,
+      // cancelled) — there's nothing left to share.
+      _stopSharing();
+    }
+  }
+
+  void _stopSharing() {
+    _locationSub?.cancel();
+    _locationSub = null;
+    _sharingFor = null;
+    notifyListeners();
+  }
+
+  /// Resumes sharing if the app restarted while a visit was EN_ROUTE.
+  Future<void> _resumeSharingIfEnRoute() async {
+    final v = currentVisit;
+    if (!v.isEnRoute || _sharingFor == v.appointmentId) return;
+    final loc = await currentLocation();
+    if (loc.point != null) _startSharing(v.appointmentId, loc.point!);
+  }
+
+  /// Saves the therapist's current position as their service base.
+  Future<bool> setServiceLocationHere() async {
+    final loc = await currentLocation();
+    if (loc.point == null) {
+      showToast(describeLocationProblem(loc.problem!, isArabic));
+      return false;
+    }
+    try {
+      await _therapists.updateSelf(lat: loc.point!.latitude, lng: loc.point!.longitude);
+      await loadMyProfile();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
   Future<bool> markArrived() async {
     final id = currentVisit.appointmentId;
     if (id.isEmpty) return false;
     try {
       await _appointments.markArrived(id);
+      _stopSharing();
       visitStarted = true;
       notifyListeners();
       await loadTherapistToday();
@@ -1335,6 +1504,7 @@ class AppState extends ChangeNotifier {
     _sessionTimer?.cancel();
     _toastTimer?.cancel();
     _noteDebounce?.cancel();
+    _locationSub?.cancel();
     super.dispose();
   }
 }

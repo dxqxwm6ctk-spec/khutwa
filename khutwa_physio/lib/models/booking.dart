@@ -16,7 +16,12 @@ class Booking {
     required this.status,
     this.providerName = const Bi('', ''),
     this.providerInitials = const Bi('', ''),
+    this.scheduledAt,
+    this.durationMinutes = 60,
   });
+
+  final DateTime? scheduledAt;
+  final int durationMinutes;
 
   final String id;
   final BookingTab tab;
@@ -50,6 +55,8 @@ class Booking {
       status: _statusFrom(json['status'] as String? ?? ''),
       providerName: Bi(name, name),
       providerInitials: Bi(initials, initials),
+      scheduledAt: scheduledAt,
+      durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 60,
     );
   }
 

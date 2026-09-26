@@ -40,6 +40,10 @@ class Visit {
   final String patientPhone;
   final List<VisitFile> files;
 
+  /// Visit address coordinates, when the patient placed a pin.
+  final double? addressLat;
+  final double? addressLng;
+
   /// Progress already saved on the server for an in-progress session, so a
   /// reopened session (e.g. after an app restart) resumes where it left off.
   final Set<String> doneExerciseIds;
@@ -50,6 +54,7 @@ class Visit {
   /// True once the therapist has marked arrival (or gone further), so the
   /// visit screen offers "start session" rather than "I've arrived".
   bool get hasArrived => rawStatus == 'ARRIVED' || rawStatus == 'IN_SESSION';
+  bool get isEnRoute => rawStatus == 'EN_ROUTE';
   bool get inSession => rawStatus == 'IN_SESSION';
 
   const Visit({
@@ -83,6 +88,8 @@ class Visit {
     this.painScore,
     this.sessionNote = '',
     this.elapsedSeconds = 0,
+    this.addressLat,
+    this.addressLng,
   });
 
   /// Builds a [Visit] from an Appointment JSON object (as returned by
@@ -146,6 +153,8 @@ class Visit {
       painScore: (json['painScore'] as num?)?.toInt(),
       sessionNote: json['sessionNoteEn'] as String? ?? json['sessionNoteAr'] as String? ?? '',
       elapsedSeconds: (json['elapsedSeconds'] as num?)?.toInt() ?? 0,
+      addressLat: (address?['lat'] as num?)?.toDouble(),
+      addressLng: (address?['lng'] as num?)?.toDouble(),
     );
   }
 

@@ -18,11 +18,9 @@ import {
 } from '@prisma/client';
 import { SettingsService } from '../config/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { lockAndAssertFree } from './slots';
 
 const REQUEST_TTL_MS = 15 * 60 * 1000;
-// Matches the DTO's @Max(180) on durationMinutes: the longest appointment
-// that could still overlap a new one starting later.
-const MAX_DURATION_MS = 180 * 60 * 1000;
 // Lets a slot picked a moment before it started still go through.
 const BOOKING_GRACE_MS = 5 * 60 * 1000;
 const MAX_AGENDA_RANGE_MS = 31 * 24 * 60 * 60 * 1000;
@@ -197,24 +195,8 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
       : AppointmentStatus.PENDING;
 
     const appointment = await this.prisma.$transaction(async (tx) => {
-      // Serialize bookings per therapist so two patients can't both pass the
-      // overlap check for the same slot.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${input.therapistId}))`;
       const end = new Date(scheduledAt.getTime() + durationMinutes * 60_000);
-      const nearby = await tx.appointment.findMany({
-        where: {
-          therapistId: input.therapistId,
-          status: { in: ACTIVE_STATUSES },
-          scheduledAt: { gte: new Date(scheduledAt.getTime() - MAX_DURATION_MS), lt: end },
-        },
-        select: { scheduledAt: true, durationMinutes: true },
-      });
-      const clash = nearby.some(
-        (a) => a.scheduledAt.getTime() + a.durationMinutes * 60_000 > scheduledAt.getTime(),
-      );
-      if (clash) {
-        throw new ConflictException('That time was just booked — please pick another slot');
-      }
+      await lockAndAssertFree(tx, input.therapistId, scheduledAt, end);
       const created = await tx.appointment.create({
         data: {
           patientId,
@@ -429,6 +411,45 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
     return appointment;
   }
 
+  /** Therapist leaves for a confirmed visit; the patient is told and can
+   * follow the therapist's position (see [reportLocation]) until arrival. */
+  async markEnRoute(id: string, therapistId: string) {
+    const { count } = await this.prisma.appointment.updateMany({
+      where: { id, therapistId, status: AppointmentStatus.CONFIRMED },
+      data: { status: AppointmentStatus.EN_ROUTE },
+    });
+    if (count === 0) {
+      throw new BadRequestException('Appointment must be confirmed to set out');
+    }
+    await this.appendStatusEvent(id, AppointmentStatus.EN_ROUTE);
+    const appointment = await this.prisma.appointment.findUniqueOrThrow({
+      where: { id },
+      include: APPOINTMENT_INCLUDE,
+    });
+    await this.prisma.notification.create({
+      data: {
+        userId: appointment.patientId,
+        kind: NotificationKind.REMINDER,
+        titleAr: 'الأخصائي في الطريق',
+        titleEn: 'Your therapist is on the way',
+        bodyAr: `${appointment.therapist.user.name} انطلق إليك — تابع موقعه من التطبيق`,
+        bodyEn: `${appointment.therapist.user.name} has set out — follow them live in the app`,
+      },
+    });
+    return appointment;
+  }
+
+  /** Stores the therapist's latest position while EN_ROUTE. Returns only a
+   * tiny ack — this is called every few seconds. */
+  async reportLocation(id: string, therapistId: string, lat: number, lng: number) {
+    const { count } = await this.prisma.appointment.updateMany({
+      where: { id, therapistId, status: AppointmentStatus.EN_ROUTE },
+      data: { therapistLat: lat, therapistLng: lng, therapistLocatedAt: new Date() },
+    });
+    if (count === 0) throw new BadRequestException('Location is only shared while on the way');
+    return { ok: true };
+  }
+
   async markArrived(id: string, therapistId: string) {
     const { count } = await this.prisma.appointment.updateMany({
       where: {
@@ -436,7 +457,8 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
         therapistId,
         status: { in: [AppointmentStatus.CONFIRMED, AppointmentStatus.EN_ROUTE] },
       },
-      data: { status: AppointmentStatus.ARRIVED },
+      // Live position is only for the trip; drop it once there.
+      data: { status: AppointmentStatus.ARRIVED, therapistLat: null, therapistLng: null, therapistLocatedAt: null },
     });
     if (count === 0) {
       throw new BadRequestException('Appointment must be confirmed or en route to mark as arrived');
@@ -539,6 +561,75 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
     });
 
     return this.prisma.appointment.findUniqueOrThrow({ where: { id }, include: APPOINTMENT_INCLUDE });
+  }
+
+  /**
+   * Moves a booking that hasn't started to [newStart]. Either side may do it:
+   * - the therapist moving it confirms it at the new time;
+   * - the patient moving a confirmed booking sends it back to PENDING for the
+   *   therapist to accept again (unless they auto-accept).
+   * The other party is notified.
+   */
+  async reschedule(id: string, user: { id: string; role: Role }, newStart: string) {
+    const start = new Date(newStart);
+    if (Number.isNaN(start.getTime()) || start.getTime() < Date.now() - BOOKING_GRACE_MS) {
+      throw new BadRequestException('Pick a time in the future');
+    }
+    const existing = await this.prisma.appointment.findUnique({
+      where: { id },
+      include: { therapist: { select: { autoAcceptRequests: true } } },
+    });
+    const byPatient = existing?.patientId === user.id;
+    const byTherapist = existing?.therapistId === user.id;
+    if (!existing || (!byPatient && !byTherapist)) throw new NotFoundException('Appointment not found');
+    if (existing.status !== AppointmentStatus.PENDING && existing.status !== AppointmentStatus.CONFIRMED) {
+      throw new BadRequestException('Only bookings that have not started can be rescheduled');
+    }
+    const nextStatus = byTherapist
+      ? AppointmentStatus.CONFIRMED
+      : existing.therapist.autoAcceptRequests
+        ? AppointmentStatus.CONFIRMED
+        : AppointmentStatus.PENDING;
+
+    await this.prisma.$transaction(async (tx) => {
+      const end = new Date(start.getTime() + existing.durationMinutes * 60_000);
+      await lockAndAssertFree(tx, existing.therapistId, start, end, id);
+      const { count } = await tx.appointment.updateMany({
+        where: { id, status: existing.status },
+        data: {
+          scheduledAt: start,
+          status: nextStatus,
+          requestExpiresAt: nextStatus === AppointmentStatus.PENDING ? new Date(Date.now() + REQUEST_TTL_MS) : null,
+        },
+      });
+      if (count === 0) throw new ConflictException('The booking changed meanwhile — please try again');
+      if (nextStatus !== existing.status) {
+        await tx.appointmentStatusEvent.create({ data: { appointmentId: id, status: nextStatus } });
+      }
+    });
+
+    const appointment = await this.prisma.appointment.findUniqueOrThrow({ where: { id }, include: APPOINTMENT_INCLUDE });
+    const when = { ar: start.toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' }), en: start.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) };
+    await this.prisma.notification.create({
+      data: byTherapist
+        ? {
+            userId: appointment.patientId,
+            kind: NotificationKind.REMINDER,
+            titleAr: 'تغيّر موعد جلستك',
+            titleEn: 'Your session was moved',
+            bodyAr: `${appointment.therapist.user.name} نقل الموعد إلى ${when.ar}`,
+            bodyEn: `${appointment.therapist.user.name} moved it to ${when.en}`,
+          }
+        : {
+            userId: appointment.therapistId,
+            kind: NotificationKind.REQUEST,
+            titleAr: 'طلب تغيير موعد',
+            titleEn: 'Booking moved by the patient',
+            bodyAr: `${appointment.patient.name} نقل الموعد إلى ${when.ar}`,
+            bodyEn: `${appointment.patient.name} moved it to ${when.en}`,
+          },
+    });
+    return appointment;
   }
 
   /** Patient cancels a booking that hasn't started yet. Once the therapist
