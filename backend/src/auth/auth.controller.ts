@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
-import { IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
 import { CurrentUser, JwtAuthGuard, type AuthUser } from './jwt-auth.guard';
@@ -41,6 +41,12 @@ class LogoutDto {
   refreshToken!: string;
 }
 
+class UpdateMeDto {
+  @IsString()
+  @Length(2, 60)
+  name!: string;
+}
+
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -66,6 +72,19 @@ export class AuthController {
   @Post('logout')
   logout(@Body() dto: LogoutDto) {
     return this.auth.logout(dto.refreshToken);
+  }
+
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  async updateMe(@CurrentUser() user: AuthUser, @Body() dto: UpdateMeDto) {
+    const name = dto.name.trim();
+    const parts = name.split(/\s+/).filter(Boolean);
+    const initials = (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
+    return this.prisma.user.update({
+      where: { id: user.id },
+      data: { name, avatarInitials: initials },
+      select: { id: true, name: true, phone: true, role: true, avatarInitials: true },
+    });
   }
 
   @Get('me')

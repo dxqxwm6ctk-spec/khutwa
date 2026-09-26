@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Gender, Prisma, VerificationStage } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -78,6 +78,35 @@ export class TherapistsService {
       throw new NotFoundException('Therapist not found');
     }
     return toPublic(therapist);
+  }
+
+  /** Time ranges the therapist is already booked in [from, to) — just
+   * start/end, nothing about the patient — so the booking screen can grey
+   * out taken slots. */
+  async busy(id: string, from?: string, to?: string) {
+    const start = new Date(from ?? '');
+    const end = new Date(to ?? '');
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+      throw new BadRequestException('Invalid range — expected ISO from < to');
+    }
+    if (end.getTime() - start.getTime() > 31 * 24 * 60 * 60 * 1000) {
+      throw new BadRequestException('Range too long — at most 31 days');
+    }
+    const rows = await this.prisma.appointment.findMany({
+      where: {
+        therapistId: id,
+        status: { in: ['PENDING', 'CONFIRMED', 'EN_ROUTE', 'ARRIVED', 'IN_SESSION'] },
+        scheduledAt: { gte: new Date(start.getTime() - 180 * 60 * 1000), lt: end },
+      },
+      select: { scheduledAt: true, durationMinutes: true },
+      orderBy: { scheduledAt: 'asc' },
+    });
+    return rows
+      .map((r) => ({
+        start: r.scheduledAt,
+        end: new Date(r.scheduledAt.getTime() + r.durationMinutes * 60_000),
+      }))
+      .filter((r) => r.end > start);
   }
 
   /** The signed-in therapist's full own profile, private fields included. */

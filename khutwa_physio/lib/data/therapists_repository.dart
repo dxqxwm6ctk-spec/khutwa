@@ -28,6 +28,20 @@ class TherapistsRepository {
     return (provider, reviews);
   }
 
+  /// Booked [start, end) ranges for therapist [id] within [from, to),
+  /// converted to local time.
+  Future<List<(DateTime, DateTime)>> busy(String id, DateTime from, DateTime to) async {
+    final query = Uri(queryParameters: {
+      'from': from.toUtc().toIso8601String(),
+      'to': to.toUtc().toIso8601String(),
+    }).query;
+    final json = await _api.get('/therapists/$id/busy?$query') as List<dynamic>;
+    return [
+      for (final r in json.cast<Map<String, dynamic>>())
+        (DateTime.parse(r['start'] as String).toLocal(), DateTime.parse(r['end'] as String).toLocal()),
+    ];
+  }
+
   /// `GET /api/therapists/me` — the signed-in therapist's full own profile,
   /// including the private fields (toggles, licence, bank) that the public
   /// detail endpoint strips.

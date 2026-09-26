@@ -127,6 +127,7 @@ class _PhysioScreenState extends State<PhysioScreen> {
                       Text(t.about, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 9),
                       Text(p.bio.pick(lang), style: const TextStyle(fontSize: 14, color: KColors.bodyText, height: 1.85)),
+                      if (p.tags.isNotEmpty) ...[
                       const SizedBox(height: 22),
                       Text(t.conditionsTreated, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 11),
@@ -145,6 +146,7 @@ class _PhysioScreenState extends State<PhysioScreen> {
                                 ))
                             .toList(),
                       ),
+                      ],
                       const SizedBox(height: 22),
                       Text(t.reviews, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 11),

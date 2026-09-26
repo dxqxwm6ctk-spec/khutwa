@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -12,9 +13,15 @@ import {
   Role,
   VerificationStage,
 } from '@prisma/client';
+import { SettingsService } from '../config/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const REQUEST_TTL_MS = 15 * 60 * 1000;
+// Matches the DTO's @Max(180) on durationMinutes: the longest appointment
+// that could still overlap a new one starting later.
+const MAX_DURATION_MS = 180 * 60 * 1000;
+// Lets a slot picked a moment before it started still go through.
+const BOOKING_GRACE_MS = 5 * 60 * 1000;
 const MAX_AGENDA_RANGE_MS = 31 * 24 * 60 * 60 * 1000;
 
 function serverDay(day: Date) {
@@ -86,7 +93,10 @@ export interface WrapUpInput {
 
 @Injectable()
 export class AppointmentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private settings: SettingsService,
+  ) {}
 
   // ============== Patient ==============
 
@@ -100,6 +110,22 @@ export class AppointmentsService {
     if (!therapist.isAvailable) {
       throw new BadRequestException('This therapist is not currently accepting requests');
     }
+    const scheduledAt = new Date(input.scheduledAt);
+    if (scheduledAt.getTime() < Date.now() - BOOKING_GRACE_MS) {
+      throw new BadRequestException('That time has already passed');
+    }
+    const mode = input.mode ?? 'HOME';
+    const durationMinutes = input.durationMinutes ?? (mode === 'ONLINE' ? 30 : 60);
+    if (input.familyMemberId) {
+      if (!(await this.settings.flag('allow_family_bookings'))) {
+        throw new BadRequestException('Booking for family members is currently disabled');
+      }
+      const member = await this.prisma.familyMember.findFirst({
+        where: { id: input.familyMemberId, userId: patientId },
+      });
+      if (!member) throw new NotFoundException('Family member not found');
+    }
+    const transportFee = mode === 'HOME' ? Math.round(await this.settings.number('travel_allowance_jod')) : 0;
     if (input.addressId) {
       const address = await this.prisma.address.findFirst({
         where: { id: input.addressId, userId: patientId },
@@ -113,16 +139,35 @@ export class AppointmentsService {
       : AppointmentStatus.PENDING;
 
     const appointment = await this.prisma.$transaction(async (tx) => {
+      // Serialize bookings per therapist so two patients can't both pass the
+      // overlap check for the same slot.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${input.therapistId}))`;
+      const end = new Date(scheduledAt.getTime() + durationMinutes * 60_000);
+      const nearby = await tx.appointment.findMany({
+        where: {
+          therapistId: input.therapistId,
+          status: { in: ACTIVE_STATUSES },
+          scheduledAt: { gte: new Date(scheduledAt.getTime() - MAX_DURATION_MS), lt: end },
+        },
+        select: { scheduledAt: true, durationMinutes: true },
+      });
+      const clash = nearby.some(
+        (a) => a.scheduledAt.getTime() + a.durationMinutes * 60_000 > scheduledAt.getTime(),
+      );
+      if (clash) {
+        throw new ConflictException('That time was just booked — please pick another slot');
+      }
       const created = await tx.appointment.create({
         data: {
           patientId,
           therapistId: input.therapistId,
           familyMemberId: input.familyMemberId,
           addressId: input.addressId,
-          mode: input.mode ?? 'HOME',
-          scheduledAt: new Date(input.scheduledAt),
-          durationMinutes: input.durationMinutes ?? 60,
+          mode,
+          scheduledAt,
+          durationMinutes,
           fee: therapist.price,
+          transportFee,
           conditionAr: input.conditionAr,
           conditionEn: input.conditionEn,
           patientNoteAr: input.patientNoteAr,
@@ -428,6 +473,38 @@ export class AppointmentsService {
     });
 
     return this.prisma.appointment.findUniqueOrThrow({ where: { id }, include: APPOINTMENT_INCLUDE });
+  }
+
+  /** Patient cancels a booking that hasn't started yet. Once the therapist
+   * is on the way (EN_ROUTE onward) cancelling has to go through support. */
+  async cancel(id: string, patientId: string) {
+    const { count } = await this.prisma.appointment.updateMany({
+      where: {
+        id,
+        patientId,
+        status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED] },
+      },
+      data: { status: AppointmentStatus.CANCELLED },
+    });
+    if (count === 0) {
+      throw new BadRequestException('This booking can no longer be cancelled from the app');
+    }
+    await this.appendStatusEvent(id, AppointmentStatus.CANCELLED);
+    const appointment = await this.prisma.appointment.findUniqueOrThrow({
+      where: { id },
+      include: APPOINTMENT_INCLUDE,
+    });
+    await this.prisma.notification.create({
+      data: {
+        userId: appointment.therapistId,
+        kind: NotificationKind.REMINDER,
+        titleAr: 'تم إلغاء حجز',
+        titleEn: 'Booking cancelled',
+        bodyAr: `${appointment.patient.name} ألغى الحجز بتاريخ ${appointment.scheduledAt.toLocaleDateString('ar')}`,
+        bodyEn: `${appointment.patient.name} cancelled the booking on ${appointment.scheduledAt.toLocaleDateString('en-US')}`,
+      },
+    });
+    return appointment;
   }
 
   async addReview(id: string, patientId: string, stars: number, textAr: string, textEn: string) {

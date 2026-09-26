@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/bi.dart';
+import '../../models/provider.dart' as model;
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
 import '../../widgets/fake_map.dart';
@@ -20,20 +20,60 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   int selected = 0;
 
-  static const _positions = [
-    (0.24, 0.30),
-    (0.58, 0.20),
-    (0.40, 0.56),
-    (0.16, 0.66),
-    (0.70, 0.62),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final app = pv.Provider.of<AppState>(context, listen: false);
+      if (app.providers.isEmpty) app.loadProviders();
+    });
+  }
+
+  /// Places each therapist on the stylised map by their real coordinates,
+  /// scaled to fit the box (relative positions are true; the backdrop is
+  /// not a street map). Therapists without coordinates are spread along the
+  /// bottom edge.
+  static List<(double, double)> _positions(List<model.Provider> list) {
+    final located = list.where((p) => p.lat != null && p.lng != null).toList();
+    double minLat = 0, maxLat = 0, minLng = 0, maxLng = 0;
+    if (located.isNotEmpty) {
+      minLat = located.map((p) => p.lat!).reduce((a, b) => a < b ? a : b);
+      maxLat = located.map((p) => p.lat!).reduce((a, b) => a > b ? a : b);
+      minLng = located.map((p) => p.lng!).reduce((a, b) => a < b ? a : b);
+      maxLng = located.map((p) => p.lng!).reduce((a, b) => a > b ? a : b);
+    }
+    var unlocated = 0;
+    return [
+      for (final p in list)
+        if (p.lat != null && p.lng != null)
+          (
+            0.1 + 0.7 * (maxLng == minLng ? 0.5 : (p.lng! - minLng) / (maxLng - minLng)),
+            // Latitude grows northwards, screen y grows downwards.
+            0.22 + 0.5 * (maxLat == minLat ? 0.5 : (maxLat - p.lat!) / (maxLat - minLat)),
+          )
+        else
+          (0.1 + 0.18 * (unlocated++ % 5), 0.8),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final lang = app.lang;
-    final sel = MockData.providers[selected];
+    final providers = app.providers;
+    if (providers.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: app.providersLoading
+              ? const CircularProgressIndicator()
+              : Text(lang == 'ar' ? 'لا يوجد أخصائيون متاحون' : 'No therapists available'),
+        ),
+      );
+    }
+    final positions = _positions(providers);
+    final sel = providers[selected.clamp(0, providers.length - 1)];
 
     return Scaffold(
       body: Column(
@@ -47,12 +87,12 @@ class _MapScreenState extends State<MapScreen> {
                     builder: (context, constraints) {
                       return Stack(
                         children: [
-                          for (var i = 0; i < MockData.providers.length; i++)
+                          for (var i = 0; i < providers.length; i++)
                             Positioned(
-                              left: constraints.maxWidth * _positions[i].$1,
-                              top: constraints.maxHeight * _positions[i].$2,
+                              left: constraints.maxWidth * positions[i].$1,
+                              top: constraints.maxHeight * positions[i].$2,
                               child: MapPin(
-                                priceLabel: localizeNumber(MockData.providers[i].price, lang),
+                                priceLabel: localizeNumber(providers[i].price, lang),
                                 selected: selected == i,
                                 onTap: () => setState(() => selected = i),
                               ),
@@ -87,7 +127,9 @@ class _MapScreenState extends State<MapScreen> {
                               children: [
                                 Text(t.nearbyTherapists, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                                 Text(
-                                  lang == 'ar' ? '٥ أخصائيين خلال ٨ كم' : '5 therapists within 8 km',
+                                  lang == 'ar'
+                                      ? '${localizeNumber(providers.length, lang)} أخصائي متاح'
+                                      : '${providers.length} therapists available',
                                   style: const TextStyle(fontSize: 11, color: KColors.muted),
                                 ),
                               ],
@@ -147,7 +189,12 @@ class _MapScreenState extends State<MapScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
                         decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(12)),
-                        child: Text(sel.next.pick(lang), style: const TextStyle(color: KColors.teal, fontSize: 12, fontWeight: FontWeight.w600)),
+                        child: Text(
+                          app.distanceTo(sel) == null
+                              ? sel.area.pick(lang)
+                              : '${localizeNumber(num.parse(app.distanceTo(sel)!.toStringAsFixed(1)), lang)} ${lang == 'ar' ? 'كم منك' : 'km away'}',
+                          style: const TextStyle(color: KColors.teal, fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 9),

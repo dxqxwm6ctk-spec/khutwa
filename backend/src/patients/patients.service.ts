@@ -28,7 +28,8 @@ export class PatientsService {
   // ============== Addresses ==============
 
   listAddresses(userId: string) {
-    return this.prisma.address.findMany({ where: { userId } });
+    // Default first, then a stable order so the app's pre-selection doesn't shift.
+    return this.prisma.address.findMany({ where: { userId }, orderBy: [{ isDefault: 'desc' }, { id: 'asc' }] });
   }
 
   async createAddress(userId: string, input: AddressInput) {

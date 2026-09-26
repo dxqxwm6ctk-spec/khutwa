@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -13,7 +14,9 @@ import '../data/payouts_repository.dart';
 import '../data/therapists_repository.dart';
 import '../models/booking.dart';
 import '../models/chat_message.dart';
+import '../models/address.dart';
 import '../models/exercise.dart';
+import '../models/family_member.dart';
 import '../models/notification.dart';
 import '../models/payment_record.dart';
 import '../models/provider.dart' as model;
@@ -62,6 +65,36 @@ class AppState extends ChangeNotifier {
 
   String? userId;
   String? userName;
+  String? userPhone;
+
+  /// Placeholder the backend gives new accounts until they set a name.
+  bool get hasDefaultName => userName == null || userName == 'Khutwa User';
+
+  Future<bool> updateName(String name) async {
+    try {
+      final res = await _auth.updateMe(name: name.trim());
+      userName = res['name'] as String? ?? userName;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  /// Straight-line km from the patient's default address to [p], when both
+  /// have coordinates; null otherwise (addresses are typed, not geocoded).
+  double? distanceTo(model.Provider p) {
+    final a = defaultAddress;
+    if (a?.lat == null || a?.lng == null || p.lat == null || p.lng == null) return null;
+    const r = 6371.0;
+    double rad(double d) => d * math.pi / 180;
+    final dLat = rad(p.lat! - a!.lat!);
+    final dLng = rad(p.lng! - a.lng!);
+    final h = math.pow(math.sin(dLat / 2), 2) +
+        math.cos(rad(a.lat!)) * math.cos(rad(p.lat!)) * math.pow(math.sin(dLng / 2), 2);
+    return 2 * r * math.asin(math.sqrt(h));
+  }
   UserRole? role;
   bool _bootLoading = true;
   bool get bootLoading => _bootLoading;
@@ -79,6 +112,7 @@ class AppState extends ChangeNotifier {
         final me = await _auth.me();
         userId = me['id'] as String?;
         userName = me['name'] as String?;
+        userPhone = me['phone'] as String?;
         role = (me['role'] as String?) == 'THERAPIST' ? UserRole.therapist : UserRole.patient;
       } catch (_) {
         // Stored token is stale/invalid — drop it and fall back to logged out.
@@ -120,6 +154,7 @@ class AppState extends ChangeNotifier {
     final user = res['user'] as Map<String, dynamic>;
     userId = user['id'] as String?;
     userName = user['name'] as String?;
+    userPhone = user['phone'] as String?;
     role = (user['role'] as String?) == 'THERAPIST' ? UserRole.therapist : UserRole.patient;
     notifyListeners();
   }
@@ -133,6 +168,14 @@ class AppState extends ChangeNotifier {
     // Local UI/session state below is cleared too, so a fresh login (as
     // either role, possibly a different account) doesn't show stale data.
     _bookmarkedProviderIds.clear();
+    addresses = [];
+    addressesLoaded = false;
+    familyMembers = [];
+    selectedFamilyMemberId = 'self';
+    trackedAppointmentId = null;
+    trackedAppointment = null;
+    upcomingBookings = [];
+    pastBookings = [];
     chatMessages.clear();
     notifications = [];
     pendingRequestKeys = [];
@@ -262,33 +305,91 @@ class AppState extends ChangeNotifier {
 
   // ----- booking-in-progress -----
   SessionType sessionType = SessionType.home;
+
+  /// Day offset from today (0 = today) of the booking day strip.
   int bookingDayIndex = 0;
+
+  /// Local "HH:mm" start of the chosen slot on [bookingDay].
   String? bookingSlot;
-  String bookingAddressId = 'home';
+  String bookingAddressId = '';
   String bookingNotes = '';
+
+  /// Cash is the only method that is actually processed today — card, CliQ
+  /// and wallet need a payment gateway the backend doesn't have yet.
   String bookingPaymentId = 'cash';
-  bool promoApplied = false;
 
   /// The appointment just created by [confirmBooking] — read by
-  /// ConfirmScreen/TrackScreen instead of the old static "KH-4821" mock.
+  /// ConfirmScreen/TrackScreen.
   Map<String, dynamic>? lastCreatedAppointment;
   bool bookingSubmitting = false;
   String? bookingError;
+
+  static const bookingDays = 7;
+
+  /// Bookable start times, local wall-clock. Every slot is 90 minutes apart,
+  /// which fits a 60-minute home visit plus travel.
+  static const bookingSlotIds = ['09:00', '10:30', '12:00', '14:00', '16:00', '17:30', '19:00', '20:30'];
+
+  DateTime get bookingDay {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day + bookingDayIndex);
+  }
+
+  int get bookingDurationMinutes => sessionType == SessionType.home ? 60 : 30;
+
+  DateTime slotStart(DateTime day, String slot) {
+    final parts = slot.split(':');
+    return DateTime(day.year, day.month, day.day, int.parse(parts[0]), int.parse(parts[1]));
+  }
+
+  /// The selected therapist's booked ranges over the booking window.
+  List<(DateTime, DateTime)> selectedProviderBusy = [];
+  bool busyLoading = false;
+
+  Future<void> loadSelectedProviderBusy() async {
+    if (selectedProviderId.isEmpty) return;
+    busyLoading = true;
+    notifyListeners();
+    try {
+      final now = DateTime.now();
+      final from = DateTime(now.year, now.month, now.day);
+      final to = DateTime(now.year, now.month, now.day + bookingDays);
+      selectedProviderBusy = await _therapists.busy(selectedProviderId, from, to);
+    } catch (_) {
+      // Leave slots open; the server still rejects a clash at booking time.
+    } finally {
+      busyLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Whether [slot] on [day] can be booked: in the future and not
+  /// overlapping anything the therapist already has.
+  bool isSlotOpen(DateTime day, String slot) {
+    final start = slotStart(day, slot);
+    if (!start.isAfter(DateTime.now())) return false;
+    final end = start.add(Duration(minutes: bookingDurationMinutes));
+    for (final (bStart, bEnd) in selectedProviderBusy) {
+      if (bStart.isBefore(end) && bEnd.isAfter(start)) return false;
+    }
+    return true;
+  }
 
   void resetBookingDraft() {
     sessionType = SessionType.home;
     bookingDayIndex = 0;
     bookingSlot = null;
-    bookingAddressId = 'home';
+    bookingAddressId = _defaultAddressId();
     bookingNotes = '';
     bookingPaymentId = 'cash';
-    promoApplied = false;
     lastCreatedAppointment = null;
     bookingError = null;
   }
 
   void setSessionType(SessionType t) {
     sessionType = t;
+    // A longer home visit may no longer fit where a 30-min slot did.
+    if (bookingSlot != null && !isSlotOpen(bookingDay, bookingSlot!)) bookingSlot = null;
     notifyListeners();
   }
 
@@ -317,20 +418,43 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void applyPromo() {
-    promoApplied = true;
-    notifyListeners();
+  // ----- public platform config (fees, feature flags set by admins) -----
+  int configTransportFee = 3;
+  bool allowFamilyBookings = true;
+
+  Future<void> loadConfig() async {
+    try {
+      final json = await api.get('/config') as Map<String, dynamic>;
+      configTransportFee = (json['transportFee'] as num?)?.toInt() ?? configTransportFee;
+      allowFamilyBookings = json['allowFamilyBookings'] as bool? ?? allowFamilyBookings;
+      notifyListeners();
+    } catch (_) {
+      // Keep defaults; the server computes the real fee at booking time.
+    }
   }
 
   int get bookingBasePrice => selectedProviderDetail?.price ?? 0;
-  static const transportFee = 3;
-  static const promoDiscount = 5;
+  int get bookingTransportFee => sessionType == SessionType.home ? configTransportFee : 0;
+  int get bookingTotal => bookingBasePrice + bookingTransportFee;
 
-  int get bookingTotal =>
-      bookingBasePrice + transportFee - (promoApplied ? promoDiscount : 0);
+  /// Total actually charged for [lastCreatedAppointment], as priced by the
+  /// server (falls back to the draft's estimate).
+  int get lastBookingTotal {
+    final a = lastCreatedAppointment;
+    if (a == null) return bookingTotal;
+    int n(String k) => (a[k] as num?)?.toInt() ?? 0;
+    return n('fee') + n('transportFee') - n('promoDiscount');
+  }
 
-  /// Maps [bookingPaymentId] (a mock-data id: cash/card/cliq/wallet) to the
-  /// backend's `PaymentMethodType` enum.
+  /// Why the draft can't be submitted yet, or null when it can.
+  String? get bookingBlocker {
+    if (bookingSlot == null) return isArabic ? 'اختر موعد للمتابعة' : 'Pick a time to continue';
+    if (sessionType == SessionType.home && bookingAddressId.isEmpty) {
+      return isArabic ? 'أضف عنوان الزيارة للمتابعة' : 'Add a visit address to continue';
+    }
+    return null;
+  }
+
   String get _backendPaymentMethod => switch (bookingPaymentId) {
         'card' => 'CARD',
         'cliq' => 'CLIQ',
@@ -338,24 +462,21 @@ class AppState extends ChangeNotifier {
         _ => 'CASH',
       };
 
-  /// Turns the booking draft into a real `POST /appointments` call. The day/
-  /// slot pickers are mock-data placeholders (no real calendar), so the
-  /// scheduled date is derived as "today + bookingDayIndex" at the chosen
-  /// slot's hour — good enough to produce a real, orderable appointment.
+  /// Turns the booking draft into a real `POST /appointments` call.
   Future<bool> confirmBooking() async {
-    if (selectedProviderId.isEmpty || bookingSlot == null) return false;
+    if (selectedProviderId.isEmpty || bookingBlocker != null) return false;
     bookingSubmitting = true;
     bookingError = null;
     notifyListeners();
     try {
-      final now = DateTime.now();
-      final day = DateTime(now.year, now.month, now.day).add(Duration(days: bookingDayIndex));
-      final parts = bookingSlot!.split(':');
-      final scheduledAt = DateTime(day.year, day.month, day.day, int.parse(parts[0]), int.parse(parts[1]));
+      final forFamily = selectedFamilyMemberId != 'self' && allowFamilyBookings;
       final result = await _appointments.create(
         therapistId: selectedProviderId,
         mode: sessionType == SessionType.home ? 'HOME' : 'ONLINE',
-        scheduledAt: scheduledAt,
+        scheduledAt: slotStart(bookingDay, bookingSlot!),
+        durationMinutes: bookingDurationMinutes,
+        addressId: sessionType == SessionType.home ? bookingAddressId : null,
+        familyMemberId: forFamily ? selectedFamilyMemberId : null,
         conditionAr: bookingNotes.isEmpty ? 'استشارة عامة' : bookingNotes,
         conditionEn: bookingNotes.isEmpty ? 'General consultation' : bookingNotes,
         patientNoteAr: bookingNotes.isEmpty ? null : bookingNotes,
@@ -366,6 +487,9 @@ class AppState extends ChangeNotifier {
       return true;
     } catch (e) {
       bookingError = describeError(e);
+      // Most likely someone else just took the slot — refresh availability.
+      await loadSelectedProviderBusy();
+      if (bookingSlot != null && !isSlotOpen(bookingDay, bookingSlot!)) bookingSlot = null;
       return false;
     } finally {
       bookingSubmitting = false;
@@ -403,6 +527,45 @@ class AppState extends ChangeNotifier {
   Future<bool> submitReview(String appointmentId, {required int stars, required String text}) async {
     try {
       await _appointments.review(appointmentId, stars: stars, textAr: text, textEn: text);
+      await loadBookings();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  // ----- tracking a single booking -----
+  String? trackedAppointmentId;
+  Map<String, dynamic>? trackedAppointment;
+
+  /// Points the track screen at [appointmentId] (and its therapist, for the
+  /// header card and chat).
+  void openTracking(String appointmentId, String therapistId) {
+    if (trackedAppointmentId != appointmentId) trackedAppointment = null;
+    trackedAppointmentId = appointmentId;
+    if (therapistId.isNotEmpty && therapistId != selectedProviderId) {
+      selectedProviderId = therapistId;
+      selectedProviderDetail = null;
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadTrackedAppointment() async {
+    final id = trackedAppointmentId;
+    if (id == null) return;
+    try {
+      trackedAppointment = await _appointments.one(id);
+      notifyListeners();
+    } catch (_) {
+      // Keep the last known state.
+    }
+  }
+
+  Future<bool> cancelAppointment(String id) async {
+    try {
+      final updated = await _appointments.cancel(id);
+      if (trackedAppointmentId == id) trackedAppointment = updated;
       await loadBookings();
       return true;
     } catch (e) {
@@ -550,7 +713,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<dynamic> familyMembers = [];
+  List<FamilyMember> familyMembers = [];
   bool familyLoading = false;
 
   Future<void> loadFamilyMembers() async {
@@ -558,6 +721,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       familyMembers = await _patients.listFamilyMembers();
+      if (selectedFamilyMemberId != 'self' &&
+          !familyMembers.any((f) => f.id == selectedFamilyMemberId)) {
+        selectedFamilyMemberId = 'self';
+      }
     } catch (_) {
       // Keep whatever was loaded before.
     } finally {
@@ -566,13 +733,92 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  List<dynamic> addresses = [];
+  Future<bool> addFamilyMember({required String name, required String relation, required int age}) async {
+    try {
+      final parts = name.trim().split(RegExp(r'\s+'));
+      final initials = parts.length > 1
+          ? parts.first.substring(0, 1) + parts.last.substring(0, 1)
+          : parts.first.substring(0, 1);
+      final member = await _patients.createFamilyMember(
+        nameAr: name.trim(),
+        nameEn: name.trim(),
+        relationAr: relation.trim(),
+        relationEn: relation.trim(),
+        age: age,
+        initials: initials,
+      );
+      familyMembers = [...familyMembers, member];
+      notifyListeners();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  Future<void> deleteFamilyMember(String id) async {
+    try {
+      await _patients.deleteFamilyMember(id);
+      familyMembers = familyMembers.where((f) => f.id != id).toList();
+      if (selectedFamilyMemberId == id) selectedFamilyMemberId = 'self';
+      notifyListeners();
+    } catch (e) {
+      showToast(describeError(e));
+    }
+  }
+
+  // ----- addresses -----
+  List<Address> addresses = [];
+  bool addressesLoaded = false;
+
+  String _defaultAddressId() {
+    if (addresses.isEmpty) return '';
+    return addresses.firstWhere((a) => a.isDefault, orElse: () => addresses.first).id;
+  }
+
+  Address? get defaultAddress =>
+      addresses.isEmpty ? null : addresses.firstWhere((a) => a.isDefault, orElse: () => addresses.first);
+
   Future<void> loadAddresses() async {
     try {
       addresses = await _patients.listAddresses();
+      addressesLoaded = true;
+      if (!addresses.any((a) => a.id == bookingAddressId)) bookingAddressId = _defaultAddressId();
       notifyListeners();
     } catch (_) {
       // Non-fatal.
+    }
+  }
+
+  Future<void> deleteAddress(String id) async {
+    try {
+      await _patients.deleteAddress(id);
+      addresses = addresses.where((a) => a.id != id).toList();
+      if (bookingAddressId == id) bookingAddressId = _defaultAddressId();
+      notifyListeners();
+    } catch (e) {
+      showToast(describeError(e));
+    }
+  }
+
+  /// Saves a new address (the same text for both locales — the patient
+  /// types it once) and selects it for the booking in progress.
+  Future<bool> addAddress({required String title, required String detail}) async {
+    try {
+      final address = await _patients.createAddress(
+        titleAr: title.trim(),
+        titleEn: title.trim(),
+        detailAr: detail.trim(),
+        detailEn: detail.trim(),
+        isDefault: addresses.isEmpty,
+      );
+      addresses = [...addresses, address];
+      bookingAddressId = address.id;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
     }
   }
 

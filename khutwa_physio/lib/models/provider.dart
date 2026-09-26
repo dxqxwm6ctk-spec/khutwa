@@ -19,7 +19,13 @@ class Provider {
     required this.next,
     required this.bio,
     required this.tags,
+    this.lat,
+    this.lng,
   });
+
+  /// Approximate (~1 km) base location, when the therapist has one.
+  final double? lat;
+  final double? lng;
 
   /// Backend therapist id (TherapistProfile.userId, a cuid). Mock data used a
   /// small int here; the live API uses the user's string id.
@@ -71,6 +77,8 @@ class Provider {
       next: const Bi('', ''),
       bio: Bi(json['bioAr'] as String? ?? '', json['bioEn'] as String? ?? ''),
       tags: const [],
+      lat: (json['lat'] as num?)?.toDouble(),
+      lng: (json['lng'] as num?)?.toDouble(),
     );
   }
 

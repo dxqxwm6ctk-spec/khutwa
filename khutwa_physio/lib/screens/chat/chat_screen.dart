@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' as pv;
 
-import '../../data/mock_data.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/bi.dart';
 import '../../state/app_state.dart';
 import '../../theme/colors.dart';
+
+/// One-tap suggestions shown above the composer.
+const _quickReplies = <Bi>[
+  Bi('تمام، بستناك', 'Great, see you then'),
+  Bi('بتأخر ١٠ دقايق', 'I will be 10 min late'),
+  Bi('المصعد معطّل', 'The lift is out'),
+  Bi('عندي ألم اليوم', 'I am in pain today'),
+];
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -129,10 +137,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     height: 36,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      itemCount: MockData.quickReplies.length,
+                      itemCount: _quickReplies.length,
                       separatorBuilder: (context, i) => const SizedBox(width: 8),
                       itemBuilder: (context, i) {
-                        final label = MockData.quickReplies[i].pick(lang);
+                        final label = _quickReplies[i].pick(lang);
                         return Material(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(99),

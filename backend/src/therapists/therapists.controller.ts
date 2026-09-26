@@ -36,6 +36,11 @@ export class TherapistsController {
     return this.therapists.updateSelf(user.id, dto);
   }
 
+  @Get(':id/busy')
+  busy(@Param('id') id: string, @Query('from') from?: string, @Query('to') to?: string) {
+    return this.therapists.busy(id, from, to);
+  }
+
   @Get(':id')
   detail(@Param('id') id: string) {
     return this.therapists.detail(id);

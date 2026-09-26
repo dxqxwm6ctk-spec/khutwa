@@ -84,6 +84,27 @@ class _BookingCard extends StatelessWidget {
     }
   }
 
+  Future<void> _confirmCancel(BuildContext context) async {
+    final ar = app.isArabic;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ar ? 'إلغاء الحجز؟' : 'Cancel this booking?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ar ? 'تراجع' : 'Keep it')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(ar ? 'إلغاء الحجز' : 'Cancel booking', style: const TextStyle(color: KColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (await app.cancelAppointment(booking.id) && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.toastCancelled)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final (tagBg, tagFg, statusLabel) = _statusStyle();
@@ -97,7 +118,10 @@ class _BookingCard extends StatelessWidget {
       case BookingStatus.confirmed:
         primaryLabel = t.track;
         secondaryLabel = t.reschedule;
-        primaryAction = () => context.push('/track');
+        primaryAction = () {
+          app.openTracking(booking.id, booking.providerId);
+          context.push('/track');
+        };
         secondaryAction = () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.toastRescheduleSoon)));
       case BookingStatus.pending:
         primaryLabel = t.chat;
@@ -106,7 +130,7 @@ class _BookingCard extends StatelessWidget {
           app.selectProvider(booking.providerId);
           context.push('/chat');
         };
-        secondaryAction = () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.toastCancelled)));
+        secondaryAction = () => _confirmCancel(context);
       case BookingStatus.done:
         primaryLabel = t.rateSession;
         secondaryLabel = t.bookAgain;

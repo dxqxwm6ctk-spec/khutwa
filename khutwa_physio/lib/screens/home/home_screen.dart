@@ -234,7 +234,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   minimumSize: const Size.fromHeight(44),
                                 ),
                                 onPressed: () {
-                                  app.selectProvider(nextBooking.providerId);
+                                  app.openTracking(nextBooking.id, nextBooking.providerId);
                                   context.push('/track');
                                 },
                                 child: Text(t.trackSession, style: const TextStyle(fontSize: 14)),
@@ -265,6 +265,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 13),
                 for (final p in topRated) ...[
                   ProviderCard(
+                    distanceKm: app.distanceTo(p),
                     provider: p,
                     lang: lang,
                     onTap: () {

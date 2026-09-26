@@ -111,6 +111,10 @@ class AppointmentsRepository {
     return await _api.patch('/appointments/$id/wrap-up', body) as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> cancel(String id) async {
+    return await _api.patch('/appointments/$id/cancel') as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> review(
     String id, {
     required int stars,

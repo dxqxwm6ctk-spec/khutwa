@@ -161,6 +161,12 @@ export class AppointmentsController {
     return this.appointments.wrapUp(id, user.id, dto);
   }
 
+  @Patch(':id/cancel')
+  @Roles(Role.PATIENT)
+  cancel(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.appointments.cancel(id, user.id);
+  }
+
   @Post(':id/review')
   @Roles(Role.PATIENT)
   review(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: ReviewDto) {
