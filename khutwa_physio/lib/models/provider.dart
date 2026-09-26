@@ -92,7 +92,7 @@ class Provider {
     const dowEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final h12 = at.hour % 12 == 0 ? 12 : at.hour % 12;
     final hm = '$h12:${at.minute.toString().padLeft(2, '0')}';
-    final ar = '${days == 0 ? 'اليوم' : days == 1 ? 'غداً' : dowAr[at.weekday - 1]} ${arabicDigits(hm)} ${at.hour < 12 ? 'ص' : 'م'}';
+    final ar = '${days == 0 ? 'اليوم' : days == 1 ? 'غداً' : dowAr[at.weekday - 1]} ${localDigits(hm)} ${at.hour < 12 ? 'ص' : 'م'}';
     final en = '${days == 0 ? 'Today' : days == 1 ? 'Tomorrow' : dowEn[at.weekday - 1]} $hm ${at.hour < 12 ? 'AM' : 'PM'}';
     return Bi(ar, en);
   }

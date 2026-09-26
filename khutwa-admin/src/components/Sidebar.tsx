@@ -28,14 +28,14 @@ export function Sidebar() {
   const badges: Partial<Record<string, number>> = { '/verify': queue?.length ?? 0 };
 
   return (
-    <div className="flex w-[250px] shrink-0 flex-col bg-[#14312C] p-4 pt-6 pb-5 text-[#F6F2EC]">
+    <div className="flex w-[250px] shrink-0 flex-col bg-[#1C1B18] p-4 pt-6 pb-5 text-[#F6F4EF]">
       <div className="flex items-center gap-[11px] px-2 pb-[26px]">
         <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/[.16] text-[17px] font-semibold">
           خ
         </div>
         <div className="flex min-w-0 flex-col gap-[1px]">
           <div className="text-[16px] font-semibold tracking-[-.2px]">{t('brand')}</div>
-          <div className="text-[10px] font-semibold tracking-[1.4px] text-[#E7A87C]">{t('console')}</div>
+          <div className="text-[10px] font-semibold tracking-[1.4px] text-[#E0906F]">{t('console')}</div>
         </div>
       </div>
 
@@ -47,7 +47,7 @@ export function Sidebar() {
             end={item.to === '/'}
             className={({ isActive }) =>
               `flex items-center gap-[11px] rounded-xl px-3 py-[11px] text-sm hover:bg-white/[.09] ${
-                isActive ? 'bg-white/[.13] font-semibold text-[#F6F2EC]' : 'font-normal text-white/70'
+                isActive ? 'bg-white/[.13] font-semibold text-[#F6F4EF]' : 'font-normal text-white/70'
               }`
             }
           >
@@ -68,7 +68,7 @@ export function Sidebar() {
                 </svg>
                 <span className="flex-1">{t(item.labelKey)}</span>
                 {badges[item.to] ? (
-                  <div className="rounded-full bg-[#C7622F] px-2 py-[3px] text-[10.5px] font-semibold text-[#F8E7DB]">
+                  <div className="rounded-full bg-[#B4613D] px-2 py-[3px] text-[10.5px] font-semibold text-[#F5EBD3]">
                     {num(badges[item.to]!)}
                   </div>
                 ) : null}
@@ -84,8 +84,8 @@ export function Sidebar() {
         <div className="flex items-center justify-between gap-2">
           <div className="text-[11.5px] font-medium text-white/70">{t('systemStatus')}</div>
           <div className="flex items-center gap-[6px]">
-            <div className={`h-[7px] w-[7px] rounded-full ${apiError ? 'bg-[#F08A7E]' : 'bg-[#7FD1B9]'}`} />
-            <span className={`text-[11px] font-semibold ${apiError ? 'text-[#F08A7E]' : 'text-[#7FD1B9]'}`}>
+            <div className={`h-[7px] w-[7px] rounded-full ${apiError ? 'bg-[#EF8C82]' : 'bg-[#8CC0A2]'}`} />
+            <span className={`text-[11px] font-semibold ${apiError ? 'text-[#EF8C82]' : 'text-[#8CC0A2]'}`}>
               {loading ? '…' : apiError ? pick(['لا يوجد اتصال', 'Unreachable']) : t('healthy')}
             </span>
           </div>
@@ -97,7 +97,7 @@ export function Sidebar() {
               key={l}
               onClick={() => setLang(l)}
               className={`flex-1 rounded-[9px] py-[7px] text-xs font-semibold ${
-                lang === l ? 'bg-[#0E5F55] text-[#F6F2EC]' : 'text-white/60'
+                lang === l ? 'bg-[#2F5B45] text-[#F6F4EF]' : 'text-white/60'
               }`}
             >
               {l === 'ar' ? pick(['عربي', 'ع']) : 'EN'}
@@ -107,7 +107,7 @@ export function Sidebar() {
       </div>
 
       <div className="flex items-center gap-[10px] px-2 pt-[14px]">
-        <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[11px] bg-[#C7622F] text-xs font-semibold text-[#F8E7DB]">
+        <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[11px] bg-[#B4613D] text-xs font-semibold text-[#F5EBD3]">
           {user ? initialsOf(user.name) : t('ownerInitials')}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-[1px]">

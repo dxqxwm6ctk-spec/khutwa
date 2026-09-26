@@ -19,19 +19,19 @@ export function PageHeader({ title, subtitle, range, onRangeChange }: PageHeader
   ];
 
   return (
-    <div className="flex shrink-0 items-center gap-4 border-b border-[#E8E0D5] bg-[#F6F2EC] px-[30px] py-5">
+    <div className="flex shrink-0 items-center gap-4 border-b border-[#E4DFD5] bg-[#F6F4EF] px-[30px] py-5">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="text-2xl font-semibold tracking-[-.4px]">{title}</div>
-        <div className="text-[13.5px] font-light text-[#6B807C]">{subtitle}</div>
+        <div className="text-[13.5px] font-light text-[#57534A]">{subtitle}</div>
       </div>
       {range && onRangeChange ? (
-      <div className="flex shrink-0 gap-[3px] rounded-[13px] border border-[#E8E0D5] bg-white p-1">
+      <div className="flex shrink-0 gap-[3px] rounded-[13px] border border-[#E4DFD5] bg-white p-1">
         {ranges.map((r) => (
           <button
             key={r.key}
             onClick={() => onRangeChange(r.key)}
             className={`rounded-[10px] px-[15px] py-2 text-[12.5px] ${
-              range === r.key ? 'bg-[#14312C] font-semibold text-[#F6F2EC]' : 'font-normal text-[#6B807C]'
+              range === r.key ? 'bg-[#1C1B18] font-semibold text-[#F6F4EF]' : 'font-normal text-[#57534A]'
             }`}
           >
             {t(r.labelKey)}

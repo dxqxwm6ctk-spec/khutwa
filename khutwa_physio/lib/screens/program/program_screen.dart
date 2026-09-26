@@ -57,7 +57,7 @@ class _ProgramScreenState extends State<ProgramScreen> {
                 Container(
                   padding: const EdgeInsets.fromLTRB(22, 8, 22, 26),
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(colors: [KColors.orange, Color(0xFFA94F22)]),
+                    color: KColors.teal,
                     borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
                   ),
                   child: SafeArea(
@@ -182,7 +182,7 @@ class _ProgramScreenState extends State<ProgramScreen> {
                           child: Text(
                             ar ? 'الجلسة المنزلية القادمة: $nextVisitLabel' : 'Next home visit: $nextVisitLabel',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF3D5B56)),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: KColors.tealDark),
                           ),
                         ),
                       ],
@@ -243,7 +243,7 @@ class _ExerciseTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: done ? KColors.tealTint : Colors.white,
           borderRadius: BorderRadius.circular(19),
-          border: Border.all(color: done ? const Color(0xFFCFE1DB) : KColors.cardBorder, width: 1.5),
+          border: Border.all(color: done ? KColors.tealTintBorder : KColors.cardBorder, width: 1.5),
         ),
         child: Row(
           children: [
@@ -267,7 +267,7 @@ class _ExerciseTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
-                      color: done ? const Color(0xFF3D5B56) : KColors.ink,
+                      color: done ? KColors.tealDark : KColors.ink,
                       decoration: done ? TextDecoration.lineThrough : null,
                     ),
                   ),

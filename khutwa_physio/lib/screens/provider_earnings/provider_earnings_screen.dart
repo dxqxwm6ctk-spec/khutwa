@@ -72,7 +72,7 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [KColors.ink, KColors.tealNearBlack]),
+                      color: KColors.ink,
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: Column(
@@ -148,7 +148,7 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                                   ? 'عمولة ${n('owedCount')} جلسة. سلّمها لفريق خطوة وسيتم تسجيل الاستلام.'
                                   : 'Commission on ${n('owedCount')} sessions. Hand it to the Khutwa team and they will record it.')
                               : (arabic ? 'لا يوجد مستحق حالياً' : 'Nothing owed right now'),
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Color(0xFF3D5B56), height: 1.55),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: KColors.tealDark, height: 1.55),
                         ),
                       ],
                     ),
@@ -187,7 +187,7 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                                       const SizedBox(height: 3),
                                       Text(
                                         arabic
-                                            ? '${date(payments[i].date)} — عمولة ${payments[i].commission} د.أ (${payments[i].pct}٪)'
+                                            ? '${date(payments[i].date)} — عمولة ${payments[i].commission} د.أ (${payments[i].pct}%)'
                                             : '${date(payments[i].date)} — commission ${payments[i].commission} JOD (${payments[i].pct}%)',
                                         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: KColors.mutedFaint),
                                       ),

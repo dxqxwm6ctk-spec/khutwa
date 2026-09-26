@@ -54,11 +54,11 @@ export function Ops() {
       <PageHeader title={t('titleOps')} subtitle={t('subOps')} />
       <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
         <div className="flex flex-col gap-[18px]">
-          {loading ? <div className="text-sm text-[#6B807C]">Loading…</div> : null}
-          {error ? <div className="rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}
+          {loading ? <div className="text-sm text-[#57534A]">Loading…</div> : null}
+          {error ? <div className="rounded-xl bg-[#F8E2DF] px-3 py-2 text-[12.5px] text-[#B0281F]">{error}</div> : null}
           <div className="flex items-center gap-3">
-            <div className="flex h-11 flex-1 items-center gap-[10px] rounded-2xl border border-[#E8E0D5] bg-white px-[15px]">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#93A29F" strokeWidth="2" strokeLinecap="round">
+            <div className="flex h-11 flex-1 items-center gap-[10px] rounded-2xl border border-[#E4DFD5] bg-white px-[15px]">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#767166" strokeWidth="2" strokeLinecap="round">
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.6-3.6" />
               </svg>
@@ -66,10 +66,10 @@ export function Ops() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('opsSearchPh')}
-                className="flex-1 border-0 bg-transparent text-sm text-[#14312C] outline-none placeholder:text-[#93A29F]"
+                className="flex-1 border-0 bg-transparent text-sm text-[#1C1B18] outline-none placeholder:text-[#767166]"
               />
             </div>
-            <div className="flex gap-[3px] rounded-[13px] border border-[#E8E0D5] bg-white p-1">
+            <div className="flex gap-[3px] rounded-[13px] border border-[#E4DFD5] bg-white p-1">
               {tabs.map((o) => {
                 const on = tab === o.key;
                 const count = o.key === 'all' ? bookings.length : bookings.filter((r) => r.tab === o.key).length;
@@ -78,13 +78,13 @@ export function Ops() {
                     key={o.key}
                     onClick={() => setTab(o.key)}
                     className={`flex items-center gap-[7px] rounded-[10px] px-[14px] py-2 text-[12.5px] ${
-                      on ? 'bg-[#14312C] font-semibold text-[#F6F2EC]' : 'font-normal text-[#6B807C]'
+                      on ? 'bg-[#1C1B18] font-semibold text-[#F6F4EF]' : 'font-normal text-[#57534A]'
                     }`}
                   >
                     <span>{t(o.labelKey)}</span>
                     <span
                       className="rounded-full px-[7px] py-[2px] text-[10.5px] font-semibold"
-                      style={{ background: on ? 'rgba(246,242,236,.18)' : '#F1EBE1', color: on ? '#F6F2EC' : '#93A29F' }}
+                      style={{ background: on ? 'rgba(246,242,236,.18)' : '#EFECE5', color: on ? '#F6F4EF' : '#767166' }}
                     >
                       {num(count)}
                     </span>
@@ -94,8 +94,8 @@ export function Ops() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-[22px] border border-[#E8E0D5] bg-white">
-            <div className="grid grid-cols-[104px_1.45fr_1.25fr_1fr_108px_118px] border-b border-[#E8E0D5] bg-[#FBF8F3]">
+          <div className="overflow-hidden rounded-[22px] border border-[#E4DFD5] bg-white">
+            <div className="grid grid-cols-[104px_1.45fr_1.25fr_1fr_108px_118px] border-b border-[#E4DFD5] bg-[#F6F4EF]">
               {[
                 { key: 'colRef', align: 'start' },
                 { key: 'colPatient', align: 'start' },
@@ -106,7 +106,7 @@ export function Ops() {
               ].map((c) => (
                 <div
                   key={c.key}
-                  className="px-4 py-[13px] text-[11.5px] font-semibold tracking-[.4px] text-[#93A29F]"
+                  className="px-4 py-[13px] text-[11.5px] font-semibold tracking-[.4px] text-[#767166]"
                   style={{ textAlign: c.align as 'start' | 'end' }}
                 >
                   {t(c.key as 'colRef')}
@@ -119,25 +119,25 @@ export function Ops() {
               return (
                 <div
                   key={r.ref}
-                  className="grid grid-cols-[104px_1.45fr_1.25fr_1fr_108px_118px] items-center border-b border-[#F0EAE0] last:border-0 hover:bg-[#FBF8F3]"
+                  className="grid grid-cols-[104px_1.45fr_1.25fr_1fr_108px_118px] items-center border-b border-[#E4DFD5] last:border-0 hover:bg-[#F6F4EF]"
                 >
-                  <div className="px-4 py-[14px] text-[12.5px] font-semibold text-[#6B807C]">KH-{num(r.ref)}</div>
+                  <div className="px-4 py-[14px] text-[12.5px] font-semibold text-[#57534A]">KH-{num(r.ref)}</div>
                   <div className="flex min-w-0 items-center gap-[11px] px-4 py-[14px]">
-                    <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[11px] bg-[#F8E7DB] text-[11.5px] font-semibold text-[#C7622F]">
+                    <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[11px] bg-[#F5EBD3] text-[11.5px] font-semibold text-[#B4613D]">
                       {pick(r.patientInitials)}
                     </div>
                     <div className="flex min-w-0 flex-col gap-[2px]">
                       <div className="truncate text-[13.5px] font-semibold">{pick(r.patient)}</div>
-                      <div className="text-[11.5px] font-light text-[#93A29F]">{pick(r.area)}</div>
+                      <div className="text-[11.5px] font-light text-[#767166]">{pick(r.area)}</div>
                     </div>
                   </div>
                   <div className="flex min-w-0 flex-col gap-[2px] px-4 py-[14px]">
                     <div className="truncate text-[13.5px] font-medium">{pick(r.therapist)}</div>
-                    <div className="text-[11.5px] font-light text-[#93A29F]">{pick(r.spec)}</div>
+                    <div className="text-[11.5px] font-light text-[#767166]">{pick(r.spec)}</div>
                   </div>
                   <div className="flex flex-col gap-[2px] px-4 py-[14px]">
                     <div className="text-[13px] font-medium">{pick(r.when)}</div>
-                    <div className="text-[11.5px] font-light text-[#93A29F]">{t(payLabelKey[r.pay])}</div>
+                    <div className="text-[11.5px] font-light text-[#767166]">{t(payLabelKey[r.pay])}</div>
                   </div>
                   <div className="px-4 py-[14px] text-end text-[13.5px] font-semibold">{money(r.amount)}</div>
                   <div className="flex justify-end px-4 py-[14px]">
@@ -154,14 +154,14 @@ export function Ops() {
 
             {filtered.length === 0 ? (
               <div className="animate-fadeIn flex flex-col items-center gap-[11px] px-5 py-16 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#EFE9DE] text-[#93A29F]">
+                <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#EFECE5] text-[#767166]">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                     <circle cx="11" cy="11" r="7" />
                     <path d="M20 20l-3.6-3.6" />
                   </svg>
                 </div>
                 <div className="text-[15.5px] font-semibold">{t('opsEmptyTitle')}</div>
-                <div className="max-w-[300px] text-[13px] font-light leading-[1.6] text-[#6B807C]">{t('opsEmptyBody')}</div>
+                <div className="max-w-[300px] text-[13px] font-light leading-[1.6] text-[#57534A]">{t('opsEmptyBody')}</div>
               </div>
             ) : null}
           </div>

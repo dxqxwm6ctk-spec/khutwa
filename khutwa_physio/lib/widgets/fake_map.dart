@@ -13,11 +13,7 @@ class FakeMapBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [KColors.canvasBgTop, KColors.canvasBgBottom],
-        ),
+        color: KColors.canvasBgTop,
       ),
       child: CustomPaint(
         painter: _GridPainter(),

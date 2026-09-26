@@ -150,29 +150,29 @@ export function Settings() {
     <div className="animate-scIn flex flex-1 min-h-0 flex-col">
       <PageHeader title={t('titleSettings')} subtitle={t('subSettings')} />
       <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
-        {loading ? <div className="mb-4 text-sm text-[#6B807C]">Loading…</div> : null}
-        {error ? <div className="mb-4 rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}
-        {saving ? <div className="mb-4 text-xs text-[#93A29F]">{isAr ? 'جارٍ الحفظ...' : 'Saving...'}</div> : null}
+        {loading ? <div className="mb-4 text-sm text-[#57534A]">Loading…</div> : null}
+        {error ? <div className="mb-4 rounded-xl bg-[#F8E2DF] px-3 py-2 text-[12.5px] text-[#B0281F]">{error}</div> : null}
+        {saving ? <div className="mb-4 text-xs text-[#767166]">{isAr ? 'جارٍ الحفظ...' : 'Saving...'}</div> : null}
         <div className="grid items-start gap-[18px] grid-cols-2">
           <div className="flex flex-col gap-[18px]">
-            <div className="flex flex-col gap-[17px] rounded-[22px] border border-[#E8E0D5] bg-white p-[21px]">
+            <div className="flex flex-col gap-[17px] rounded-[22px] border border-[#E4DFD5] bg-white p-[21px]">
               <div className="flex flex-col gap-1">
                 <div className="text-[16.5px] font-semibold">{t('pricing')}</div>
-                <div className="text-[12.5px] font-light text-[#6B807C]">{t('pricingSub')}</div>
+                <div className="text-[12.5px] font-light text-[#57534A]">{t('pricingSub')}</div>
               </div>
               {priceSettingsDefs.map((p) => {
                 const value = prices[p.key];
                 const display = p.kind === 'pct' ? pct(value) : money(value);
                 return (
-                  <div key={p.key} className="flex items-center gap-[13px] border-t border-[#F0EAE0] py-[13px]">
+                  <div key={p.key} className="flex items-center gap-[13px] border-t border-[#E4DFD5] py-[13px]">
                     <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
                       <div className="text-[13.5px] font-medium">{pick(p.label)}</div>
-                      <div className="text-[11.5px] font-light leading-[1.5] text-[#93A29F]">{pick(p.meta)}</div>
+                      <div className="text-[11.5px] font-light leading-[1.5] text-[#767166]">{pick(p.meta)}</div>
                     </div>
                     <div className="flex shrink-0 items-center gap-[9px]">
                       <button
                         onClick={() => bump(p.key, -p.step, p.min, p.max)}
-                        className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#E8E0D5] bg-[#F6F2EC] text-[#4F6663] hover:bg-[#EFE9DE]"
+                        className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#E4DFD5] bg-[#F6F4EF] text-[#57534A] hover:bg-[#EFECE5]"
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
                           <path d="M5 12h14" />
@@ -181,7 +181,7 @@ export function Settings() {
                       <div className="min-w-[64px] text-center text-[14.5px] font-semibold">{display}</div>
                       <button
                         onClick={() => bump(p.key, p.step, p.min, p.max)}
-                        className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#E8E0D5] bg-[#F6F2EC] text-[#4F6663] hover:bg-[#EFE9DE]"
+                        className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#E4DFD5] bg-[#F6F4EF] text-[#57534A] hover:bg-[#EFECE5]"
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
                           <path d="M12 5v14M5 12h14" />
@@ -193,7 +193,7 @@ export function Settings() {
               })}
             </div>
 
-            <div className="flex flex-col gap-[15px] rounded-[22px] border border-[#E8E0D5] bg-white p-[21px]">
+            <div className="flex flex-col gap-[15px] rounded-[22px] border border-[#E4DFD5] bg-white p-[21px]">
               <div className="text-[16.5px] font-semibold">{t('coverage')}</div>
               <div className="flex flex-wrap gap-2">
                 {(zones ?? []).map((z) => (
@@ -202,9 +202,9 @@ export function Settings() {
                     onClick={() => toggleZone(z.id, !z.active)}
                     className="rounded-full border-[1.5px] px-[14px] py-[10px] text-[13px] font-medium"
                     style={{
-                      background: z.active ? '#0E5F55' : '#fff',
-                      color: z.active ? '#F6F2EC' : '#4F6663',
-                      borderColor: z.active ? '#0E5F55' : '#E8E0D5',
+                      background: z.active ? '#2F5B45' : '#fff',
+                      color: z.active ? '#F6F4EF' : '#57534A',
+                      borderColor: z.active ? '#2F5B45' : '#E4DFD5',
                     }}
                   >
                     {pick([z.nameAr, z.nameEn])}
@@ -217,38 +217,38 @@ export function Settings() {
                   onChange={(e) => setNewZone({ ...newZone, ar: e.target.value })}
                   placeholder="الاسم بالعربي"
                   dir="rtl"
-                  className="min-w-0 flex-1 rounded-xl border border-[#E8E0D5] px-3 py-2 text-[13px]"
+                  className="min-w-0 flex-1 rounded-xl border border-[#E4DFD5] px-3 py-2 text-[13px]"
                 />
                 <input
                   value={newZone.en}
                   onChange={(e) => setNewZone({ ...newZone, en: e.target.value })}
                   placeholder="English name"
                   dir="ltr"
-                  className="min-w-0 flex-1 rounded-xl border border-[#E8E0D5] px-3 py-2 text-[13px]"
+                  className="min-w-0 flex-1 rounded-xl border border-[#E4DFD5] px-3 py-2 text-[13px]"
                 />
-                <button onClick={submitZone} className="shrink-0 rounded-xl bg-[#0E5F55] px-3 text-[12.5px] font-semibold text-[#F6F2EC]">
+                <button onClick={submitZone} className="shrink-0 rounded-xl bg-[#2F5B45] px-3 text-[12.5px] font-semibold text-[#F6F4EF]">
                   {isAr ? 'إضافة' : 'Add'}
                 </button>
               </div>
-              <div className="text-xs font-light leading-[1.6] text-[#93A29F]">{t('zonesMeta')}</div>
+              <div className="text-xs font-light leading-[1.6] text-[#767166]">{t('zonesMeta')}</div>
             </div>
           </div>
 
           <div className="flex flex-col gap-[18px]">
-            <div className="flex flex-col gap-[6px] rounded-[22px] border border-[#E8E0D5] bg-white p-[21px]">
+            <div className="flex flex-col gap-[6px] rounded-[22px] border border-[#E4DFD5] bg-white p-[21px]">
               <div className="pb-[9px] text-[16.5px] font-semibold">{t('policies')}</div>
               {toggleDefs.map((tg) => {
                 const on = toggles[tg.key];
                 return (
-                  <div key={tg.key} className="flex items-center gap-[13px] border-t border-[#F0EAE0] py-[13px]">
+                  <div key={tg.key} className="flex items-center gap-[13px] border-t border-[#E4DFD5] py-[13px]">
                     <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
                       <div className="text-[13.5px] font-medium">{pick(tg.label)}</div>
-                      <div className="text-[11.5px] font-light leading-[1.55] text-[#93A29F]">{pick(tg.meta)}</div>
+                      <div className="text-[11.5px] font-light leading-[1.55] text-[#767166]">{pick(tg.meta)}</div>
                     </div>
                     <button
                       onClick={() => toggleSetting(tg.key)}
                       className="flex h-[29px] w-12 shrink-0 rounded-full p-[3px] transition-colors"
-                      style={{ background: on ? '#0E5F55' : '#D8D0C2', justifyContent: on ? 'flex-start' : 'flex-end' }}
+                      style={{ background: on ? '#2F5B45' : '#CFC8BB', justifyContent: on ? 'flex-start' : 'flex-end' }}
                     >
                       <div className="h-[23px] w-[23px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.2)]" />
                     </button>
@@ -257,28 +257,28 @@ export function Settings() {
               })}
             </div>
 
-            <div className="flex flex-col gap-[15px] rounded-[22px] border border-[#E8E0D5] bg-white p-[21px]">
+            <div className="flex flex-col gap-[15px] rounded-[22px] border border-[#E4DFD5] bg-white p-[21px]">
               <div className="text-[16.5px] font-semibold">{t('team')}</div>
               <div className="flex flex-col gap-[2px]">
                 {(team ?? []).map((m) => (
-                  <div key={m.id} className="flex items-center gap-3 border-b border-[#F0EAE0] py-3 last:border-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E3EDE9] text-xs font-semibold text-[#0E5F55]">
+                  <div key={m.id} className="flex items-center gap-3 border-b border-[#E4DFD5] py-3 last:border-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E3EBE5] text-xs font-semibold text-[#2F5B45]">
                       {m.name.slice(0, 1)}
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
                       <div className="text-[13.5px] font-semibold">{m.name}</div>
-                      <div className="text-[11.5px] font-light text-[#93A29F]" dir="ltr">
+                      <div className="text-[11.5px] font-light text-[#767166]" dir="ltr">
                         {m.phone}
                       </div>
                     </div>
                     {m.id === user?.id ? (
-                      <div className="shrink-0 rounded-full bg-[#F8E7DB] px-[11px] py-[5px] text-[11px] font-semibold text-[#C7622F]">
+                      <div className="shrink-0 rounded-full bg-[#F5EBD3] px-[11px] py-[5px] text-[11px] font-semibold text-[#B4613D]">
                         {isAr ? 'أنت' : 'You'}
                       </div>
                     ) : (
                       <button
                         onClick={() => remove(m.id, m.name)}
-                        className="shrink-0 rounded-full bg-[#F1EBE1] px-[11px] py-[5px] text-[11px] font-semibold text-[#6B807C] hover:bg-[#FBEEEC] hover:text-[#B3392F]"
+                        className="shrink-0 rounded-full bg-[#EFECE5] px-[11px] py-[5px] text-[11px] font-semibold text-[#57534A] hover:bg-[#F8E2DF] hover:text-[#B0281F]"
                       >
                         {isAr ? 'إزالة' : 'Remove'}
                       </button>
@@ -291,17 +291,17 @@ export function Settings() {
                   value={invitee.name}
                   onChange={(e) => setInvitee({ ...invitee, name: e.target.value })}
                   placeholder={isAr ? 'الاسم' : 'Name'}
-                  className="min-w-0 flex-1 rounded-xl border border-[#E8E0D5] px-3 py-2 text-[13px]"
+                  className="min-w-0 flex-1 rounded-xl border border-[#E4DFD5] px-3 py-2 text-[13px]"
                 />
                 <input
                   value={invitee.phone}
                   onChange={(e) => setInvitee({ ...invitee, phone: e.target.value })}
                   placeholder="07XXXXXXXX"
                   dir="ltr"
-                  className="min-w-0 flex-1 rounded-xl border border-[#E8E0D5] px-3 py-2 text-[13px]"
+                  className="min-w-0 flex-1 rounded-xl border border-[#E4DFD5] px-3 py-2 text-[13px]"
                 />
               </div>
-              <button onClick={invite} className="flex items-center gap-2 self-start text-[13px] font-semibold text-[#0E5F55]">
+              <button onClick={invite} className="flex items-center gap-2 self-start text-[13px] font-semibold text-[#2F5B45]">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
                   <path d="M12 5v14M5 12h14" />
                 </svg>

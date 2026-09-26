@@ -47,7 +47,7 @@ class _BookingScreenState extends State<BookingScreen> {
     final h12 = h % 12 == 0 ? 12 : h % 12;
     final suffix = h < 12 ? (ar ? 'ص' : 'AM') : (ar ? 'م' : 'PM');
     final text = '$h12:${parts[1]} $suffix';
-    return ar ? arabicDigits(text) : text;
+    return ar ? localDigits(text) : text;
   }
 
   @override
@@ -108,7 +108,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     Expanded(
                       child: _OptionCard(
                         title: t.homeVisit,
-                        meta: ar ? '٦٠ دقيقة — الأخصائي يجيك' : '60 min — therapist comes to you',
+                        meta: ar ? '60 دقيقة — الأخصائي يجيك' : '60 min — therapist comes to you',
                         selected: app.sessionType == SessionType.home,
                         onTap: () => app.setSessionType(SessionType.home),
                       ),
@@ -117,7 +117,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     Expanded(
                       child: _OptionCard(
                         title: t.onlineSession,
-                        meta: ar ? '٣٠ دقيقة' : '30 min',
+                        meta: ar ? '30 دقيقة' : '30 min',
                         selected: app.sessionType == SessionType.online,
                         onTap: () => app.setSessionType(SessionType.online),
                       ),

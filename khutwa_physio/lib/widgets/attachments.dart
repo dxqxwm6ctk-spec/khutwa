@@ -59,7 +59,7 @@ Future<void> pickAndUploadAttachment(BuildContext context, String appointmentId)
   if (file == null) return;
   final size = await file.length() ?? 0;
   if (size > 5 * 1024 * 1024) {
-    app.showToast(ar ? 'الحد الأقصى ٥ ميجابايت للملف' : 'Files must be 5 MB or smaller');
+    app.showToast(ar ? 'الحد الأقصى 5 ميجابايت للملف' : 'Files must be 5 MB or smaller');
     return;
   }
   final bytes = await file.readAsBytes();

@@ -4,39 +4,39 @@ export function opsStatusTagColor(status: OpsStatus): { bg: string; fg: string }
   switch (status) {
     case 'live':
     case 'enRoute':
-      return { bg: '#F8E7DB', fg: '#C7622F' };
+      return { bg: '#F5EBD3', fg: '#B4613D' };
     case 'done':
-      return { bg: '#EDF3EF', fg: '#2F7D5D' };
+      return { bg: '#E3EBE5', fg: '#2F5B45' };
     case 'unfilled':
     case 'disputed':
-      return { bg: '#FBEEEC', fg: '#B3392F' };
+      return { bg: '#F8E2DF', fg: '#B0281F' };
     default:
-      return { bg: '#E3EDE9', fg: '#0E5F55' };
+      return { bg: '#E3EBE5', fg: '#2F5B45' };
   }
 }
 
 export function severityTagColor(sev: Severity): { bg: string; fg: string } {
   switch (sev) {
     case 'high':
-      return { bg: '#FBEEEC', fg: '#B3392F' };
+      return { bg: '#F8E2DF', fg: '#B0281F' };
     case 'med':
-      return { bg: '#F8E7DB', fg: '#C7622F' };
+      return { bg: '#F5EBD3', fg: '#B4613D' };
     default:
-      return { bg: '#F1EBE1', fg: '#6B807C' };
+      return { bg: '#EFECE5', fg: '#57534A' };
   }
 }
 
 export function severityCardColor(sev: Severity): { bg: string; bd: string } {
-  return sev === 'high' ? { bg: '#fff', bd: '#EFD3C0' } : { bg: '#FBF8F3', bd: '#E8E0D5' };
+  return sev === 'high' ? { bg: '#fff', bd: '#CFC8BB' } : { bg: '#F6F4EF', bd: '#E4DFD5' };
 }
 
 export function stageTagColor(stage: VerifyStage): { bg: string; fg: string } {
   switch (stage) {
     case 'docsMissing':
-      return { bg: '#FBEEEC', fg: '#B3392F' };
+      return { bg: '#F8E2DF', fg: '#B0281F' };
     case 'new':
-      return { bg: '#E3EDE9', fg: '#0E5F55' };
+      return { bg: '#E3EBE5', fg: '#2F5B45' };
     default:
-      return { bg: '#F8E7DB', fg: '#C7622F' };
+      return { bg: '#F5EBD3', fg: '#B4613D' };
   }
 }

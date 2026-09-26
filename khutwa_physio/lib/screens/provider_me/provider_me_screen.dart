@@ -33,7 +33,7 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(ar ? 'تعيين موقعك الحالي كنقطة انطلاق؟' : 'Use your current location as your base?'),
         content: Text(ar
-            ? 'يُستخدم لحساب المسافة للمرضى ولعرضك على الخريطة (بدقة تقريبية ~١ كم).'
+            ? 'يُستخدم لحساب المسافة للمرضى ولعرضك على الخريطة (بدقة تقريبية ~1 كم).'
             : 'Used for patient distances and the map (shown to patients rounded to ~1 km).'),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ar ? 'إلغاء' : 'Cancel')),
@@ -285,7 +285,7 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
                   ),
                   const SizedBox(height: 20),
                   OutlinedButton(
-                    style: OutlinedButton.styleFrom(foregroundColor: KColors.error, side: const BorderSide(color: Color(0xFFE8D3CF))),
+                    style: OutlinedButton.styleFrom(foregroundColor: KColors.error, side: const BorderSide(color: KColors.errorLine)),
                     onPressed: () async {
                       await app.logout();
                       if (!context.mounted) return;

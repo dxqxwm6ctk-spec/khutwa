@@ -19,9 +19,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   static const _specialties = [
     ('back', Bi('آلام الظهر والرقبة', 'Back & neck pain'), Icons.accessibility_new_rounded, KColors.tealTint, KColors.teal),
-    ('sports', Bi('إصابات رياضية', 'Sports injuries'), Icons.sports_handball_rounded, KColors.orangeTint, KColors.orange),
-    ('postop', Bi('ما بعد الجراحة', 'Post-surgery'), Icons.healing_rounded, KColors.successTint, KColors.success),
-    ('neuro', Bi('أعصاب وسكتة', 'Neuro & stroke'), Icons.psychology_alt_rounded, Color(0xFFF1EDDF), Color(0xFF9A7B1F)),
+    ('sports', Bi('إصابات رياضية', 'Sports injuries'), Icons.sports_handball_rounded, KColors.tealTint, KColors.teal),
+    ('postop', Bi('ما بعد الجراحة', 'Post-surgery'), Icons.healing_rounded, KColors.tealTint, KColors.teal),
+    ('neuro', Bi('أعصاب وسكتة', 'Neuro & stroke'), Icons.psychology_alt_rounded, KColors.tealTint, KColors.teal),
   ];
 
   @override
@@ -50,11 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Container(
             padding: const EdgeInsets.fromLTRB(22, 14, 22, 30),
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [KColors.teal, KColors.tealDark],
-              ),
+              color: KColors.teal,
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
             ),
             child: SafeArea(

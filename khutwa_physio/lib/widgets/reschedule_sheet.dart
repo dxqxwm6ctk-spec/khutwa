@@ -145,7 +145,7 @@ class _RescheduleSheetState extends State<_RescheduleSheet> {
                 children: [
                   for (final slot in AppState.bookingSlotIds)
                     ChoiceChip(
-                      label: Text(ar ? arabicDigits(slot) : slot),
+                      label: Text(ar ? localDigits(slot) : slot),
                       selected: _slot == slot,
                       onSelected: _open(app, slot) ? (_) => setState(() => _slot = slot) : null,
                     ),

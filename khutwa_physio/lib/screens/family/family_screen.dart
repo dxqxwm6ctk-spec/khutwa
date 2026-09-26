@@ -231,7 +231,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
                 Expanded(
                   child: Text(
                     ar ? 'حجزك لفرد عائلة يشاركه التقارير والخطة معك.' : 'Booking for a family member shares their reports and plan with you.',
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF3D5B56), height: 1.7),
+                    style: const TextStyle(fontSize: 12.5, color: KColors.tealDark, height: 1.7),
                   ),
                 ),
               ],

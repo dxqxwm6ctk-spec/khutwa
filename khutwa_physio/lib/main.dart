@@ -14,9 +14,7 @@ void main() {
   // The fonts ship in assets/google_fonts/; don't fetch from Google at runtime.
   GoogleFonts.config.allowRuntimeFetching = false;
   LicenseRegistry.addLicense(() async* {
-    for (final (family, file) in const [('Inter', 'OFL-Inter.txt'), ('IBM Plex Sans Arabic', 'OFL-IBMPlexSansArabic.txt')]) {
-      yield LicenseEntryWithLineBreaks([family], await rootBundle.loadString('assets/google_fonts/$file'));
-    }
+    yield LicenseEntryWithLineBreaks(['Readex Pro'], await rootBundle.loadString('assets/google_fonts/OFL-ReadexPro.txt'));
   });
   runApp(
     pv.ChangeNotifierProvider(

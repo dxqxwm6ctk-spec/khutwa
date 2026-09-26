@@ -96,7 +96,7 @@ class _ProviderScheduleScreenState extends State<ProviderScheduleScreen> {
                       child: Column(
                         children: [
                           Text(arabic ? _dowAr[d.weekday - 1] : _dowEn[d.weekday - 1],
-                              style: TextStyle(fontSize: 11, color: selected ? const Color(0xFF3D5B56) : KColors.mutedFaint)),
+                              style: TextStyle(fontSize: 11, color: selected ? KColors.tealDark : KColors.mutedFaint)),
                           const SizedBox(height: 5),
                           Text('${d.day}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: selected ? KColors.teal : KColors.ink)),
                           const SizedBox(height: 5),
@@ -104,7 +104,7 @@ class _ProviderScheduleScreenState extends State<ProviderScheduleScreen> {
                             width: 5,
                             height: 5,
                             decoration: BoxDecoration(
-                              color: selected ? KColors.teal : (hasVisit ? const Color(0xFFDDD4C6) : Colors.transparent),
+                              color: selected ? KColors.teal : (hasVisit ? KColors.trackOff : Colors.transparent),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -149,12 +149,12 @@ class _ProviderScheduleScreenState extends State<ProviderScheduleScreen> {
                               constraints: BoxConstraints(minHeight: a.isVisit ? 62 : 44),
                               padding: EdgeInsets.all(a.isVisit ? 13 : 12),
                               decoration: BoxDecoration(
-                                color: a.isVisit ? Colors.white : (a.isBlocked ? const Color(0xFFF1EDE5) : Colors.transparent),
+                                color: a.isVisit ? Colors.white : (a.isBlocked ? KColors.surfaceMuted : Colors.transparent),
                                 borderRadius: BorderRadius.circular(18),
                                 border: a.isVisit
                                     ? Border.all(color: KColors.cardBorder)
                                     : (a.isBlocked
-                                        ? Border.all(color: const Color(0xFFE5DDD0))
+                                        ? Border.all(color: KColors.cardBorder)
                                         : Border.all(color: KColors.trackOff, width: 1.5, style: BorderStyle.solid)),
                               ),
                               child: Row(

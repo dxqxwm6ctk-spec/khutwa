@@ -43,9 +43,9 @@ class NotifsScreen extends StatelessWidget {
                 return Container(
                   padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
-                    color: n.isRead ? const Color(0xFFFBF8F3) : Colors.white,
+                    color: n.isRead ? KColors.bg : Colors.white,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: n.isRead ? KColors.cardBorder : const Color(0xFFD9E5E0)),
+                    border: Border.all(color: n.isRead ? KColors.cardBorder : KColors.cardBorder),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,

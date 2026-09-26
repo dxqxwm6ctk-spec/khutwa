@@ -47,12 +47,12 @@ class ProviderVisitScreen extends StatelessWidget {
 
     final rows = [
       (t.providerRowPatient, arabic ? visit.nameAr : visit.nameEn, FontWeight.w600, KColors.ink),
-      (t.providerRowCondition, arabic ? visit.conditionAr : visit.conditionEn, FontWeight.w400, const Color(0xFF4F6663)),
-      (t.providerRowSession, '${arabic ? "اليوم" : "Today"} ${arabic ? visit.timeAr : visit.timeEn}', FontWeight.w400, const Color(0xFF4F6663)),
-      (t.providerRowAddress, _address(visit, arabic), FontWeight.w400, const Color(0xFF4F6663)),
+      (t.providerRowCondition, arabic ? visit.conditionAr : visit.conditionEn, FontWeight.w400, KColors.bodyText),
+      (t.providerRowSession, '${arabic ? "اليوم" : "Today"} ${arabic ? visit.timeAr : visit.timeEn}', FontWeight.w400, KColors.bodyText),
+      (t.providerRowAddress, _address(visit, arabic), FontWeight.w400, KColors.bodyText),
       (t.providerRowFee, t.providerMoneyJod(visit.fee), FontWeight.w600, KColors.teal),
       (arabic ? 'تحصّل نقداً' : 'Collect in cash', _collectLine(t, visit, arabic), FontWeight.w600, KColors.orange),
-      (t.providerRowPay, visit.paidCash ? t.providerPaidCash : t.providerPaidCard, FontWeight.w400, const Color(0xFF4F6663)),
+      (t.providerRowPay, visit.paidCash ? t.providerPaidCash : t.providerPaidCard, FontWeight.w400, KColors.bodyText),
     ];
 
     return Scaffold(
@@ -212,7 +212,7 @@ class ProviderVisitScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(15),
                       decoration: BoxDecoration(color: KColors.orangeTint, borderRadius: BorderRadius.circular(19), border: Border.all(color: KColors.orangeBorder)),
                       child: Text(_orDash(arabic ? visit.noteAr : visit.noteEn),
-                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w300, color: Color(0xFF7A3A17), height: 1.8)),
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w300, color: KColors.orangeTextDark, height: 1.8)),
                     ),
                     const SizedBox(height: 22),
                     Text(t.providerAttachments, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
@@ -266,7 +266,7 @@ class ProviderVisitScreen extends StatelessWidget {
                         },
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF4F6663),
+                          foregroundColor: KColors.bodyText,
                           side: const BorderSide(color: KColors.cardBorder),
                           minimumSize: const Size.fromHeight(48),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -286,7 +286,7 @@ class ProviderVisitScreen extends StatelessWidget {
                                 ),
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF4F6663),
+                          foregroundColor: KColors.bodyText,
                           side: const BorderSide(color: KColors.cardBorder),
                           minimumSize: const Size.fromHeight(48),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

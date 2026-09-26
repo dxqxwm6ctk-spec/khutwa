@@ -157,7 +157,7 @@ class _Header extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(22, 14 + MediaQuery.of(context).padding.top, 22, 26),
       decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [KColors.ink, KColors.tealNearBlack]),
+        color: KColors.ink,
         borderRadius: BorderRadius.only(bottomLeft: Radius.circular(30), bottomRight: Radius.circular(30)),
       ),
       child: Column(
@@ -240,7 +240,7 @@ class _Header extends StatelessWidget {
                           style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
-                              color: app.avail ? const Color(0xFF9FE0C7) : Colors.white.withValues(alpha: 0.75))),
+                              color: app.avail ? KColors.accentOnDark : Colors.white.withValues(alpha: 0.75))),
                       const SizedBox(height: 4),
                       Text(app.avail ? t.providerAvailOnMeta : t.providerAvailOffMeta,
                           style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.6))),
@@ -387,7 +387,7 @@ class _RequestCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 decoration: BoxDecoration(color: KColors.bg, borderRadius: BorderRadius.circular(99)),
-                child: Text(when, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF4F6663))),
+                child: Text(when, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: KColors.bodyText)),
               ),
               if (where.isNotEmpty)
               Container(
@@ -432,7 +432,7 @@ class _RequestCard extends StatelessWidget {
                         },
                         style: OutlinedButton.styleFrom(
                           backgroundColor: KColors.bg,
-                          foregroundColor: const Color(0xFF4F6663),
+                          foregroundColor: KColors.bodyText,
                           side: const BorderSide(color: KColors.cardBorder),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),

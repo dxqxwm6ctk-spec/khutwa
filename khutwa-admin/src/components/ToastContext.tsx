@@ -21,8 +21,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ toast, showToast }}>
       {children}
       {toast ? (
-        <div className="animate-scIn fixed bottom-7 start-[280px] z-40 flex items-center gap-[11px] rounded-2xl bg-[#14312C] px-[18px] py-[14px] text-[13.5px] text-[#F6F2EC] shadow-[0_18px_34px_-18px_rgba(0,0,0,.55)]">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7FD1B9" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <div className="animate-scIn fixed bottom-7 start-[280px] z-40 flex items-center gap-[11px] rounded-2xl bg-[#1C1B18] px-[18px] py-[14px] text-[13.5px] text-[#F6F4EF] shadow-[0_18px_34px_-18px_rgba(0,0,0,.55)]">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8CC0A2" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20 6L9 17l-5-5" />
           </svg>
           <span>{toast}</span>

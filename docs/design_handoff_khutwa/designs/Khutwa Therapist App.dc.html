@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>body{margin:0;min-width:2200px;background:#ECE9E2;color:#1C1B18;font-family:'Readex Pro',system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#2F5B45;text-decoration:none}a:hover{color:#244736}*{box-sizing:border-box}</style>
+</helmet>
+
+<section id="top" style="padding:56px 72px 24px;display:flex;justify-content:space-between;align-items:flex-end;gap:48px">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div style="font:500 12px 'JetBrains Mono',monospace;color:#767166;letter-spacing:.04em">KHUTWA · THERAPIST APP · PHASE 3</div>
+    <h1 style="margin:0;font-size:48px;font-weight:600;letter-spacing:-0.02em">Therapist app — screens 20–28</h1>
+    <p style="margin:0;font-size:16px;color:#57534A;max-width:860px;line-height:1.6">Same system, denser: 15px body, tighter rows, figures before prose. Linked flow: request → visit → on my way → arrived → session → close. 25b shows the dark theme (the proof in the design system shows Today in dark).</p>
+  </div>
+  <div style="display:flex;gap:8px;font:500 13px 'JetBrains Mono',monospace;flex-wrap:wrap;justify-content:flex-end">
+    <a href="#row-i" style="padding:8px 12px;border:1px solid #CFC8BB;border-radius:8px;color:#1C1B18">I · Today</a>
+    <a href="#row-j" style="padding:8px 12px;border:1px solid #CFC8BB;border-radius:8px;color:#1C1B18">J · Visit flow</a>
+    <a href="#row-k" style="padding:8px 12px;border:1px solid #CFC8BB;border-radius:8px;color:#1C1B18">K · Schedule &amp; earnings</a>
+    <a href="#row-l" style="padding:8px 12px;border:1px solid #CFC8BB;border-radius:8px;color:#1C1B18">L · Profile &amp; messages</a>
+    <a href="Khutwa Patient App.dc.html" style="padding:8px 12px;border-radius:8px;background:#1C1B18;color:#FFFFFF">Patient app ↗</a>
+  </div>
+</section>
+
+<section id="row-i" style="padding:32px 72px">
+  <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:24px;border-top:1px solid #CFC8BB;padding-top:24px"><span style="font:500 13px 'JetBrains Mono',monospace;color:#767166">I</span><h2 style="margin:0;font-size:28px;font-weight:600">Today</h2><span style="font-size:14px;color:#57534A">Accepting · paused · empty</span></div>
+  <div style="display:flex;gap:40px;align-items:flex-start">
+
+    <div id="s20" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">20 · TODAY — ACCEPTING, 1 NEW REQUEST</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:6px 20px 0;display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;color:#57534A">الثلاثاء 29 أيلول</span><span style="font-size:22px;font-weight:600">صباح الخير، رامي</span></div><a href="#s27" style="width:44px;height:44px;border-radius:50%;border:1px solid #E4DFD5;background:#FFFFFF;position:relative;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-bell" style="font-size:22px"></i><span style="position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:#B4613D;border:2px solid #FFFFFF"></span></a></div>
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px">
+            <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">أستقبل الطلبات</span><span style="font-size:13px;color:#57534A">خلدا، تلاع العلي، الصويفية · حتى 8:00 م</span></div>
+            <a href="#s20b" style="width:51px;height:31px;border-radius:999px;background:#2F5B45;padding:2px;display:flex;justify-content:flex-start;flex:none"><span style="width:27px;height:27px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></a>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #E4DFD5;border-bottom:1px solid #E4DFD5">
+            <div style="padding:12px 0;display:flex;flex-direction:column;gap:2px"><span style="font-size:22px;font-weight:600">4</span><span style="font-size:13px;color:#57534A">زيارات اليوم</span></div>
+            <div style="padding:12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #E4DFD5"><span style="font-size:22px;font-weight:600">5.5</span><span style="font-size:13px;color:#57534A">ساعات محجوزة</span></div>
+            <div style="padding:12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #E4DFD5"><span style="font-size:22px;font-weight:600">28<span style="font-size:13px;font-weight:400;color:#57534A"> د.أ</span></span><span style="font-size:13px;color:#57534A">المُحصّل اليوم</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;gap:8px"><span style="font-size:16px;font-weight:600">طلبات جديدة</span><span style="height:22px;min-width:22px;padding:0 6px;border-radius:999px;background:#B4613D;color:#FFFFFF;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">1</span></div>
+            <div style="background:#FFFFFF;border:1px solid #CFC8BB;border-radius:14px;overflow:hidden">
+              <div style="height:3px;background:#EFECE5"><div style="height:3px;width:62%;background:#B98A2E"></div></div>
+              <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600">هدى الخطيب</span><span style="font-size:14px;color:#57534A">آلام أسفل الظهر · خلدا · 3.4 كم</span></div><span style="font-size:13px;color:#7D5300;font-weight:600;display:flex;align-items:center;gap:4px;background:#F5EBD3;height:26px;padding:0 8px;border-radius:6px"><i class="ti ti-hourglass" style="font-size:14px"></i>4:32</span></div>
+                <div style="display:flex;gap:14px;font-size:14px"><span style="display:flex;align-items:center;gap:5px"><i class="ti ti-clock" style="font-size:16px;color:#57534A"></i>اليوم 6:30 م</span><span style="display:flex;align-items:center;gap:5px"><i class="ti ti-home" style="font-size:16px;color:#57534A"></i>منزلية</span><span style="display:flex;align-items:center;gap:5px;font-weight:600"><i class="ti ti-cash" style="font-size:16px;color:#57534A"></i>28 د.أ</span></div>
+                <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><span style="height:44px;border-radius:10px;border:1px solid #CFC8BB;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center">رفض</span><a href="#s21" style="height:44px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center">قبول</a></div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column">
+            <span style="font-size:16px;font-weight:600;padding-bottom:2px">جدول اليوم</span>
+            <sc-for list="{{ todayVisits }}" as="v" hint-placeholder-count="4">
+              <a href="#s21" style="display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #E4DFD5;color:#1C1B18"><span style="font-size:15px;font-weight:{{ v.tw }};color:{{ v.tc }}">{{ v.t }}</span><div style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:500;color:{{ v.tc }}">{{ v.name }}</span><span style="font-size:13px;color:#767166">{{ v.area }}</span></div><span style="display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;background:{{ v.cb }};color:{{ v.cf }};font-size:12px;font-weight:500;border:1px solid {{ v.cbd }}"><i class="ti ti-{{ v.ci }}" style="font-size:14px"></i>{{ v.chip }}</span></a>
+            </sc-for>
+          </div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:84px;background:#FFFFFF;border-top:1px solid #E4DFD5;display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px">
+          <a href="#s20" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#2F5B45;height:52px;justify-content:center"><i class="ti ti-sun" style="font-size:24px"></i><span style="font-size:12px;font-weight:600">اليوم</span></a>
+          <a href="#s24" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-calendar" style="font-size:24px"></i><span style="font-size:12px">الجدول</span></a>
+          <a href="#s25" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-wallet" style="font-size:24px"></i><span style="font-size:12px">الأرباح</span></a>
+          <a href="#s26" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-user" style="font-size:24px"></i><span style="font-size:12px">الملف</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div id="s20b" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">20b · TODAY — PAUSED · NO VISITS</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:6px 20px 0;display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;color:#57534A">الجمعة 2 تشرين الأول</span><span style="font-size:22px;font-weight:600">صباح الخير، رامي</span></div>
+          <div style="background:#FFFFFF;border:1px solid #CFC8BB;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;gap:12px"><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">لا أستقبل طلبات</span><span style="font-size:13px;color:#57534A">متوقف منذ 8:12 ص</span></div><a href="#s20" style="width:51px;height:31px;border-radius:999px;background:#CFC8BB;padding:2px;display:flex;justify-content:flex-end;flex:none"><span style="width:27px;height:27px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></a></div>
+            <div style="display:flex;gap:8px;padding:10px 12px;border-radius:8px;background:#EFECE5;font-size:14px;line-height:1.55;color:#1C1B18"><i class="ti ti-info-circle" style="font-size:18px;flex:none;margin-top:2px"></i><span>لن تصلك طلبات جديدة ولن يظهر ملفك في البحث. زياراتك المؤكدة لا تتأثر.</span></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #E4DFD5;border-bottom:1px solid #E4DFD5">
+            <div style="padding:12px 0;display:flex;flex-direction:column;gap:2px"><span style="font-size:22px;font-weight:600;color:#767166">0</span><span style="font-size:13px;color:#57534A">زيارات اليوم</span></div>
+            <div style="padding:12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #E4DFD5"><span style="font-size:22px;font-weight:600;color:#767166">0</span><span style="font-size:13px;color:#57534A">ساعات محجوزة</span></div>
+            <div style="padding:12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #E4DFD5"><span style="font-size:22px;font-weight:600;color:#767166">0<span style="font-size:13px;font-weight:400"> د.أ</span></span><span style="font-size:13px;color:#57534A">المُحصّل اليوم</span></div>
+          </div>
+          <div style="padding:36px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">
+            <div style="width:52px;height:52px;border-radius:50%;background:#EFECE5;display:flex;align-items:center;justify-content:center"><i class="ti ti-calendar" style="font-size:26px;color:#57534A"></i></div>
+            <span style="font-size:17px;font-weight:600">لا زيارات اليوم</span>
+            <span style="font-size:15px;color:#57534A;line-height:1.6;max-width:280px">أعِد تشغيل استقبال الطلبات لتظهر للمرضى القريبين منك.</span>
+            <a href="#s20" style="height:44px;padding:0 18px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:15px;font-weight:600;display:flex;align-items:center;margin-top:6px">استقبال الطلبات</a>
+          </div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:84px;background:#FFFFFF;border-top:1px solid #E4DFD5;display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#2F5B45;height:52px;justify-content:center"><i class="ti ti-sun" style="font-size:24px"></i><span style="font-size:12px;font-weight:600">اليوم</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-calendar" style="font-size:24px"></i><span style="font-size:12px">الجدول</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-wallet" style="font-size:24px"></i><span style="font-size:12px">الأرباح</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-user" style="font-size:24px"></i><span style="font-size:12px">الملف</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s27" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">27 · THERAPIST NOTIFICATIONS</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="height:52px;display:flex;align-items:center;gap:4px;padding:0 8px"><a href="#s20" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:24px"></i></a><span style="flex:1;font-size:17px;font-weight:600">الإشعارات</span><span style="font-size:14px;font-weight:500;color:#2F5B45;padding:0 12px">تحديد الكل كمقروء</span></div>
+        <sc-for list="{{ tNotifs }}" as="n" hint-placeholder-count="6">
+          <div style="display:flex;gap:12px;padding:13px 20px;background:{{ n.bg }};border-bottom:1px solid #E4DFD5">
+            <div style="width:40px;height:40px;border-radius:10px;background:#FFFFFF;border:1px solid #E4DFD5;display:flex;align-items:center;justify-content:center;flex:none"><i class="ti ti-{{ n.icon }}" style="font-size:20px;color:{{ n.ic }}"></i></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font-size:15px;font-weight:{{ n.w }}">{{ n.title }}</span><span style="font-size:14px;color:#57534A;line-height:1.5">{{ n.body }}</span><span style="font-size:12px;color:#767166">{{ n.time }}</span></div>
+            <span style="width:8px;height:8px;border-radius:50%;background:{{ n.dot }};flex:none;margin-top:8px"></span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="row-j" style="padding:32px 72px">
+  <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:24px;border-top:1px solid #CFC8BB;padding-top:24px"><span style="font:500 13px 'JetBrains Mono',monospace;color:#767166">J</span><h2 style="margin:0;font-size:28px;font-weight:600">Visit flow</h2><span style="font-size:14px;color:#57534A">21 → 21b → 22 → 23 · the main button changes with the stage</span></div>
+  <div style="display:flex;gap:40px;align-items:flex-start">
+
+    <div id="s21" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">21 · VISIT DETAILS — CONFIRMED</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="height:52px;display:flex;align-items:center;gap:4px;padding:0 8px"><a href="#s20" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:24px"></i></a><span style="flex:1;font-size:17px;font-weight:600">زيارة 1:00 م</span><span style="display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;margin-left:12px;border-radius:999px;background:#E3EBE5;color:#244736;font-size:12px;font-weight:500"><i class="ti ti-check" style="font-size:14px"></i>مؤكدة</span></div>
+        <div style="padding:0 20px;display:flex;flex-direction:column;gap:14px">
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px">
+            <div style="width:44px;height:44px;border-radius:50%;background:#EFECE5;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600">سح</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600">هدى الحدّاد · 68</span><span style="font-size:13px;color:#57534A">حجزت: سلمى (الابنة) · خلدا</span></div>
+            <span style="width:44px;height:44px;border-radius:10px;border:1px solid #CFC8BB;background:#FFFFFF;display:flex;align-items:center;justify-content:center"><i class="ti ti-phone" style="font-size:22px"></i></span>
+            <a href="#s28" style="width:44px;height:44px;border-radius:10px;background:#E3EBE5;display:flex;align-items:center;justify-content:center;color:#244736"><i class="ti ti-message-circle" style="font-size:22px"></i></a>
+          </div>
+          <div style="display:flex;flex-direction:column">
+            <div style="display:grid;grid-template-columns:88px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid #E4DFD5;font-size:15px"><span style="color:#57534A">الحالة</span><span style="font-weight:500">استبدال ركبة يمنى · 6 أسابيع</span></div>
+            <div style="display:grid;grid-template-columns:88px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid #E4DFD5;font-size:15px"><span style="color:#57534A">ملاحظة</span><span style="line-height:1.5">المصعد يعمل أحياناً.</span></div>
+            <div style="display:grid;grid-template-columns:88px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid #E4DFD5;font-size:15px"><span style="color:#57534A">النوع</span><span style="font-weight:500">زيارة منزلية · 60 د</span></div>
+            <div style="display:grid;grid-template-columns:88px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid #E4DFD5;font-size:15px"><span style="color:#57534A">أجرك</span><span style="font-weight:600">30.00 د.أ <span style="font-weight:400;color:#57534A;font-size:13px">· 25 جلسة + 3 مواصلات + 2 رسوم سابقة</span></span></div>
+            <div style="display:grid;grid-template-columns:88px 1fr;gap:10px;padding:9px 0;font-size:15px"><span style="color:#57534A">الدفع</span><span style="font-weight:500;display:flex;align-items:center;gap:6px"><i class="ti ti-cash" style="font-size:18px"></i>نقداً من المريض</span></div>
+          </div>
+          <div style="border:1px solid #E4DFD5;border-radius:14px;overflow:hidden;background:#FFFFFF">
+            <div style="height:104px;background:repeating-linear-gradient(135deg,#E9E5DC 0 10px,#E2DDD2 10px 20px);position:relative"><div style="position:absolute;top:36px;left:calc(50% - 14px);width:28px;height:28px;border-radius:8px;background:#1C1B18;display:flex;align-items:center;justify-content:center"><i class="ti ti-home" style="font-size:16px;color:#FFFFFF"></i></div><span dir="ltr" style="position:absolute;bottom:6px;left:8px;font:500 10px 'JetBrains Mono',monospace;color:#57534A">map</span></div>
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span style="flex:1;font-size:14px;line-height:1.45">خلدا، شارع وصفي التل، بناية 14، الطابق 3</span><span style="height:40px;padding:0 12px;border-radius:8px;border:1px solid #CFC8BB;font-size:14px;font-weight:500;display:flex;align-items:center;gap:6px"><i class="ti ti-navigation" style="font-size:18px"></i>توجيه</span></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:14px"><span style="color:#57534A;flex:1">المرفقات</span><span style="height:36px;padding:0 10px;border-radius:8px;background:#EFECE5;display:flex;align-items:center;gap:6px;font-size:13px"><i class="ti ti-file-type-pdf" style="font-size:18px"></i>أشعة-الركبة.pdf</span><span style="height:36px;padding:0 10px;border-radius:8px;border:1px dashed #CFC8BB;display:flex;align-items:center;gap:4px;font-size:13px"><i class="ti ti-upload" style="font-size:16px"></i>تقرير</span></div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;padding:12px 20px 30px;background:#FFFFFF;border-top:1px solid #E4DFD5;display:flex;gap:10px"><span style="height:52px;padding:0 14px;border-radius:10px;border:1px solid #CFC8BB;font-size:15px;font-weight:500;display:flex;align-items:center">إعادة الجدولة</span><a href="#s21b" style="flex:1;height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px"><i class="ti ti-car" style="font-size:20px"></i>أنا في الطريق</a></div>
+      </div>
+    </div>
+
+    <div id="s21b" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">21b · ON THE WAY → ARRIVED → START</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div style="height:330px;position:relative;background:repeating-linear-gradient(135deg,#E9E5DC 0 10px,#E2DDD2 10px 20px)">
+          <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+          <a href="#s21" style="position:absolute;top:56px;right:16px;width:44px;height:44px;border-radius:50%;background:#FFFFFF;box-shadow:0 4px 12px rgba(28,27,24,.1);display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:22px"></i></a>
+          <div style="position:absolute;top:170px;left:110px;width:22px;height:22px;border-radius:50%;background:#2A5A86;border:4px solid #FFFFFF;box-shadow:0 0 0 8px rgba(42,90,134,.15)"></div>
+          <div style="position:absolute;top:120px;right:120px;width:30px;height:30px;border-radius:8px;background:#1C1B18;display:flex;align-items:center;justify-content:center"><i class="ti ti-home" style="font-size:18px;color:#FFFFFF"></i></div>
+          <div style="position:absolute;bottom:14px;left:16px;right:16px;display:flex;gap:8px"><span style="flex:1;height:48px;border-radius:10px;background:#FFFFFF;box-shadow:0 4px 12px rgba(28,27,24,.1);display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:500"><i class="ti ti-brand-google-maps" style="font-size:20px"></i>Google Maps</span><span style="flex:1;height:48px;border-radius:10px;background:#FFFFFF;box-shadow:0 4px 12px rgba(28,27,24,.1);display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:500"><i class="ti ti-navigation" style="font-size:20px"></i>Waze</span></div>
+        </div>
+        <div style="padding:18px 20px;display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:18px;font-weight:600">هدى الحدّاد</span><span style="font-size:14px;color:#57534A">خلدا · 1:00 م</span></div><span style="display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;background:#E2EAF3;color:#2A5A86;font-size:13px;font-weight:500"><i class="ti ti-car" style="font-size:15px"></i>في الطريق · 12 د</span></div>
+          <div style="display:flex;gap:8px;font-size:14px;color:#57534A;line-height:1.5;padding:10px 12px;background:#EFECE5;border-radius:8px"><i class="ti ti-broadcast" style="font-size:18px;flex:none;margin-top:1px"></i><span>تشارك موقعك مع المريضة الآن. يتوقف المشاركة عند الوصول.</span></div>
+          <div dir="ltr" style="font:500 11px 'JetBrains Mono',monospace;color:#767166;text-align:right;padding-top:4px">PRIMARY BUTTON BY STAGE</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:10px"><span style="font:500 11px 'JetBrains Mono',monospace;color:#767166;width:22px">1</span><span style="flex:1;height:48px;border-radius:10px;background:#EFECE5;color:#8C887E;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px"><i class="ti ti-check" style="font-size:18px"></i>أنا في الطريق · 12:48</span></div>
+            <div style="display:flex;align-items:center;gap:10px"><span style="font:500 11px 'JetBrains Mono',monospace;color:#1C1B18;width:22px">2</span><span style="flex:1;height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px"><i class="ti ti-map-pin" style="font-size:20px"></i>وصلت</span></div>
+            <div style="display:flex;align-items:center;gap:10px"><span style="font:500 11px 'JetBrains Mono',monospace;color:#767166;width:22px">3</span><a href="#s22" style="flex:1;height:48px;border-radius:10px;border:1.5px dashed #2F5B45;color:#2F5B45;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px"><i class="ti ti-player-play" style="font-size:18px"></i>ابدأ الجلسة</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s22" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">22 · SESSION IN PROGRESS</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:8px 20px 0;display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;color:#57534A">هدى الحدّاد · ركبة يمنى</span><span style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:#2F5B45;color:#FFFFFF;font-size:13px;font-weight:500"><span style="width:6px;height:6px;border-radius:50%;background:#FFFFFF"></span>الجلسة جارية</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 10px;border-bottom:1px solid #E4DFD5"><span dir="ltr" style="font-size:64px;font-weight:300;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;line-height:1.1">32:14</span><span style="font-size:13px;color:#57534A">بدأت 1:04 م · المخطط 60 د</span></div>
+          <div style="display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;padding-bottom:4px"><span style="font-size:15px;font-weight:600">بروتوكول الجلسة</span><span style="font-size:13px;color:#57534A">3 من 5</span></div>
+            <sc-for list="{{ protocol }}" as="p" hint-placeholder-count="5"><div style="display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid #EFECE5"><span style="width:26px;height:26px;border-radius:7px;flex:none;background:{{ p.bg }};border:{{ p.bd }};display:flex;align-items:center;justify-content:center"><i class="ti ti-check" style="font-size:16px;color:#FFFFFF"></i></span><span style="flex:1;font-size:15px;color:{{ p.fg }}">{{ p.name }}</span><span style="font-size:13px;color:#767166">{{ p.dose }}</span></div></sc-for>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between"><span style="font-size:15px;font-weight:600">الألم بعد الجلسة</span><span style="font-size:14px;font-weight:600;color:#244736">3 · خفيف</span></div>
+            <div dir="ltr" style="display:grid;grid-template-columns:repeat(11,1fr);gap:3px;direction:rtl">
+              <sc-for list="{{ pain }}" as="p" hint-placeholder-count="11"><span style="height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:{{ p.w }};background:{{ p.bg }};color:{{ p.fg }};border:1px solid {{ p.bd }}">{{ p.n }}</span></sc-for>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 3fr 3fr 4fr;font-size:11px;color:#57534A;text-align:center;gap:3px"><span style="border-top:2px solid #CFC8BB;padding-top:4px">لا ألم</span><span style="border-top:2px solid #2F5B45;padding-top:4px;color:#244736;font-weight:600">خفيف</span><span style="border-top:2px solid #CFC8BB;padding-top:4px">متوسط</span><span style="border-top:2px solid #CFC8BB;padding-top:4px">شديد — إعادة تقييم</span></div>
+          </div>
+          <div style="min-height:64px;border:1px solid #CFC8BB;background:#FFFFFF;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.55">ثني 95°، مد كامل تقريباً. تورّم خفيف بعد التمارين.</div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;padding:10px 20px 30px;background:#FFFFFF;border-top:1px solid #E4DFD5;display:flex;flex-direction:column;gap:6px"><a href="#s23" style="height:52px;border-radius:10px;background:#1C1B18;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px"><i class="ti ti-player-stop" style="font-size:20px"></i>إنهاء الجلسة</a><span style="font-size:12px;color:#767166;text-align:center">بعدها: البرنامج المنزلي واستلام الأجر</span></div>
+      </div>
+    </div>
+
+    <div id="s23" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">23 · CLOSE THE VISIT · FULL SCROLL</span>
+      <div dir="rtl" style="width:390px;height:1180px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="height:52px;display:flex;align-items:center;gap:4px;padding:0 8px"><a href="#s22" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:24px"></i></a><span style="flex:1;font-size:17px;font-weight:600">إغلاق الزيارة</span></div>
+        <div style="padding:0 20px;display:flex;flex-direction:column;gap:22px">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #E4DFD5;border-bottom:1px solid #E4DFD5">
+            <div style="padding:12px 0;display:flex;flex-direction:column;gap:2px"><span style="font-size:20px;font-weight:600">58 د</span><span style="font-size:13px;color:#57534A">المدة</span></div>
+            <div style="padding:12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #E4DFD5"><span style="font-size:20px;font-weight:600">5/5</span><span style="font-size:13px;color:#57534A">تمارين</span></div>
+            <div style="padding:12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #E4DFD5"><span style="font-size:20px;font-weight:600">3</span><span style="font-size:13px;color:#57534A">الألم · خفيف</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:600">البرنامج المنزلي</span><span style="font-size:13px;color:#57534A">مطلوب تمرين واحد على الأقل</span></div>
+            <div style="height:44px;border:1px solid #CFC8BB;background:#FFFFFF;border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 12px;color:#767166;font-size:15px"><i class="ti ti-search" style="font-size:20px"></i>ابحث في مكتبة التمارين</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span style="height:32px;padding:0 10px;border-radius:6px;background:#1C1B18;color:#FFFFFF;font-size:13px;display:flex;align-items:center">الركبة</span><span style="height:32px;padding:0 10px;border-radius:6px;border:1px solid #CFC8BB;font-size:13px;display:flex;align-items:center">الظهر</span><span style="height:32px;padding:0 10px;border-radius:6px;border:1px solid #CFC8BB;font-size:13px;display:flex;align-items:center">الكتف</span><span style="height:32px;padding:0 10px;border-radius:6px;border:1px solid #CFC8BB;font-size:13px;display:flex;align-items:center">التوازن</span></div>
+            <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px">
+              <sc-for list="{{ library }}" as="l" hint-placeholder-count="5"><div style="display:flex;gap:12px;align-items:center;padding:11px 14px;border-bottom:1px solid #EFECE5"><span style="width:26px;height:26px;border-radius:7px;flex:none;background:{{ l.bg }};border:{{ l.bd }};display:flex;align-items:center;justify-content:center"><i class="ti ti-check" style="font-size:16px;color:#FFFFFF"></i></span><div style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:500">{{ l.name }}</span><span style="font-size:13px;color:#57534A">{{ l.dose }}</span></div><i class="ti ti-adjustments" style="font-size:18px;color:#767166"></i></div></sc-for>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <span style="font-size:16px;font-weight:600">استلام الأجر</span>
+            <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:4px 14px">
+              <div style="display:flex;justify-content:space-between;padding:8px 0;font-size:15px"><span>رسوم الجلسة</span><span>25.00</span></div>
+              <div style="display:flex;justify-content:space-between;padding:8px 0;font-size:15px"><span>المواصلات</span><span>3.00</span></div>
+              <div style="display:flex;justify-content:space-between;padding:8px 0;font-size:15px"><span>رسوم إلغاء سابقة <span style="font-size:13px;color:#767166">· KH-20311</span></span><span>2.00</span></div>
+              <div style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid #CFC8BB;font-size:17px;font-weight:600"><span>المجموع المطلوب</span><span>30.00 د.أ</span></div>
+            </div>
+            <div style="border:2px solid #2F5B45;background:#FFFFFF;border-radius:12px;padding:14px;display:flex;gap:12px;align-items:center"><span style="width:26px;height:26px;border-radius:7px;background:#2F5B45;display:flex;align-items:center;justify-content:center;flex:none"><i class="ti ti-check" style="font-size:18px;color:#FFFFFF"></i></span><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600">استلمت نقداً — 30.00 د.أ</span><span style="font-size:13px;color:#57534A">عمولة خِطوة (22%): 6.16 د.أ تُضاف لرصيدك المستحق</span></div></div>
+          </div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;padding:12px 20px 30px;background:#FFFFFF;border-top:1px solid #E4DFD5"><a href="#s20" style="height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">إرسال البرنامج وإغلاق الزيارة</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="row-k" style="padding:32px 72px">
+  <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:24px;border-top:1px solid #CFC8BB;padding-top:24px"><span style="font:500 13px 'JetBrains Mono',monospace;color:#767166">K</span><h2 style="margin:0;font-size:28px;font-weight:600">Schedule &amp; earnings</h2></div>
+  <div style="display:flex;gap:40px;align-items:flex-start">
+
+    <div id="s24" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">24 · SCHEDULE — WEEK</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:6px 20px 0;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:22px;font-weight:600">الجدول</span><div style="display:flex;gap:4px;align-items:center"><span style="width:40px;height:40px;display:flex;align-items:center;justify-content:center"><i class="ti ti-chevron-right" style="font-size:20px"></i></span><span style="font-size:14px;font-weight:500">26 أيلول – 2 تشرين الأول</span><span style="width:40px;height:40px;display:flex;align-items:center;justify-content:center"><i class="ti ti-chevron-left" style="font-size:20px"></i></span></div></div>
+          <div style="display:grid;grid-template-columns:30px repeat(7,1fr);gap:0">
+            <span></span>
+            <sc-for list="{{ weekHead }}" as="d" hint-placeholder-count="7"><div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border-radius:8px;background:{{ d.bg }};color:{{ d.fg }}"><span style="font-size:11px">{{ d.w }}</span><span style="font-size:15px;font-weight:600">{{ d.n }}</span></div></sc-for>
+          </div>
+          <div style="position:relative;height:336px;border-top:1px solid #E4DFD5">
+            <sc-for list="{{ hours }}" as="h" hint-placeholder-count="12"><div style="position:absolute;right:0;left:0;top:{{ h.top }};border-top:1px solid #EFECE5;height:0"><span style="position:absolute;right:0;top:-8px;font-size:10px;color:#767166;background:#F6F4EF;padding-left:4px">{{ h.l }}</span></div></sc-for>
+            <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="10"><div style="position:absolute;top:{{ b.top }};height:{{ b.h }};right:{{ b.right }};width:{{ b.w }};border-radius:5px;background:{{ b.bg }};border:1px solid {{ b.bd }};color:{{ b.fg }};font-size:10px;font-weight:600;padding:3px 4px;overflow:hidden;line-height:1.2">{{ b.l }}</div></sc-for>
+          </div>
+          <div style="display:flex;gap:14px;font-size:12px;color:#57534A"><span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#2F5B45"></span>زيارة</span><span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#FFFFFF;border:1px solid #2F5B45"></span>عبر الإنترنت</span><span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:repeating-linear-gradient(135deg,#CFC8BB 0 2px,#EFECE5 2px 5px)"></span>وقت محجوب</span></div>
+          <div style="display:flex;flex-direction:column;border-top:1px solid #E4DFD5;padding-top:6px">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0"><span style="font-size:15px;font-weight:600">الثلاثاء 29 · 4 زيارات</span><a href="#s24b" style="height:36px;padding:0 10px;border-radius:8px;border:1px solid #CFC8BB;font-size:13px;font-weight:500;display:flex;align-items:center;gap:4px;color:#1C1B18"><i class="ti ti-ban" style="font-size:16px"></i>حجب وقت</a></div>
+            <div style="display:grid;grid-template-columns:48px 1fr auto;gap:10px;padding:8px 0;border-bottom:1px solid #EFECE5;font-size:14px;align-items:center"><span style="color:#767166">10:00</span><span style="color:#767166">سامر حدّاد · عبدون</span><span style="font-size:12px;color:#767166">تمت</span></div>
+            <div style="display:grid;grid-template-columns:48px 1fr auto;gap:10px;padding:8px 0;border-bottom:1px solid #EFECE5;font-size:14px;align-items:center"><span style="font-weight:600">1:00</span><span style="font-weight:500">هدى الحدّاد · خلدا</span><span style="font-size:12px;color:#244736;font-weight:600">التالية</span></div>
+          </div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:84px;background:#FFFFFF;border-top:1px solid #E4DFD5;display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px">
+          <a href="#s20" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-sun" style="font-size:24px"></i><span style="font-size:12px">اليوم</span></a>
+          <a href="#s24" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#2F5B45;height:52px;justify-content:center"><i class="ti ti-calendar" style="font-size:24px"></i><span style="font-size:12px;font-weight:600">الجدول</span></a>
+          <a href="#s25" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-wallet" style="font-size:24px"></i><span style="font-size:12px">الأرباح</span></a>
+          <a href="#s26" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-user" style="font-size:24px"></i><span style="font-size:12px">الملف</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div id="s24b" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">24b · BLOCK TIME SHEET · EMPTY DAY</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:6px 20px;display:flex;flex-direction:column;gap:10px">
+          <span style="font-size:15px;font-weight:600">الجمعة 2 تشرين الأول</span>
+          <div style="height:44px;border-radius:8px;background:repeating-linear-gradient(135deg,#E4DFD5 0 3px,#EFECE5 3px 8px);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:14px"><span style="font-weight:500">محجوب · اليوم كاملاً</span><span style="display:flex;align-items:center;gap:4px;color:#B0281F;font-weight:500"><i class="ti ti-trash" style="font-size:16px"></i>إزالة</span></div>
+          <div style="padding:20px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px"><i class="ti ti-calendar-off" style="font-size:26px;color:#57534A"></i><span style="font-size:16px;font-weight:600">لا زيارات في هذا اليوم</span><span style="font-size:14px;color:#57534A">لن يرى المرضى أي مواعيد متاحة.</span></div>
+        </div>
+        <div style="position:absolute;inset:0;background:rgba(28,27,24,.45)"></div>
+        <div style="position:absolute;bottom:0;left:0;right:0;background:#FFFFFF;border-radius:20px 20px 0 0;padding:10px 20px 34px;display:flex;flex-direction:column;gap:18px">
+          <div style="width:36px;height:4px;border-radius:2px;background:#CFC8BB;align-self:center"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:20px;font-weight:600">حجب وقت</span><span style="font-size:14px;color:#57534A">الثلاثاء 29 أيلول</span></div><a href="#s24" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-x" style="font-size:22px"></i></a></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0"><span style="font-size:16px">اليوم كاملاً</span><span style="width:51px;height:31px;border-radius:999px;background:#CFC8BB;padding:2px;display:flex;justify-content:flex-end"><span style="width:27px;height:27px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:#57534A">من</span><span style="height:52px;border:1.5px solid #2F5B45;box-shadow:0 0 0 3px #E3EBE5;border-radius:10px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;font-size:16px">5:00 م<i class="ti ti-clock" style="font-size:18px;color:#57534A"></i></span></label>
+            <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:#57534A">إلى</span><span style="height:52px;border:1px solid #CFC8BB;border-radius:10px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;font-size:16px">8:00 م<i class="ti ti-clock" style="font-size:18px;color:#57534A"></i></span></label>
+          </div>
+          <div style="display:flex;gap:8px;padding:10px 12px;border-radius:8px;background:#F5EBD3;color:#5E3E00;font-size:14px;line-height:1.5"><i class="ti ti-alert-triangle" style="font-size:18px;flex:none;margin-top:1px"></i><span>لديك زيارة مؤكدة 6:30 م في هذا الوقت. لن تُلغى، أعِد جدولتها مع المريض.</span></div>
+          <a href="#s24" style="height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">حجب 5:00 – 8:00 م</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="s25" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">25 · EARNINGS</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:6px 20px 0;display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:22px;font-weight:600">الأرباح</span><span style="height:36px;padding:0 10px;border-radius:8px;border:1px solid #CFC8BB;font-size:14px;display:flex;align-items:center;gap:4px">أيلول 2026<i class="ti ti-chevron-down" style="font-size:16px"></i></span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #E4DFD5;border-bottom:1px solid #E4DFD5">
+            <div style="padding:12px 0;display:flex;flex-direction:column;gap:2px"><span style="font-size:24px;font-weight:600">38</span><span style="font-size:13px;color:#57534A">جلسة</span></div>
+            <div style="padding:12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #E4DFD5"><span style="font-size:24px;font-weight:600">1,046<span style="font-size:13px;font-weight:400;color:#57534A"> د.أ</span></span><span style="font-size:13px;color:#57534A">نقد مُحصّل</span></div>
+          </div>
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:600">عمولة خِطوة</span><span style="font-size:12px;color:#7D5300;background:#F5EBD3;padding:3px 8px;border-radius:6px;font-weight:500">تُسدّد قبل 5 تشرين الأول</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div style="display:flex;flex-direction:column"><span style="font-size:13px;color:#57534A">مستحقة</span><span style="font-size:20px;font-weight:600">86.40 د.أ</span></div><div style="display:flex;flex-direction:column"><span style="font-size:13px;color:#57534A">مدفوعة</span><span style="font-size:20px;font-weight:600;color:#57534A">142.00 د.أ</span></div></div>
+            <span style="font-size:13px;color:#57534A">22% زيارات منزلية · 15% عبر الإنترنت · تحويل إلى حساب خِطوة البنكي</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between"><span style="font-size:15px;font-weight:600">أسبوعياً</span><span style="font-size:13px;color:#57534A">د.أ</span></div>
+            <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:end;height:120px;border-bottom:1px solid #CFC8BB">
+              <sc-for list="{{ bars }}" as="b" hint-placeholder-count="6"><div style="display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end;height:100%"><span style="font-size:11px;color:{{ b.lc }};font-weight:{{ b.fw }}">{{ b.v }}</span><span style="width:100%;height:{{ b.h }};background:{{ b.c }};border-radius:3px 3px 0 0"></span></div></sc-for>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;font-size:11px;color:#767166;text-align:center"><sc-for list="{{ bars }}" as="b" hint-placeholder-count="6"><span>{{ b.l }}</span></sc-for></div>
+          </div>
+          <div style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:600;padding-bottom:2px">آخر الدفعات</span>
+            <sc-for list="{{ payments }}" as="p" hint-placeholder-count="3"><div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid #E4DFD5"><span style="font-size:14px;font-weight:500">{{ p.who }}</span><span style="font-size:14px;font-weight:600">{{ p.amt }}</span><span style="font-size:12px;color:#767166">{{ p.date }} · عمولة {{ p.com }}</span><span style="font-size:12px;color:{{ p.sc }};font-weight:500">{{ p.st }}</span></div></sc-for>
+          </div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:84px;background:#FFFFFF;border-top:1px solid #E4DFD5;display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px">
+          <a href="#s20" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-sun" style="font-size:24px"></i><span style="font-size:12px">اليوم</span></a>
+          <a href="#s24" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-calendar" style="font-size:24px"></i><span style="font-size:12px">الجدول</span></a>
+          <a href="#s25" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#2F5B45;height:52px;justify-content:center"><i class="ti ti-wallet" style="font-size:24px"></i><span style="font-size:12px;font-weight:600">الأرباح</span></a>
+          <a href="#s26" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-user" style="font-size:24px"></i><span style="font-size:12px">الملف</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div id="s25b" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">25b · NOTHING OWED · DARK MODE</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #3D433D;background:#121412;color:#ECEAE4;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:6px 20px 0;display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:22px;font-weight:600">الأرباح</span><span style="height:36px;padding:0 10px;border-radius:8px;border:1px solid #3D433D;font-size:14px;display:flex;align-items:center;gap:4px">آب 2026<i class="ti ti-chevron-down" style="font-size:16px"></i></span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #2E332E;border-bottom:1px solid #2E332E">
+            <div style="padding:12px 0;display:flex;flex-direction:column;gap:2px"><span style="font-size:24px;font-weight:600">41</span><span style="font-size:13px;color:#B2AEA4">جلسة</span></div>
+            <div style="padding:12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #2E332E"><span style="font-size:24px;font-weight:600">1,122<span style="font-size:13px;font-weight:400;color:#B2AEA4"> د.أ</span></span><span style="font-size:13px;color:#B2AEA4">نقد مُحصّل</span></div>
+          </div>
+          <div style="background:#1A1D1A;border:1px solid #2E332E;border-radius:12px;padding:16px;display:flex;gap:12px;align-items:center"><span style="width:40px;height:40px;border-radius:50%;background:#1D3328;display:flex;align-items:center;justify-content:center;flex:none"><i class="ti ti-check" style="font-size:22px;color:#8CC0A2"></i></span><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600">لا مستحقات عليك الآن</span><span style="font-size:13px;color:#B2AEA4">سُدّدت عمولة آب (238.40 د.أ) في 3 أيلول.</span></div></div>
+          <div style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:600;padding-bottom:2px">آخر الدفعات</span>
+            <sc-for list="{{ payments }}" as="p" hint-placeholder-count="3"><div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid #2E332E"><span style="font-size:14px;font-weight:500">{{ p.who }}</span><span style="font-size:14px;font-weight:600">{{ p.amt }}</span><span style="font-size:12px;color:#8C887E">{{ p.date }} · عمولة {{ p.com }}</span><span style="font-size:12px;color:#8CC0A2;font-weight:500">مدفوعة</span></div></sc-for>
+          </div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:84px;background:#1A1D1A;border-top:1px solid #2E332E;display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#8C887E;height:52px;justify-content:center"><i class="ti ti-sun" style="font-size:24px"></i><span style="font-size:12px">اليوم</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#8C887E;height:52px;justify-content:center"><i class="ti ti-calendar" style="font-size:24px"></i><span style="font-size:12px">الجدول</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#8CC0A2;height:52px;justify-content:center"><i class="ti ti-wallet" style="font-size:24px"></i><span style="font-size:12px;font-weight:600">الأرباح</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#8C887E;height:52px;justify-content:center"><i class="ti ti-user" style="font-size:24px"></i><span style="font-size:12px">الملف</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="row-l" style="padding:32px 72px 96px">
+  <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:24px;border-top:1px solid #CFC8BB;padding-top:24px"><span style="font:500 13px 'JetBrains Mono',monospace;color:#767166">L</span><h2 style="margin:0;font-size:28px;font-weight:600">Profile &amp; messages</h2></div>
+  <div style="display:flex;gap:40px;align-items:flex-start">
+
+    <div id="s26" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">26 · THERAPIST PROFILE</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:6px 20px 0;display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;gap:14px;align-items:center">
+            <div style="width:64px;height:64px;border-radius:50%;background:repeating-linear-gradient(135deg,#E9E5DC 0 6px,#E2DDD2 6px 12px);display:flex;align-items:center;justify-content:center;font:500 10px 'JetBrains Mono',monospace;color:#57534A;flex:none">photo</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:3px"><div style="display:flex;align-items:center;gap:6px"><span style="font-size:19px;font-weight:600">رامي العبادي</span><i class="ti ti-rosette-discount-check" style="font-size:18px;color:#2F5B45"></i></div><span style="font-size:13px;color:#57534A;display:flex;gap:10px"><span><i class="ti ti-star-filled" style="color:#B4613D;font-size:13px"></i> 4.9 (128)</span><span>640 جلسة منزلية</span></span></div>
+          </div>
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px"><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">قبول الطلبات تلقائياً</span><span style="font-size:13px;color:#57534A;line-height:1.5">للطلبات ضمن منطقتك وتخصصك فقط</span></div><span style="width:51px;height:31px;border-radius:999px;background:#2F5B45;padding:2px;display:flex;justify-content:flex-start;flex:none"><span style="width:27px;height:27px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></span></div>
+          <div style="display:flex;flex-direction:column;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px">
+            <sc-for list="{{ tLinks }}" as="l" hint-placeholder-count="5"><a href="{{ l.href }}" style="min-height:52px;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid #EFECE5;color:#1C1B18"><i class="ti ti-{{ l.icon }}" style="font-size:22px;color:#57534A"></i><span style="flex:1;font-size:15px">{{ l.label }}</span><span style="font-size:13px;color:{{ l.mc }}">{{ l.meta }}</span><i class="ti ti-chevron-left" style="font-size:18px;color:#767166"></i></a></sc-for>
+          </div>
+          <div style="display:flex;flex-direction:column;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px">
+            <div style="min-height:52px;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid #EFECE5"><i class="ti ti-headset" style="font-size:22px;color:#57534A"></i><div style="flex:1;display:flex;flex-direction:column"><span style="font-size:15px">المساعدة والدعم</span><span style="font-size:12px;color:#767166">فريق خِطوة · 8 ص – 10 م</span></div><i class="ti ti-chevron-left" style="font-size:18px;color:#767166"></i></div>
+            <div style="min-height:52px;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid #EFECE5"><i class="ti ti-language" style="font-size:22px;color:#57534A"></i><span style="flex:1;font-size:15px">اللغة</span><span style="font-size:13px;color:#767166">العربية</span><i class="ti ti-chevron-left" style="font-size:18px;color:#767166"></i></div>
+            <div style="min-height:52px;display:flex;align-items:center;gap:12px;padding:0 14px;color:#B0281F"><i class="ti ti-logout" style="font-size:22px;transform:scaleX(-1)"></i><span style="flex:1;font-size:15px">تسجيل الخروج</span></div>
+          </div>
+          <span dir="ltr" style="text-align:center;font:400 12px 'JetBrains Mono',monospace;color:#767166">v2.4.0 (318)</span>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:84px;background:#FFFFFF;border-top:1px solid #E4DFD5;display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px">
+          <a href="#s20" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-sun" style="font-size:24px"></i><span style="font-size:12px">اليوم</span></a>
+          <a href="#s24" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-calendar" style="font-size:24px"></i><span style="font-size:12px">الجدول</span></a>
+          <a href="#s25" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-wallet" style="font-size:24px"></i><span style="font-size:12px">الأرباح</span></a>
+          <a href="#s26" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#2F5B45;height:52px;justify-content:center"><i class="ti ti-user" style="font-size:24px"></i><span style="font-size:12px;font-weight:600">الملف</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div id="s26b" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">26b · SERVICE AREA · UPDATE BASE</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:repeating-linear-gradient(135deg,#E9E5DC 0 10px,#E2DDD2 10px 20px);overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="position:absolute;top:140px;left:50%;transform:translateX(-50%);width:240px;height:240px;border-radius:50%;border:2px solid #2F5B45;background:rgba(47,91,69,.08)"></div>
+        <div style="position:absolute;top:250px;left:calc(50% - 10px);width:20px;height:20px;border-radius:50%;background:#2F5B45;border:4px solid #FFFFFF"></div>
+        <div style="position:absolute;inset:0;background:rgba(28,27,24,.45)"></div>
+        <div style="position:absolute;left:20px;right:20px;top:300px;background:#FFFFFF;border-radius:16px;padding:22px 20px 18px;display:flex;flex-direction:column;gap:12px">
+          <span style="font-size:19px;font-weight:600">تحديث موقع الانطلاق؟</span>
+          <span style="font-size:15px;line-height:1.65;color:#57534A">سنستخدم موقعك الحالي (الصويفية) لحساب المسافات وتحديد الطلبات التي تصلك، ضمن 8 كم.</span>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px"><a href="#s26" style="height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">استخدم موقعي الحالي</a><a href="#s26" style="height:44px;border-radius:10px;color:#1C1B18;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center">إلغاء</a></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s28" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">28 · CHAT — THERAPIST SIDE</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none;display:flex;flex-direction:column">
+        <div style="background:#FFFFFF;border-bottom:1px solid #E4DFD5;flex:none">
+          <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+          <div style="height:60px;display:flex;align-items:center;gap:10px;padding:0 8px 8px">
+            <a href="#s21" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:24px"></i></a>
+            <div style="width:40px;height:40px;border-radius:50%;background:#EFECE5;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;position:relative">سح<span style="position:absolute;bottom:0;left:0;width:12px;height:12px;border-radius:50%;background:#2F5B45;border:2px solid #FFFFFF"></span></div>
+            <div style="flex:1;display:flex;flex-direction:column"><span style="font-size:16px;font-weight:600">سلمى الحدّاد</span><span style="font-size:13px;color:#2F5B45">متصلة الآن · زيارة 1:00 م</span></div>
+            <span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><i class="ti ti-phone" style="font-size:22px"></i></span>
+          </div>
+        </div>
+        <div style="flex:1;padding:16px;display:flex;flex-direction:column;gap:8px">
+          <span style="align-self:center;font-size:12px;color:#767166;padding:4px 10px;background:#EFECE5;border-radius:999px">حجز KH-20417 · اليوم</span>
+          <sc-for list="{{ tMsgs }}" as="m" hint-placeholder-count="4"><div style="display:flex;flex-direction:column;align-items:{{ m.align }};gap:3px"><div style="max-width:78%;padding:10px 14px;border-radius:{{ m.radius }};background:{{ m.bg }};color:{{ m.fg }};border:1px solid {{ m.bd }};font-size:15px;line-height:1.55">{{ m.text }}</div><span style="font-size:12px;color:#767166">{{ m.meta }}</span></div></sc-for>
+        </div>
+        <div style="background:#FFFFFF;border-top:1px solid #E4DFD5;padding:10px 12px 30px;display:flex;flex-direction:column;gap:10px;flex:none">
+          <div style="display:flex;gap:8px;overflow:hidden"><sc-for list="{{ quickT }}" as="q" hint-placeholder-count="3"><span style="height:36px;padding:0 12px;border-radius:999px;border:1px solid #CFC8BB;font-size:14px;display:flex;align-items:center;white-space:nowrap;flex:none">{{ q }}</span></sc-for></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#57534A"><i class="ti ti-paperclip" style="font-size:22px"></i></span><div style="flex:1;height:44px;border:1px solid #CFC8BB;border-radius:22px;padding:0 16px;display:flex;align-items:center;font-size:15px;color:#767166">اكتب رسالة…</div><span style="width:44px;height:44px;border-radius:50%;background:#2F5B45;display:flex;align-items:center;justify-content:center"><i class="ti ti-send-2" style="font-size:20px;color:#FFFFFF;transform:scaleX(-1)"></i></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const chipMap = {
+      done: ['transparent', '#767166', '#E4DFD5', 'circle-check', 'تمت'],
+      next: ['#E3EBE5', '#244736', '#E3EBE5', 'arrow-left', 'التالية'],
+      way: ['#E2EAF3', '#2A5A86', '#E2EAF3', 'car', 'في الطريق'],
+      prog: ['#2F5B45', '#FFFFFF', '#2F5B45', 'player-play', 'جارية'],
+      conf: ['#FFFFFF', '#1C1B18', '#CFC8BB', 'check', 'مؤكدة']
+    };
+    const v = (t, name, area, st) => { const c = chipMap[st]; return { t, name, area, cb: c[0], cf: c[1], cbd: c[2], ci: c[3], chip: c[4], tc: st === 'done' ? '#767166' : '#1C1B18', tw: st === 'next' ? 600 : 400 }; };
+    const todayVisits = [v('10:00', 'سامر حدّاد', 'عبدون', 'done'), v('1:00', 'هدى الحدّاد', 'خلدا · 2.1 كم', 'next'), v('3:30', 'محمود الزعبي', 'عبر الإنترنت', 'conf'), v('6:30', 'هدى الخطيب', 'خلدا · 3.4 كم', 'conf')];
+    const tNotifs = [
+      { icon: 'bell-ringing', ic: '#7D5300', title: 'طلب جديد · ينتهي خلال 5 د', body: 'هدى الخطيب · آلام أسفل الظهر · خلدا · 6:30 م', time: 'الآن', unread: true },
+      { icon: 'message-circle', ic: '#1C1B18', title: 'رسالة من سلمى الحدّاد', body: 'المصعد معطّل اليوم، الطابق الثالث.', time: 'قبل 4 دقائق', unread: true },
+      { icon: 'calendar-repeat', ic: '#1C1B18', title: 'طلب تغيير موعد', body: 'يوسف: من الخميس 5:30 إلى الجمعة 11:00 ص', time: '10:20 ص', unread: false },
+      { icon: 'x', ic: '#B0281F', title: 'ألغى مريض حجزه', body: 'عمر ن. · الأربعاء 3:00 م · تُضاف رسوم إلغاء متأخر 2.00 د.أ', time: 'أمس', unread: false },
+      { icon: 'receipt', ic: '#1C1B18', title: 'تذكير بالعمولة', body: 'مستحق 86.40 د.أ قبل 5 تشرين الأول.', time: 'أمس', unread: false }
+    ].map(n => ({ ...n, bg: n.unread ? '#FFFFFF' : 'transparent', w: n.unread ? 600 : 500, dot: n.unread ? '#B4613D' : 'transparent' }));
+    const tick = (on) => ({ bg: on ? '#2F5B45' : '#FFFFFF', bd: on ? '0' : '2px solid #CFC8BB', fg: on ? '#57534A' : '#1C1B18' });
+    const protocol = [['إحماء — دراجة ثابتة', '5 د', 1], ['تحريك الرضفة', '2 د', 1], ['ثني الركبة بمساعدة', '3 × 10', 1], ['تقوية الفخذ الأمامية', '3 × 12', 0], ['تدريب المشي والدرج', '10 د', 0]].map(([name, dose, on]) => ({ name, dose, ...tick(on) }));
+    const pain = Array.from({ length: 11 }, (_, n) => ({ n, bg: n === 3 ? '#2F5B45' : '#FFFFFF', fg: n === 3 ? '#FFFFFF' : '#1C1B18', bd: n === 3 ? '#2F5B45' : '#CFC8BB', w: n === 3 ? 600 : 400 }));
+    const library = [['انقباض عضلة الفخذ', '3 × 10 · ثبات 5 ث', 1], ['رفع الساق مستقيمة', '3 × 10', 1], ['ثني الركبة جلوساً', '2 × 15', 1], ['المشي بالمشّاية', '10 دقائق', 1], ['صعود درجة واحدة', '2 × 8', 0]].map(([name, dose, on]) => ({ name, dose, bg: on ? '#2F5B45' : '#FFFFFF', bd: on ? '0' : '2px solid #CFC8BB' }));
+    const wd = ['سبت','أحد','إثن','ثلا','أرب','خمي','جمع'];
+    const weekHead = wd.map((w, i) => ({ w, n: ((26 + i - 1) % 30) + 1, bg: i === 3 ? '#1C1B18' : 'transparent', fg: i === 3 ? '#FFFFFF' : '#1C1B18' }));
+    const HR = 28, colW = 'calc((100% - 30px) / 7)';
+    const hours = Array.from({ length: 12 }, (_, i) => ({ top: (i * HR) + 'px', l: String(((8 + i - 1) % 12) + 1) }));
+    const blk = (day, start, dur, l, kind) => ({
+      top: ((start - 8) * HR + 1) + 'px', h: (dur * HR - 2) + 'px',
+      right: `calc(30px + ${day} * ${colW} + 2px)`, w: `calc(${colW} - 4px)`, l,
+      bg: kind === 'v' ? '#2F5B45' : (kind === 'o' ? '#FFFFFF' : 'repeating-linear-gradient(135deg,#CFC8BB 0 2px,#EFECE5 2px 6px)'),
+      bd: kind === 'b' ? '#CFC8BB' : '#2F5B45', fg: kind === 'v' ? '#FFFFFF' : (kind === 'o' ? '#244736' : '#57534A')
+    });
+    const blocks = [
+      blk(0, 10, 1, 'سامر', 'v'), blk(0, 16, 1, 'ليلى', 'v'),
+      blk(1, 9, 1, 'منى', 'v'), blk(1, 12, 1, 'أون', 'o'), blk(1, 17, 3, 'محجوب', 'b'),
+      blk(2, 11, 1, 'جود', 'v'),
+      blk(3, 10, 1, 'سامر', 'v'), blk(3, 13, 1, 'هدى', 'v'), blk(3, 15.5, 1, 'أون', 'o'), blk(3, 18.5, 1, 'هدى خ', 'v'),
+      blk(4, 14, 1, 'رنا', 'v'), blk(5, 17.5, 1, 'يوسف', 'o'), blk(6, 8, 12, 'محجوب', 'b')
+    ];
+    const bw = [182, 236, 214, 268, 246, 148];
+    const bars = bw.map((v, i) => ({ v, h: Math.round(v / 268 * 90) + 'px', l: ['آب 17','آب 24','آب 31','أيلول 7','أيلول 14','أيلول 21'][i], c: i === 5 ? '#2F5B45' : '#CFC8BB', lc: i === 5 ? '#1C1B18' : '#767166', fw: i === 5 ? 600 : 400 }));
+    const payments = [
+      { who: 'سامر حدّاد', date: '29 أيلول', amt: '28.00', com: '6.16', st: 'مستحقة', sc: '#7D5300' },
+      { who: 'محمود الزعبي · أون', date: '28 أيلول', amt: '20.00', com: '3.00', st: 'مستحقة', sc: '#7D5300' },
+      { who: 'رنا صبّاغ', date: '27 أيلول', amt: '30.00', com: '6.60', st: 'مدفوعة', sc: '#244736' }
+    ];
+    const tLinks = [
+      { icon: 'clock', label: 'ساعات التوفّر', meta: 'سبت–خميس · 9–8', mc: '#767166', href: '#s24' },
+      { icon: 'stethoscope', label: 'التخصصات', meta: 'عظام، رياضي', mc: '#767166', href: '#s26' },
+      { icon: 'map-pin', label: 'منطقة الخدمة وموقع الانطلاق', meta: '8 كم', mc: '#767166', href: '#s26b' },
+      { icon: 'certificate', label: 'الترخيص والشهادات', meta: 'موثّقة', mc: '#244736', href: '#s26' },
+      { icon: 'building-bank', label: 'الحساب البنكي', meta: 'الإسكان ••42', mc: '#767166', href: '#s26' }
+    ];
+    const b = (mine, text, meta) => ({ text, meta, align: mine ? 'flex-end' : 'flex-start', radius: mine ? '14px 14px 4px 14px' : '14px 14px 14px 4px', bg: mine ? '#2F5B45' : '#FFFFFF', fg: mine ? '#FFFFFF' : '#1C1B18', bd: mine ? '#2F5B45' : '#E4DFD5' });
+    const tMsgs = [b(true, 'مساء الخير، أنا في الطريق. سأصل حوالي الساعة 1.', '12:48 م · تمت القراءة'), b(false, 'أهلاً دكتور، تمام. الوالدة جاهزة.', '12:49 م'), b(true, 'هل يوجد مصعد في البناية؟', '12:50 م · تمت القراءة'), b(false, 'المصعد معطّل اليوم للأسف، الطابق الثالث.', '12:50 م')];
+    return { todayVisits, tNotifs, protocol, pain, library, weekHead, hours, blocks, bars, payments, tLinks, tMsgs, quickT: ['أنا في الطريق', 'وصلت، أنا تحت البناية', 'جهّزوا مساحة على الأرض ومنشفة'] };
+  }
+}
+</script>
+</body>
+</html>

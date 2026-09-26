@@ -262,7 +262,7 @@ class _MeScreenState extends State<MeScreen> {
           ),
           const SizedBox(height: 20),
           OutlinedButton(
-            style: OutlinedButton.styleFrom(foregroundColor: KColors.error, side: const BorderSide(color: Color(0xFFE8D3CF))),
+            style: OutlinedButton.styleFrom(foregroundColor: KColors.error, side: const BorderSide(color: KColors.errorLine)),
             onPressed: () async {
               await app.logout();
               if (!context.mounted) return;

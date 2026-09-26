@@ -19,11 +19,7 @@ class WelcomeScreen extends StatelessWidget {
       backgroundColor: KColors.tealDarker,
       body: DecoratedBox(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [KColors.teal, KColors.tealDark, KColors.tealDarker],
-          ),
+          color: KColors.teal,
         ),
         child: SafeArea(
           child: Padding(

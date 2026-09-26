@@ -112,7 +112,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     children: [
                       const Icon(Icons.info_outline_rounded, size: 17, color: KColors.teal),
                       const SizedBox(width: 10),
-                      Expanded(child: Text(t.policyNote, style: const TextStyle(fontSize: 12.5, color: Color(0xFF3D5B56), height: 1.7))),
+                      Expanded(child: Text(t.policyNote, style: const TextStyle(fontSize: 12.5, color: KColors.tealDark, height: 1.7))),
                     ],
                   ),
                 ),

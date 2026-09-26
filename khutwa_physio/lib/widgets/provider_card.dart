@@ -26,9 +26,9 @@ class ProviderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isAr = lang == 'ar';
     final kmValue = distanceKm?.toStringAsFixed(1);
-    final km = kmValue == null ? null : (isAr ? arabicDigits(kmValue) : kmValue);
+    final km = kmValue == null ? null : (isAr ? localDigits(kmValue) : kmValue);
     final price = localizeNumber(provider.price, lang);
-    final rating = isAr ? arabicDigits(provider.rating.toStringAsFixed(1)) : provider.rating.toStringAsFixed(1);
+    final rating = isAr ? localDigits(provider.rating.toStringAsFixed(1)) : provider.rating.toStringAsFixed(1);
     final reviews = localizeNumber(provider.reviewCount, lang);
 
     return Material(

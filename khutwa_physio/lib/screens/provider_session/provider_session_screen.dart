@@ -157,7 +157,7 @@ class _ProviderSessionScreenState extends State<ProviderSessionScreen> {
                                   child: Text(
                                     '${i * 2}',
                                     style: TextStyle(
-                                      color: app.pain == i ? KColors.bg : const Color(0xFF4F6663),
+                                      color: app.pain == i ? KColors.bg : KColors.bodyText,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                     ),

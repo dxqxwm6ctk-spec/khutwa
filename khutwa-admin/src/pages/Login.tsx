@@ -53,22 +53,22 @@ export function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F6F2EC] px-4 text-[#14312C]">
-      <div className="w-full max-w-[400px] rounded-[26px] border border-[#E8E0D5] bg-white p-8 shadow-[0_30px_60px_-30px_rgba(20,49,44,.25)]">
+    <div className="flex min-h-screen items-center justify-center bg-[#F6F4EF] px-4 text-[#1C1B18]">
+      <div className="w-full max-w-[400px] rounded-[26px] border border-[#E4DFD5] bg-white p-8 shadow-[0_30px_60px_-30px_rgba(20,49,44,.25)]">
         <div className="mb-7 flex flex-col items-center gap-3 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#14312C] text-xl font-semibold text-[#F6F2EC]">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1C1B18] text-xl font-semibold text-[#F6F4EF]">
             خ
           </div>
           <div>
             <div className="text-[19px] font-semibold">{t('loginTitle')}</div>
-            <div className="mt-1 text-[13px] font-light text-[#6B807C]">{t('loginSubtitle')}</div>
+            <div className="mt-1 text-[13px] font-light text-[#57534A]">{t('loginSubtitle')}</div>
           </div>
         </div>
 
         {step === 'phone' ? (
           <form onSubmit={submitPhone} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <label htmlFor="phone" className="text-[12.5px] font-medium text-[#4F6663]">
+              <label htmlFor="phone" className="text-[12.5px] font-medium text-[#57534A]">
                 {t('loginPhoneLabel')}
               </label>
               <input
@@ -77,31 +77,31 @@ export function Login() {
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder={t('loginPhonePh')}
                 dir="ltr"
-                className="h-12 rounded-2xl border border-[#E8E0D5] bg-[#FBF8F3] px-4 text-sm text-[#14312C] outline-none focus:border-[#0E5F55]"
+                className="h-12 rounded-2xl border border-[#E4DFD5] bg-[#F6F4EF] px-4 text-sm text-[#1C1B18] outline-none focus:border-[#2F5B45]"
                 required
               />
             </div>
-            {error ? <div className="rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}
+            {error ? <div className="rounded-xl bg-[#F8E2DF] px-3 py-2 text-[12.5px] text-[#B0281F]">{error}</div> : null}
             <button
               type="submit"
               disabled={busy}
-              className="h-12 rounded-[15px] bg-[#0E5F55] text-[14.5px] font-semibold text-[#F6F2EC] active:scale-[.985] disabled:opacity-60"
+              className="h-12 rounded-[15px] bg-[#2F5B45] text-[14.5px] font-semibold text-[#F6F4EF] active:scale-[.985] disabled:opacity-60"
             >
               {busy ? t('loginSending') : t('loginSendCode')}
             </button>
           </form>
         ) : (
           <form onSubmit={submitCode} className="flex flex-col gap-4">
-            <div className="text-[12.5px] font-light text-[#6B807C]">
-              {t('loginCodeSentTo')} <span dir="ltr" className="font-medium text-[#14312C]">{phone}</span>
+            <div className="text-[12.5px] font-light text-[#57534A]">
+              {t('loginCodeSentTo')} <span dir="ltr" className="font-medium text-[#1C1B18]">{phone}</span>
             </div>
             {devCode ? (
-              <div className="rounded-xl bg-[#F8E7DB] px-3 py-2 text-[12.5px] text-[#7A3A17]">
+              <div className="rounded-xl bg-[#F5EBD3] px-3 py-2 text-[12.5px] text-[#5E3E00]">
                 {t('loginDevCode')}: <span dir="ltr" className="font-semibold">{devCode}</span>
               </div>
             ) : null}
             <div className="flex flex-col gap-2">
-              <label htmlFor="code" className="text-[12.5px] font-medium text-[#4F6663]">
+              <label htmlFor="code" className="text-[12.5px] font-medium text-[#57534A]">
                 {t('loginCodeLabel')}
               </label>
               <input
@@ -111,15 +111,15 @@ export function Login() {
                 dir="ltr"
                 inputMode="numeric"
                 autoFocus
-                className="h-12 rounded-2xl border border-[#E8E0D5] bg-[#FBF8F3] px-4 text-center text-lg tracking-[6px] text-[#14312C] outline-none focus:border-[#0E5F55]"
+                className="h-12 rounded-2xl border border-[#E4DFD5] bg-[#F6F4EF] px-4 text-center text-lg tracking-[6px] text-[#1C1B18] outline-none focus:border-[#2F5B45]"
                 required
               />
             </div>
-            {error ? <div className="rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}
+            {error ? <div className="rounded-xl bg-[#F8E2DF] px-3 py-2 text-[12.5px] text-[#B0281F]">{error}</div> : null}
             <button
               type="submit"
               disabled={busy}
-              className="h-12 rounded-[15px] bg-[#0E5F55] text-[14.5px] font-semibold text-[#F6F2EC] active:scale-[.985] disabled:opacity-60"
+              className="h-12 rounded-[15px] bg-[#2F5B45] text-[14.5px] font-semibold text-[#F6F4EF] active:scale-[.985] disabled:opacity-60"
             >
               {busy ? t('loginVerifying') : t('loginVerify')}
             </button>
@@ -130,20 +130,20 @@ export function Login() {
                 setCode('');
                 setError(null);
               }}
-              className="text-[12.5px] font-medium text-[#6B807C]"
+              className="text-[12.5px] font-medium text-[#57534A]"
             >
               {t('loginChangeNumber')}
             </button>
           </form>
         )}
 
-        <div className="mt-7 flex justify-center gap-[3px] rounded-[11px] bg-[#F1EBE1] p-[3px]">
+        <div className="mt-7 flex justify-center gap-[3px] rounded-[11px] bg-[#EFECE5] p-[3px]">
           {(['ar', 'en'] as const).map((l) => (
             <button
               key={l}
               onClick={() => setLang(l)}
               className={`flex-1 rounded-[9px] py-[7px] text-xs font-semibold ${
-                lang === l ? 'bg-[#0E5F55] text-[#F6F2EC]' : 'text-[#6B807C]'
+                lang === l ? 'bg-[#2F5B45] text-[#F6F4EF]' : 'text-[#57534A]'
               }`}
             >
               {l === 'ar' ? 'عربي' : 'EN'}

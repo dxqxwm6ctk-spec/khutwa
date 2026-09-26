@@ -58,7 +58,7 @@ class ChecklistRow extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: checked ? const Color(0xFF3D5B56) : KColors.ink,
+                      color: checked ? KColors.tealDark : KColors.ink,
                       decoration: checked ? TextDecoration.lineThrough : TextDecoration.none,
                     ),
                   ),

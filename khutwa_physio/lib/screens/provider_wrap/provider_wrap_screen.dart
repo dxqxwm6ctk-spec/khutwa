@@ -159,7 +159,7 @@ class _CollectOption extends StatelessWidget {
           children: [
             Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: selected ? KColors.teal : KColors.ink)),
             const SizedBox(height: 4),
-            Text(meta, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: selected ? const Color(0xFF3D5B56) : KColors.mutedFaint)),
+            Text(meta, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: selected ? KColors.tealDark : KColors.mutedFaint)),
           ],
         ),
     );

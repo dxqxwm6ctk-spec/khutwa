@@ -11,14 +11,14 @@ export const checklistMetaDefs: [string, string][] = [
   ['تأكد من تاريخ الصلاحية', 'Check the expiry date'],
   ['مطابقة للاسم', 'Matches applicant name'],
   ['تطابق سنوات الخبرة المذكورة', 'Matches the stated years of experience'],
-  ['صادر قبل ٣٠ يوماً', 'Issued within 30 days'],
+  ['صادر قبل 30 يوماً', 'Issued within 30 days'],
 ];
 
 export const priceSettingsDefs: Omit<PriceSetting, 'value'>[] = [
   { key: 'home', label: ['عمولة الزيارة المنزلية', 'Home-visit commission'], meta: ['نسبة من قيمة الجلسة', 'Percentage of session value'], kind: 'pct', min: 5, max: 40, step: 1 },
   { key: 'online', label: ['عمولة المتابعة الأونلاين', 'Online follow-up commission'], meta: ['نسبة من قيمة الجلسة', 'Percentage of session value'], kind: 'pct', min: 5, max: 40, step: 1 },
   { key: 'travel', label: ['بدل مواصلات الأخصائي', 'Therapist travel allowance'], meta: ['يُضاف على فاتورة المريض', 'Added to the patient invoice'], kind: 'money', min: 0, max: 10, step: 1 },
-  { key: 'cancel', label: ['رسم الإلغاء المتأخر', 'Late-cancellation fee'], meta: ['عند إلغاء زيارة مؤكدة قبل أقل من ٣ ساعات — يُحصّل مع الزيارة التالية', 'Cancelling a confirmed visit under 3 hours before — collected on the next visit'], kind: 'money', min: 0, max: 20, step: 1 },
+  { key: 'cancel', label: ['رسم الإلغاء المتأخر', 'Late-cancellation fee'], meta: ['عند إلغاء زيارة مؤكدة قبل أقل من 3 ساعات — يُحصّل مع الزيارة التالية', 'Cancelling a confirmed visit under 3 hours before — collected on the next visit'], kind: 'money', min: 0, max: 20, step: 1 },
 ];
 
 export const defaultPrices: Record<PriceSetting['key'], number> = { home: 22, online: 15, travel: 3, cancel: 5 };

@@ -23,10 +23,9 @@ function bi(s: string): Bi {
   return [s, s];
 }
 
-const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-/** Arabic-Indic digits for the Arabic half of generated copy. */
+/** The Arabic half of generated copy. Both languages use Western digits. */
 function ar(s: string): string {
-  return s.replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+  return s;
 }
 
 // ---------------------------------------------------------------------------

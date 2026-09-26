@@ -55,7 +55,7 @@ class _TrackScreenState extends State<TrackScreen> {
   String _hm(DateTime t, bool ar) {
     final h12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
     final text = '$h12:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? (ar ? 'ص' : 'AM') : (ar ? 'م' : 'PM')}';
-    return ar ? arabicDigits(text) : text;
+    return ar ? localDigits(text) : text;
   }
 
   Future<void> _confirmCancel(BuildContext context, AppState app, String id, bool ar, {int fee = 0}) async {
@@ -141,7 +141,7 @@ class _TrackScreenState extends State<TrackScreen> {
     final km = home != null && live != null ? const Distance().as(LengthUnit.Meter, home, live) / 1000 : null;
     if (km != null) {
       pill = ar
-          ? 'على بُعد ${arabicDigits(km.toStringAsFixed(1))} كم'
+          ? 'على بُعد ${localDigits(km.toStringAsFixed(1))} كم'
           : '${km.toStringAsFixed(1)} km away';
     }
     final mapPoints = [?home, ?live];

@@ -12,14 +12,14 @@ import '../../theme/colors.dart';
 /// One-tap suggestions shown above the composer, per side of the chat.
 const _patientReplies = <Bi>[
   Bi('تمام، بستناك', 'Great, see you then'),
-  Bi('بتأخر ١٠ دقايق', 'I will be 10 min late'),
+  Bi('بتأخر 10 دقايق', 'I will be 10 min late'),
   Bi('المصعد معطّل', 'The lift is out'),
   Bi('عندي ألم اليوم', 'I am in pain today'),
 ];
 const _therapistReplies = <Bi>[
   Bi('أنا في الطريق', 'I am on my way'),
   Bi('وصلت، أنا تحت البيت', 'I have arrived, I am downstairs'),
-  Bi('بتأخر ١٠ دقايق', 'I will be 10 min late'),
+  Bi('بتأخر 10 دقايق', 'I will be 10 min late'),
   Bi('جهّز مساحة فارغة ومنشفة لو سمحت', 'Please have some floor space and a towel ready'),
 ];
 

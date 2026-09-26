@@ -1,8 +1,49 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap');
 @import 'tailwindcss';
+
+/* Khutwa design system tokens (docs/design_handoff_khutwa/tokens.json).
+   Fonts are loaded in index.html. Usable as Tailwind utilities
+   (bg-surface, text-ink-2, border-line, rounded-card, font-mono …) or as
+   var(--color-*) in inline styles. */
+@theme {
+  --font-sans: 'Readex Pro', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-bg: #f6f4ef;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #efece5;
+  --color-line: #e4dfd5;
+  --color-line-strong: #cfc8bb;
+  --color-ink: #1c1b18;
+  --color-ink-2: #57534a;
+  --color-ink-3: #767166;
+  --color-accent: #2f5b45;
+  --color-accent-strong: #244736;
+  --color-accent-soft: #e3ebe5;
+  --color-on-accent: #ffffff;
+  --color-clay: #b4613d;
+  --color-info: #2a5a86;
+  --color-info-soft: #e2eaf3;
+  --color-warning: #7d5300;
+  --color-warning-soft: #f5ebd3;
+  --color-warning-ink: #5e3e00;
+  --color-error: #b0281f;
+  --color-error-soft: #f8e2df;
+  --color-error-line: #e9c4bf;
+  --color-error-ink: #7e1c16;
+  --color-chart-cancelled: #e0a79a;
+  --color-scrim: rgb(28 27 24 / 0.45);
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+
+  --shadow-e1: 0 1px 2px rgb(28 27 24 / 0.06), 0 4px 12px rgb(28 27 24 / 0.08);
+  --shadow-e2: 0 -8px 24px rgb(28 27 24 / 0.1);
+}
 
 :root {
   color-scheme: light;
+  font-variant-numeric: tabular-nums;
 }
 
 * {
@@ -11,8 +52,8 @@
 
 body {
   margin: 0;
-  background: #f6f2ec;
-  color: #14312c;
+  background: var(--color-bg);
+  color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -21,7 +62,7 @@ body {
   height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d8d0c2;
+  background: var(--color-line-strong);
   border-radius: 9px;
 }
 

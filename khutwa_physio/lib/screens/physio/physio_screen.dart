@@ -60,7 +60,7 @@ class _PhysioScreenState extends State<PhysioScreen> {
                 Container(
                   padding: const EdgeInsets.fromLTRB(22, 8, 22, 26),
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(colors: [KColors.teal, KColors.tealDark]),
+                    color: KColors.teal,
                     borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
                   ),
                   child: SafeArea(

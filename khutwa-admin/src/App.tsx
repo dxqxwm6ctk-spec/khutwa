@@ -24,7 +24,7 @@ function DirSync() {
 
 function AppShell() {
   return (
-    <div className="flex min-h-screen bg-[#F6F2EC] text-[#14312C]">
+    <div className="flex min-h-screen bg-[#F6F4EF] text-[#1C1B18]">
       <DirSync />
       <Sidebar />
       <main className="flex min-w-0 flex-1 flex-col">
@@ -47,7 +47,7 @@ function Gate() {
 
   if (initializing) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F2EC] text-[#6B807C]">
+      <div className="flex min-h-screen items-center justify-center bg-[#F6F4EF] text-[#57534A]">
         <DirSync />
         <div className="text-sm font-medium">{t('loginVerifying')}</div>
       </div>
