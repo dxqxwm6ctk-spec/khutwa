@@ -1,6 +1,8 @@
 import { NavLink } from 'react-router-dom';
 import { useLang } from '../i18n/LangContext';
 import { useAuth } from '../auth/AuthContext';
+import { useApi } from '../lib/useApi';
+import { fetchVerificationQueue } from '../lib/adminApi';
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -9,18 +11,21 @@ function initialsOf(name: string): string {
   return `${parts[0][0]}${parts[1][0]}`;
 }
 
-const navItems: { to: string; labelKey: 'navOverview' | 'navOps' | 'navVerify' | 'navFinance' | 'navQuality' | 'navSettings'; icon: string; badge?: number }[] = [
+const navItems: { to: string; labelKey: 'navOverview' | 'navOps' | 'navVerify' | 'navFinance' | 'navQuality' | 'navSettings'; icon: string }[] = [
   { to: '/', labelKey: 'navOverview', icon: 'M4 13h7V4H4v9zM13 20h7v-9h-7v9zM4 20h7v-4H4v4zM13 8h7V4h-7v4z' },
   { to: '/ops', labelKey: 'navOps', icon: 'M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM8 3v4M16 3v4M3 11h18' },
-  { to: '/verify', labelKey: 'navVerify', icon: 'M12 3l7 3v6c0 4.3-3 7.6-7 8.8C8 19.6 5 16.3 5 12V6l7-3zM9 12l2.2 2.2L15.5 10', badge: 4 },
+  { to: '/verify', labelKey: 'navVerify', icon: 'M12 3l7 3v6c0 4.3-3 7.6-7 8.8C8 19.6 5 16.3 5 12V6l7-3zM9 12l2.2 2.2L15.5 10' },
   { to: '/finance', labelKey: 'navFinance', icon: 'M4 19V9M10 19V5M16 19v-7M22 19H2' },
-  { to: '/quality', labelKey: 'navQuality', icon: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', badge: 3 },
+  { to: '/quality', labelKey: 'navQuality', icon: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z' },
   { to: '/settings', labelKey: 'navSettings', icon: 'M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM19.4 15a7.9 7.9 0 000-6l2-1.2-2-3.4-2 1.2a8 8 0 00-5.2-3L12 .4 8.8 2.6a8 8 0 00-5.2 3l-2-1.2-2 3.4 2 1.2a7.9 7.9 0 000 6l-2 1.2 2 3.4 2-1.2a8 8 0 005.2 3l3.2 2.2 3.2-2.2a8 8 0 005.2-3l2 1.2 2-3.4-2-1.2z' },
 ];
 
 export function Sidebar() {
   const { t, pick, num, lang, setLang } = useLang();
   const { user, logout } = useAuth();
+  // Doubles as the API health check shown in the status card.
+  const { data: queue, error: apiError, loading } = useApi(fetchVerificationQueue);
+  const badges: Partial<Record<string, number>> = { '/verify': queue?.length ?? 0 };
 
   return (
     <div className="flex w-[250px] shrink-0 flex-col bg-[#14312C] p-4 pt-6 pb-5 text-[#F6F2EC]">
@@ -62,9 +67,9 @@ export function Sidebar() {
                   <path d={item.icon} />
                 </svg>
                 <span className="flex-1">{t(item.labelKey)}</span>
-                {item.badge ? (
+                {badges[item.to] ? (
                   <div className="rounded-full bg-[#C7622F] px-2 py-[3px] text-[10.5px] font-semibold text-[#F8E7DB]">
-                    {num(item.badge)}
+                    {num(badges[item.to]!)}
                   </div>
                 ) : null}
               </>
@@ -79,8 +84,10 @@ export function Sidebar() {
         <div className="flex items-center justify-between gap-2">
           <div className="text-[11.5px] font-medium text-white/70">{t('systemStatus')}</div>
           <div className="flex items-center gap-[6px]">
-            <div className="h-[7px] w-[7px] rounded-full bg-[#7FD1B9]" />
-            <span className="text-[11px] font-semibold text-[#7FD1B9]">{t('healthy')}</span>
+            <div className={`h-[7px] w-[7px] rounded-full ${apiError ? 'bg-[#F08A7E]' : 'bg-[#7FD1B9]'}`} />
+            <span className={`text-[11px] font-semibold ${apiError ? 'text-[#F08A7E]' : 'text-[#7FD1B9]'}`}>
+              {loading ? '…' : apiError ? pick(['لا يوجد اتصال', 'Unreachable']) : t('healthy')}
+            </span>
           </div>
         </div>
         <div className="h-px bg-white/[.13]" />

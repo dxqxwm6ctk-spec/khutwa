@@ -11,7 +11,6 @@ import {
   toggleDefs,
   zoneDefs,
 } from '../data/mockData';
-import { useRange } from '../lib/useRange';
 import { useApi } from '../lib/useApi';
 import { fetchSettings, updateSettings } from '../lib/adminApi';
 import type { PriceSetting, ToggleSetting } from '../types';
@@ -40,7 +39,6 @@ const TOGGLE_SETTING_KEYS: Record<ToggleSetting['key'], string> = {
 export function Settings() {
   const { t, pick, money, pct, isAr } = useLang();
   const { showToast } = useToast();
-  const { range, setRange } = useRange();
   const [prices, setPrices] = useState(defaultPrices);
   const [zones, setZones] = useState<number[]>(defaultActiveZones);
   const [toggles, setToggles] = useState(defaultToggles);
@@ -109,7 +107,7 @@ export function Settings() {
 
   return (
     <div className="animate-scIn flex flex-1 min-h-0 flex-col">
-      <PageHeader title={t('titleSettings')} subtitle={t('subSettings')} range={range} onRangeChange={setRange} />
+      <PageHeader title={t('titleSettings')} subtitle={t('subSettings')} />
       <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
         {loading ? <div className="mb-4 text-sm text-[#6B807C]">Loading…</div> : null}
         {error ? <div className="mb-4 rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}

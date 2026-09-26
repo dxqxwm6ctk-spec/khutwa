@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AppointmentStatus, Role, VerificationStage } from '@prisma/client';
 import { IsEnum } from 'class-validator';
 import { JwtAuthGuard, Roles } from '../auth/jwt-auth.guard';
 import { AdminService } from './admin.service';
+import { InsightsService, type InsightsRange } from './insights.service';
 
 class UpdateVerificationStageDto {
   @IsEnum(VerificationStage) stage!: VerificationStage;
@@ -12,11 +13,25 @@ class UpdateVerificationStageDto {
 @UseGuards(JwtAuthGuard)
 @Roles(Role.ADMIN)
 export class AdminController {
-  constructor(private admin: AdminService) {}
+  constructor(
+    private admin: AdminService,
+    private insights: InsightsService,
+  ) {}
 
   @Get('overview')
   overview() {
     return this.admin.overview();
+  }
+
+  @Get('insights')
+  getInsights(@Query('range') range?: string) {
+    const r: InsightsRange = range === 'week' || range === 'quarter' ? range : 'month';
+    return this.insights.insights(r);
+  }
+
+  @Post('payouts/run')
+  runPayouts() {
+    return this.insights.runPayouts();
   }
 
   @Get('appointments')

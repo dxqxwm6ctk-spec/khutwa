@@ -93,6 +93,7 @@ export interface Transaction {
   meta: Bi;
   amount: number;
   onHold: boolean;
+  settled: boolean;
 }
 
 export type Severity = 'high' | 'med' | 'low';
@@ -247,3 +248,55 @@ export interface ApiFinance {
 }
 
 export type ApiSettings = Record<string, string>;
+
+// ---------------------------------------------------------------------------
+// GET /api/admin/insights?range=week|month|quarter
+
+export type ApiKpiKey = 'gmv' | 'bookings' | 'therapists' | 'fillRate' | 'newPatients';
+
+export interface ApiInsights {
+  range: 'week' | 'month' | 'quarter';
+  from: string;
+  to: string;
+  kpis: {
+    key: ApiKpiKey;
+    value: number;
+    kind: 'money' | 'count' | 'pct';
+    trendPct: number;
+    /** gmv/bookings: completed sessions; therapists: approved total;
+     *  fillRate: requests nobody took. */
+    foot: number;
+    spark: number[];
+  }[];
+  chart: { start: string; done: number; lost: number; doneH: number; lostH: number }[];
+  areas: { name: Bi; requests: number; fillPct: number }[];
+  alerts: (
+    | { kind: 'unfilled'; hot: boolean; count: number; oldestMinutes: number }
+    | { kind: 'licence'; hot: boolean; count: number; names: string[] }
+    | { kind: 'lowReviews'; hot: boolean; count: number }
+    | { kind: 'payouts'; hot: boolean; count: number; amount: number }
+    | { kind: 'verification'; hot: boolean; count: number }
+  )[];
+  leaders: { name: string; initials: string; rating: number; sessions: number; gmv: number }[];
+  paySplit: { method: 'cash' | 'card' | 'cliq' | 'wallet'; count: number; pct: number }[];
+  takeRate: { homePct: number; onlinePct: number; revenue: number; effectivePct: number };
+  quality: {
+    avgRating: number;
+    avgRatingPrev: number;
+    reviewCount: number;
+    onTimePct: number;
+    arrivedCount: number;
+    cancelPct: number;
+    repeatPct: number;
+    ratingDist: { stars: number; count: number; pct: number }[];
+    lowReviews: {
+      stars: number;
+      textAr: string;
+      textEn: string;
+      createdAt: string;
+      therapist: string;
+      patient: string;
+      appointmentId: string;
+    }[];
+  };
+}

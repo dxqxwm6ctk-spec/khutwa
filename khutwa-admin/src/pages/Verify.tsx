@@ -4,7 +4,6 @@ import { useToast } from '../components/ToastContext';
 import { PageHeader } from '../components/PageHeader';
 import { checklistDefs, checklistMetaDefs } from '../data/mockData';
 import { stageTagColor } from '../lib/statusColors';
-import { useRange } from '../lib/useRange';
 import { useApi } from '../lib/useApi';
 import { fetchVerificationQueue, updateVerificationStage } from '../lib/adminApi';
 import { mapVerificationItem } from '../lib/mappers';
@@ -22,7 +21,6 @@ const checkGlyphsEn = ['C', 'I', 'E', 'R'];
 export function Verify() {
   const { t, pick, isAr, money } = useLang();
   const { showToast } = useToast();
-  const { range, setRange } = useRange();
   const [selApp, setSelApp] = useState(0);
   const [checks, setChecks] = useState<number[]>([]);
   const [acting, setActing] = useState(false);
@@ -75,7 +73,7 @@ export function Verify() {
 
   return (
     <div className="animate-scIn flex flex-1 min-h-0 flex-col">
-      <PageHeader title={t('titleVerify')} subtitle={t('subVerify')} range={range} onRangeChange={setRange} />
+      <PageHeader title={t('titleVerify')} subtitle={t('subVerify')} />
       <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
         {loading ? <div className="mb-4 text-sm text-[#6B807C]">Loading…</div> : null}
         {error ? <div className="mb-4 rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}

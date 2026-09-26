@@ -3,6 +3,7 @@ import type {
   ApiAppointment,
   ApiAppointmentStatus,
   ApiFinance,
+  ApiInsights,
   ApiOverview,
   ApiSettings,
   ApiVerificationQueueItem,
@@ -37,4 +38,12 @@ export function fetchSettings() {
 
 export function updateSettings(patch: ApiSettings) {
   return api.patch<ApiSettings>('/api/admin/settings', patch);
+}
+
+export function fetchInsights(range: 'week' | 'month' | 'quarter') {
+  return api.get<ApiInsights>(`/api/admin/insights?range=${range}`);
+}
+
+export function runPayouts() {
+  return api.post<{ settledCount: number; settledAmount: number }>('/api/admin/payouts/run', {});
 }

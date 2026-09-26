@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useLang } from '../i18n/LangContext';
 import { PageHeader } from '../components/PageHeader';
 import { opsStatusTagColor } from '../lib/statusColors';
-import { useRange } from '../lib/useRange';
 import { useApi } from '../lib/useApi';
 import { fetchAppointments } from '../lib/adminApi';
 import { mapAppointmentToBooking } from '../lib/mappers';
@@ -30,7 +29,6 @@ const tabs: { key: OpsTab; labelKey: 'opsAll' | 'opsLive' | 'opsUpcoming' | 'ops
 
 export function Ops() {
   const { t, pick, num, money } = useLang();
-  const { range, setRange } = useRange();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<OpsTab>('all');
 
@@ -53,7 +51,7 @@ export function Ops() {
 
   return (
     <div className="animate-scIn flex flex-1 min-h-0 flex-col">
-      <PageHeader title={t('titleOps')} subtitle={t('subOps')} range={range} onRangeChange={setRange} />
+      <PageHeader title={t('titleOps')} subtitle={t('subOps')} />
       <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
         <div className="flex flex-col gap-[18px]">
           {loading ? <div className="text-sm text-[#6B807C]">Loading…</div> : null}
