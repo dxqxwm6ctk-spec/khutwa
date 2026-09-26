@@ -31,9 +31,10 @@ export async function createApp(): Promise<INestApplication> {
 export async function resetBookings(prisma: PrismaClient) {
   await prisma.$executeRawUnsafe(`
     TRUNCATE "AppointmentStatusEvent", "AppointmentExercise", "AppointmentHomePlanItem",
-      "AppointmentFile", "Review", "Payout", "Appointment", "TherapistBlock", "Notification"
+      "AppointmentFile", "Review", "Payout", "Commission", "Appointment", "TherapistBlock", "Notification"
     RESTART IDENTITY CASCADE`);
   await prisma.therapistProfile.updateMany({ data: { autoAcceptRequests: false, isAvailable: true } });
+  await prisma.platformSetting.deleteMany({ where: { key: { startsWith: 'commission_' } } });
 }
 
 export const PHONES = {

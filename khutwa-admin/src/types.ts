@@ -87,15 +87,6 @@ export interface VerificationQueueItem {
   docsComplete: number; // 0-4, how many of the 4 checklist items are pre-checked
 }
 
-export interface Transaction {
-  initials: Bi;
-  name: Bi;
-  meta: Bi;
-  amount: number;
-  onHold: boolean;
-  settled: boolean;
-}
-
 export type Severity = 'high' | 'med' | 'low';
 
 export interface Complaint {
@@ -226,25 +217,28 @@ export interface ApiVerificationQueueItem {
   user: { id: string; name: string; phone: string; createdAt: string };
 }
 
-export interface ApiPayout {
-  id: string;
-  therapistId: string;
-  appointmentId: string | null;
-  amount: number;
-  status: 'PENDING' | 'SETTLED';
-  createdAt: string;
-  settledAt: string | null;
-  therapist: { userId: string; user: { id: string; name: string } };
-}
-
+/** GET /api/admin/finance — the commission ledger. */
 export interface ApiFinance {
-  payouts: ApiPayout[];
-  totals: {
-    pendingAmount: number;
-    pendingCount: number;
-    settledAmount: number;
-    settledCount: number;
-  };
+  therapists: {
+    therapistId: string;
+    name: string;
+    phone: string;
+    owed: number;
+    owedCount: number;
+    received: number;
+  }[];
+  recent: {
+    id: string;
+    amount: number;
+    pct: number;
+    baseAmount: number;
+    status: 'PENDING' | 'SETTLED';
+    createdAt: string;
+    settledAt: string | null;
+    therapist: { userId: string; user: { name: string } };
+    appointment: { scheduledAt: string; patient: { name: string } };
+  }[];
+  totals: { owedAmount: number; owedCount: number; receivedAmount: number; receivedCount: number };
 }
 
 export type ApiSettings = Record<string, string>;
@@ -274,7 +268,7 @@ export interface ApiInsights {
     | { kind: 'unfilled'; hot: boolean; count: number; oldestMinutes: number }
     | { kind: 'licence'; hot: boolean; count: number; names: string[] }
     | { kind: 'lowReviews'; hot: boolean; count: number }
-    | { kind: 'payouts'; hot: boolean; count: number; amount: number }
+    | { kind: 'commissions'; hot: boolean; count: number; amount: number }
     | { kind: 'verification'; hot: boolean; count: number }
   )[];
   leaders: { name: string; initials: string; rating: number; sessions: number; gmv: number }[];

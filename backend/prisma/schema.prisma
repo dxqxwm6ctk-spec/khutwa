@@ -123,6 +123,7 @@ model TherapistProfile {
   appointments Appointment[] @relation("TherapistAppointments")
   reviews      Review[]
   payouts      Payout[]
+  commissions  Commission[]
   blocks       TherapistBlock[]
 
   @@index([category])
@@ -202,6 +203,12 @@ model Appointment {
   files          AppointmentFile[]
   review         Review?
   payout         Payout?
+  commission     Commission?
+
+  /// Platform commission (% of the session fee) fixed when the booking was
+  /// made, so later changes in admin Settings only affect new bookings.
+  /// Null for bookings made before commissions existed.
+  commissionPct  Int?
 
   @@index([patientId])
   @@index([therapistId])
@@ -381,4 +388,24 @@ model TherapistBlock {
   createdAt   DateTime         @default(now())
 
   @@index([therapistId, start])
+}
+
+/// Khutwa's cut of a completed session. Patients pay the therapist in cash,
+/// so the therapist owes this to the platform until an admin records it as
+/// received (SETTLED).
+model Commission {
+  id            String           @id @default(cuid())
+  therapistId   String
+  therapist     TherapistProfile @relation(fields: [therapistId], references: [userId])
+  appointmentId String           @unique
+  appointment   Appointment      @relation(fields: [appointmentId], references: [id])
+  /// Session fee the commission was taken from, and the rate applied.
+  baseAmount    Int
+  pct           Int
+  amount        Int
+  status        PayoutStatus     @default(PENDING)
+  createdAt     DateTime         @default(now())
+  settledAt     DateTime?
+
+  @@index([therapistId, status])
 }

@@ -7,6 +7,9 @@ import { PrismaService } from '../prisma/prisma.service';
 const DEFAULTS = {
   travel_allowance_jod: '3',
   allow_family_bookings: 'true',
+  // Platform commission, % of the session fee (transport excluded).
+  commission_home_pct: '22',
+  commission_online_pct: '15',
 } as const;
 
 type SettingKey = keyof typeof DEFAULTS;
@@ -27,6 +30,12 @@ export class SettingsService {
 
   async flag(key: SettingKey): Promise<boolean> {
     return (await this.raw(key)) !== 'false';
+  }
+
+  /** Current commission % for a session mode, clamped to 0–100. */
+  async commissionPct(mode: 'HOME' | 'ONLINE'): Promise<number> {
+    const n = await this.number(mode === 'ONLINE' ? 'commission_online_pct' : 'commission_home_pct');
+    return Math.min(100, Math.max(0, Math.round(n)));
   }
 
   /** The subset of platform settings the apps need before booking. */

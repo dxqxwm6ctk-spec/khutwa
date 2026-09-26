@@ -20,7 +20,7 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      pv.Provider.of<AppState>(context, listen: false).loadPayouts();
+      pv.Provider.of<AppState>(context, listen: false).loadEarnings();
     });
   }
 
@@ -29,11 +29,15 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
     final arabic = app.isArabic;
-    final summary = app.payoutsSummary ?? const {};
-    final total = (summary['totalThisMonth'] as num?)?.toInt() ?? 0;
-    final sessions = (summary['sessionsThisMonth'] as num?)?.toInt() ?? 0;
-    final avg = (summary['averagePerSession'] as num?)?.round() ?? 0;
-    final pendingAmount = (summary['pendingAmount'] as num?)?.toInt() ?? 0;
+    final summary = app.earningsSummary ?? const {};
+    int n(String k) => (summary[k] as num?)?.round() ?? 0;
+    // Patients pay in cash, so the headline is what the therapist keeps
+    // after Khutwa's commission.
+    final total = n('netThisMonth');
+    final sessions = n('sessionsThisMonth');
+    final collected = n('collectedThisMonth');
+    final commission = n('commissionThisMonth');
+    final owed = n('owedToPlatform');
     final weekly = [
       for (final v in (summary['weekly'] as List<dynamic>? ?? List.filled(6, 0))) (v as num).toInt(),
     ];
@@ -43,11 +47,12 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
       for (var i = 0; i < weekly.length; i++)
         i == weekly.length - 1 ? t.providerThisWeek : t.providerWeeksAgo(weekly.length - 1 - i),
     ];
-    final payments = app.payoutsList;
+    final payments = app.earningsList;
+    String date(DateTime? d) => d == null ? '' : '${d.day}/${d.month}';
 
     return SafeArea(
       child: RefreshIndicator(
-        onRefresh: app.loadPayouts,
+        onRefresh: app.loadEarnings,
         color: KColors.teal,
         child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -73,7 +78,7 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(t.providerThisMonth, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.62))),
+                        Text(arabic ? 'صافي هذا الشهر بعد العمولة' : 'This month, after commission', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.62))),
                         const SizedBox(height: 16),
                         Text(t.providerMoneyJod(total), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w600, color: KColors.bg, height: 1)),
                         const SizedBox(height: 4),
@@ -115,38 +120,35 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                     children: [
                       Expanded(child: _EarnStat(value: '$sessions', label: t.providerEarnSessions)),
                       const SizedBox(width: 10),
-                      Expanded(child: _EarnStat(value: t.providerMoneyJod(avg), label: t.providerEarnAvg)),
+                      Expanded(child: _EarnStat(value: t.providerMoneyJod(collected), label: arabic ? 'حصّلتها نقداً' : 'Collected in cash')),
+                      const SizedBox(width: 10),
+                      Expanded(child: _EarnStat(value: t.providerMoneyJod(commission), label: arabic ? 'عمولة خطوة' : 'Khutwa commission')),
                     ],
                   ),
                   const SizedBox(height: 20),
                   Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(22), border: Border.all(color: KColors.tealTintBorder)),
-                    child: Row(
+                    decoration: BoxDecoration(
+                      color: owed > 0 ? KColors.orangeTint : KColors.tealTint,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: owed > 0 ? KColors.orangeBorder : KColors.tealTintBorder),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(t.providerPayoutTitle, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: KColors.teal)),
-                              const SizedBox(height: 4),
-                              Text(pendingAmount > 0 ? t.providerPendingAmount(pendingAmount) : t.providerPayoutSub, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Color(0xFF3D5B56), height: 1.55)),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ElevatedButton(
-                          onPressed: app.payoutRequesting || pendingAmount == 0 ? null : app.requestPayout,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: KColors.teal,
-                            foregroundColor: KColors.bg,
-                            elevation: 0,
-                            minimumSize: Size.zero,
-                            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-                          ),
-                          child: Text(t.providerWithdraw, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        Text(arabic ? 'المستحق لخطوة' : 'Owed to Khutwa',
+                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: owed > 0 ? KColors.orange : KColors.teal)),
+                        const SizedBox(height: 6),
+                        Text(t.providerMoneyJod(owed),
+                            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: owed > 0 ? KColors.orange : KColors.teal)),
+                        const SizedBox(height: 4),
+                        Text(
+                          owed > 0
+                              ? (arabic
+                                  ? 'عمولة ${n('owedCount')} جلسة. سلّمها لفريق خطوة وسيتم تسجيل الاستلام.'
+                                  : 'Commission on ${n('owedCount')} sessions. Hand it to the Khutwa team and they will record it.')
+                              : (arabic ? 'لا يوجد مستحق حالياً' : 'Nothing owed right now'),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Color(0xFF3D5B56), height: 1.55),
                         ),
                       ],
                     ),
@@ -158,7 +160,7 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 20),
                       child: Center(
-                        child: app.payoutsLoading
+                        child: app.earningsLoading
                             ? const CircularProgressIndicator(color: KColors.teal)
                             : Text(t.providerNoPayments, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w300, color: KColors.muted)),
                       ),
@@ -176,33 +178,17 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                             ),
                             child: Row(
                               children: [
-                                Container(
-                                  width: 38,
-                                  height: 38,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: payments[i].isCash ? KColors.tealTint : KColors.orangeTint,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    payments[i].isCash ? (arabic ? 'ك' : 'C') : (arabic ? 'ب' : 'V'),
-                                    style: TextStyle(
-                                      color: payments[i].isCash ? KColors.teal : KColors.orange,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(arabic ? payments[i].nameAr : payments[i].nameEn, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                                      Text(payments[i].patientName, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                                       const SizedBox(height: 3),
                                       Text(
-                                        '${payments[i].isCash ? t.providerPaidCash : t.providerPaidCard} — ${arabic ? payments[i].whenAr : payments[i].whenEn}',
+                                        arabic
+                                            ? '${date(payments[i].date)} — عمولة ${payments[i].commission} د.أ (${payments[i].pct}٪)'
+                                            : '${date(payments[i].date)} — commission ${payments[i].commission} JOD (${payments[i].pct}%)',
                                         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: KColors.mutedFaint),
                                       ),
                                     ],
@@ -212,10 +198,12 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(t.providerMoneyJod(payments[i].amount), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: KColors.ink)),
+                                    Text(t.providerMoneyJod(payments[i].collected), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: KColors.ink)),
                                     const SizedBox(height: 3),
                                     Text(
-                                      payments[i].settled ? t.providerSettled : t.providerPending,
+                                      payments[i].settled
+                                          ? (arabic ? 'العمولة مدفوعة' : 'Commission paid')
+                                          : (arabic ? 'العمولة مستحقة' : 'Commission due'),
                                       style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500, color: payments[i].settled ? KColors.success : KColors.orange),
                                     ),
                                   ],

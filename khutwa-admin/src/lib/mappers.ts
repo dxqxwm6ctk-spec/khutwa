@@ -1,16 +1,13 @@
 import type {
   ApiAppointment,
   ApiAppointmentStatus,
-  ApiFinance,
   ApiInsights,
-  ApiPayout,
   ApiVerificationQueueItem,
   Bi,
   BookingRecord,
   Kpi,
   OpsStatus,
   OpsTab,
-  Transaction,
   VerificationQueueItem,
   VerifyStage,
 } from '../types';
@@ -111,12 +108,12 @@ export function mapInsightsToAlerts(i: ApiInsights): InsightAlert[] {
           hot: a.hot,
           to: '/quality',
         };
-      case 'payouts':
+      case 'commissions':
         return {
-          glyph: ['د', '$'],
-          title: [ar(`${a.count} تحويلات معلّقة`), `${a.count} payouts pending`],
-          body: [ar(`بقيمة ${a.amount} د.أ`), `Worth ${a.amount} JOD`],
-          action: ['نفّذ', 'Run'],
+          glyph: ['ع', '$'],
+          title: [ar(`عمولات مستحقة على الأخصائيين`), `Commission due from therapists`],
+          body: [ar(`${a.amount} د.أ عن ${a.count} جلسة`), `${a.amount} JOD from ${a.count} sessions`],
+          action: ['راجع', 'Review'],
           hot: a.hot,
           to: '/finance',
         };
@@ -227,20 +224,3 @@ export function mapVerificationItem(v: ApiVerificationQueueItem): VerificationQu
   };
 }
 
-// ---------------------------------------------------------------------------
-// Finance -> Transaction[] (payout list)
-
-export function mapPayoutToTransaction(p: ApiPayout): Transaction {
-  return {
-    initials: bi(initialsOf(p.therapist.user.name)),
-    name: bi(p.therapist.user.name),
-    meta: bi(p.status === 'SETTLED' ? `Settled ${p.settledAt ? new Date(p.settledAt).toLocaleDateString() : ''}` : 'Pending'),
-    amount: p.amount,
-    onHold: false,
-    settled: p.status === 'SETTLED',
-  };
-}
-
-export function mapFinanceTotals(f: ApiFinance) {
-  return f.totals;
-}

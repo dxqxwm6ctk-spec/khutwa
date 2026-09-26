@@ -33,7 +33,7 @@ describe('Booking lifecycle (e2e)', () => {
     await prisma.$disconnect();
   });
 
-  it('runs a home visit from request to review, recording the payout', async () => {
+  it('runs a home visit from request to review, recording the commission owed', async () => {
     const address = await http()
       .post('/api/patients/addresses')
       .set(patient.auth)
@@ -74,10 +74,21 @@ describe('Booking lifecycle (e2e)', () => {
       .expect(200);
     expect(done.body.status).toBe('DONE');
 
-    const payouts = await http().get('/api/payouts').set(therapist.auth).expect(200);
-    expect(payouts.body.find((p: { appointmentId: string }) => p.appointmentId === id)).toMatchObject({
+    // Cash went to the therapist, who now owes Khutwa the commission.
+    const fee = created.body.fee as number;
+    const earnings = await http().get('/api/earnings').set(therapist.auth).expect(200);
+    expect(earnings.body.find((c: { appointment: { id: string } }) => c.appointment.id === id)).toMatchObject({
       status: 'PENDING',
-      appointment: { patient: { name: expect.any(String) } },
+      pct: 22,
+      amount: Math.round((fee * 22) / 100),
+      appointment: { fee, transportFee: 3, patient: { name: expect.any(String) } },
+    });
+    const summary = await http().get('/api/earnings/summary').set(therapist.auth).expect(200);
+    expect(summary.body).toMatchObject({
+      sessionsThisMonth: 1,
+      collectedThisMonth: fee + 3,
+      commissionThisMonth: Math.round((fee * 22) / 100),
+      netThisMonth: fee + 3 - Math.round((fee * 22) / 100),
     });
 
     await http().post(`/api/appointments/${id}/review`).set(patient.auth).send({ stars: 5, textAr: 'ممتاز', textEn: 'Great' }).expect(201);
@@ -197,7 +208,34 @@ describe('Booking lifecycle (e2e)', () => {
       .expect(404);
   });
 
-  it('reports admin insights and settles payouts', async () => {
+  it('uses the commission rate in effect when the booking was made', async () => {
+    const before = await book(at(10, 9)).expect(201);
+    expect(before.body.commissionPct).toBe(22);
+
+    await http().patch('/api/admin/settings').set(admin.auth).send({ commission_home_pct: '10' }).expect(200);
+    const after = await book(at(10, 11)).expect(201);
+    expect(after.body.commissionPct).toBe(10);
+    const online = await book(at(10, 13), { mode: 'ONLINE' }).expect(201);
+    expect(online.body.commissionPct).toBe(15);
+
+    // Closing the older booking still charges its original 22%.
+    for (const step of ['accept', 'arrived', 'start-session']) {
+      await http().patch(`/api/appointments/${before.body.id}/${step}`).set(therapist.auth).expect(200);
+    }
+    await http()
+      .patch(`/api/appointments/${before.body.id}/wrap-up`)
+      .set(therapist.auth)
+      .send({ homePlanSelected: [], paymentCollection: 'CASH' })
+      .expect(200);
+    const row = (await http().get('/api/earnings').set(therapist.auth).expect(200)).body.find(
+      (c: { appointment: { id: string } }) => c.appointment.id === before.body.id,
+    );
+    expect(row.pct).toBe(22);
+
+    await http().patch('/api/admin/settings').set(admin.auth).send({ commission_home_pct: '22' }).expect(200);
+  });
+
+  it('reports admin insights and records commission received', async () => {
     await http().get('/api/admin/insights').set(patient.auth).expect(403);
     const insights = await http().get('/api/admin/insights?range=month').set(admin.auth).expect(200);
     const gmv = insights.body.kpis.find((k: { key: string }) => k.key === 'gmv');
@@ -205,9 +243,21 @@ describe('Booking lifecycle (e2e)', () => {
     expect(insights.body.chart).toHaveLength(12);
     expect(insights.body.quality.reviewCount).toBeGreaterThanOrEqual(1);
 
-    const run = await http().post('/api/admin/payouts/run').set(admin.auth).expect(201);
-    expect(run.body.settledCount).toBeGreaterThanOrEqual(1);
-    const again = await http().post('/api/admin/payouts/run').set(admin.auth).expect(201);
+    expect(insights.body.takeRate.revenue).toBeGreaterThan(0);
+
+    const finance = await http().get('/api/admin/finance').set(admin.auth).expect(200);
+    const owedBefore = finance.body.therapists.find((t: { therapistId: string }) => t.therapistId === therapist.userId);
+    expect(owedBefore.owed).toBeGreaterThan(0);
+
+    await http().post(`/api/admin/commissions/${therapist.userId}/settle`).set(therapist.auth).expect(403);
+    const settled = await http().post(`/api/admin/commissions/${therapist.userId}/settle`).set(admin.auth).expect(201);
+    expect(settled.body.settledAmount).toBe(owedBefore.owed);
+    const again = await http().post(`/api/admin/commissions/${therapist.userId}/settle`).set(admin.auth).expect(201);
     expect(again.body.settledCount).toBe(0);
+
+    const summary = await http().get('/api/earnings/summary').set(therapist.auth).expect(200);
+    expect(summary.body.owedToPlatform).toBe(0);
+    const note = (await http().get('/api/notifications').set(therapist.auth).expect(200)).body[0];
+    expect(note.titleEn).toBe('Commission received');
   });
 });

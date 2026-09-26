@@ -44,6 +44,7 @@ export function fetchInsights(range: 'week' | 'month' | 'quarter') {
   return api.get<ApiInsights>(`/api/admin/insights?range=${range}`);
 }
 
-export function runPayouts() {
-  return api.post<{ settledCount: number; settledAmount: number }>('/api/admin/payouts/run', {});
+/** Records that a therapist paid all the commission they owed. */
+export function settleCommissions(therapistId: string) {
+  return api.post<{ settledCount: number; settledAmount: number }>(`/api/admin/commissions/${therapistId}/settle`, {});
 }

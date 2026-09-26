@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:khutwa_physio/models/booking.dart';
-import 'package:khutwa_physio/models/payment_record.dart';
+import 'package:khutwa_physio/models/earning_record.dart';
 import 'package:khutwa_physio/models/visit.dart';
 import 'package:khutwa_physio/models/visit_request.dart';
 
@@ -105,15 +105,18 @@ void main() {
     expect(b('DONE').providerId, 't1');
   });
 
-  test('PaymentRecord.fromJson uses the appointment for name and method', () {
-    final p = PaymentRecord.fromJson({
-      'amount': 25,
-      'status': 'SETTLED',
+  test('EarningRecord.fromJson: cash collected, commission owed', () {
+    final e = EarningRecord.fromJson({
+      'amount': 6,
+      'pct': 22,
+      'status': 'PENDING',
       'createdAt': '2026-09-26T10:00:00Z',
-      'appointment': {'scheduledAt': '2026-09-25T10:00:00Z', 'paymentCollection': 'APP', 'patient': {'name': 'Sara'}},
+      'appointment': {'scheduledAt': '2026-09-25T10:00:00Z', 'fee': 25, 'transportFee': 3, 'patient': {'name': 'Sara'}},
     });
-    expect(p.nameEn, 'Sara');
-    expect(p.isCash, isFalse);
-    expect(p.settled, isTrue);
+    expect(e.patientName, 'Sara');
+    expect(e.collected, 28);
+    expect(e.commission, 6);
+    expect(e.net, 22);
+    expect(e.settled, isFalse);
   });
 }

@@ -9,10 +9,10 @@ import '../core/location.dart';
 import '../data/appointments_repository.dart';
 import '../data/auth_repository.dart';
 import '../data/chat_repository.dart';
+import '../data/earnings_repository.dart';
 import '../data/exercises_repository.dart';
 import '../data/notifications_repository.dart';
 import '../data/patients_repository.dart';
-import '../data/payouts_repository.dart';
 import '../data/therapists_repository.dart';
 import '../models/booking.dart';
 import '../models/chat_message.dart';
@@ -20,7 +20,7 @@ import '../models/address.dart';
 import '../models/exercise.dart';
 import '../models/family_member.dart';
 import '../models/notification.dart';
-import '../models/payment_record.dart';
+import '../models/earning_record.dart';
 import '../models/provider.dart' as model;
 import '../models/visit.dart';
 import '../models/visit_request.dart';
@@ -43,7 +43,7 @@ class AppState extends ChangeNotifier {
     _patients = PatientsRepository(api);
     _chat = ChatRepository(api);
     _notificationsRepo = NotificationsRepository(api);
-    _payouts = PayoutsRepository(api);
+    _earnings = EarningsRepository(api);
     _exercisesRepo = ExercisesRepository(api);
     _auth = AuthRepository(api);
     api.onSessionEnded = _onSessionEnded;
@@ -59,7 +59,7 @@ class AppState extends ChangeNotifier {
   late final PatientsRepository _patients;
   late final ChatRepository _chat;
   late final NotificationsRepository _notificationsRepo;
-  late final PayoutsRepository _payouts;
+  late final EarningsRepository _earnings;
   late final ExercisesRepository _exercisesRepo;
   late final AuthRepository _auth;
 
@@ -199,8 +199,8 @@ class AppState extends ChangeNotifier {
     myProfile = null;
     myProfileRaw = null;
     myVerified = false;
-    payoutsSummary = null;
-    payoutsList = const [];
+    earningsSummary = null;
+    earningsList = const [];
     visitIdx = 0;
     _sessionAppointmentId = null;
     resetSessionForNextVisit();
@@ -1397,7 +1397,7 @@ class AppState extends ChangeNotifier {
 
   /// Flushes the final elapsed time, submits the wrap-up (selected home-plan
   /// exercises + collection method) and marks the appointment DONE, which
-  /// also books the therapist's payout on the backend.
+  /// also records the commission the therapist owes Khutwa.
   Future<bool> submitWrapUp() async {
     final id = currentVisit.appointmentId;
     if (id.isEmpty) return false;
@@ -1443,42 +1443,22 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ----- payouts (therapist earnings) -----
-  Map<String, dynamic>? payoutsSummary;
-  List<PaymentRecord> payoutsList = const [];
-  bool payoutsLoading = false;
-  bool payoutRequesting = false;
+  // ----- therapist earnings (cash collected, commission owed) -----
+  Map<String, dynamic>? earningsSummary;
+  List<EarningRecord> earningsList = const [];
+  bool earningsLoading = false;
 
-  Future<void> loadPayouts() async {
-    payoutsLoading = true;
+  Future<void> loadEarnings() async {
+    earningsLoading = true;
     notifyListeners();
     try {
-      final results = await Future.wait([_payouts.summary(), _payouts.list()]);
-      payoutsSummary = results[0] as Map<String, dynamic>;
-      payoutsList = results[1] as List<PaymentRecord>;
+      final results = await Future.wait([_earnings.summary(), _earnings.list()]);
+      earningsSummary = results[0] as Map<String, dynamic>;
+      earningsList = results[1] as List<EarningRecord>;
     } catch (_) {
       // Keep whatever was loaded before.
     } finally {
-      payoutsLoading = false;
-      notifyListeners();
-    }
-  }
-
-  Future<void> requestPayout() async {
-    if (payoutRequesting) return;
-    payoutRequesting = true;
-    notifyListeners();
-    try {
-      final res = await _payouts.requestPayout();
-      final amount = (res['settledAmount'] as num?)?.toInt() ?? 0;
-      await loadPayouts();
-      showToast(amount == 0
-          ? (isArabic ? 'لا توجد أرباح معلّقة للتحويل' : 'Nothing pending to transfer')
-          : (isArabic ? 'تم طلب تحويل $amount د.أ' : 'Payout of $amount JOD requested'));
-    } catch (e) {
-      showToast(describeError(e));
-    } finally {
-      payoutRequesting = false;
+      earningsLoading = false;
       notifyListeners();
     }
   }

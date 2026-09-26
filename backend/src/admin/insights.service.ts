@@ -5,6 +5,7 @@ import {
   Role,
   VerificationStage,
 } from '@prisma/client';
+import { SettingsService } from '../config/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type InsightsRange = 'week' | 'month' | 'quarter';
@@ -65,7 +66,10 @@ const trend = (cur: number, prev: number) => (prev === 0 ? 0 : Math.round(((cur 
  */
 @Injectable()
 export class InsightsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private settings: SettingsService,
+  ) {}
 
   private async rows(from: Date, to: Date): Promise<Row[]> {
     const list = await this.prisma.appointment.findMany({
@@ -111,7 +115,7 @@ export class InsightsService {
     const from = new Date(to.getTime() - days * DAY_MS);
     const prevFrom = new Date(from.getTime() - days * DAY_MS);
 
-    const [cur, prev, therapists, reviews, prevReviews, settings] = await Promise.all([
+    const [cur, prev, therapists, reviews, prevReviews] = await Promise.all([
       this.rows(from, to),
       this.rows(prevFrom, from),
       this.prisma.therapistProfile.findMany({
@@ -143,10 +147,8 @@ export class InsightsService {
         where: { createdAt: { gte: prevFrom, lt: from } },
         _avg: { stars: true },
       }),
-      this.prisma.platformSetting.findMany(),
     ]);
     const byId = new Map(therapists.map((t) => [t.userId, t]));
-    const setting = (key: string) => settings.find((s) => s.key === key)?.value;
 
     // ---- KPIs with trend and a 10-bucket sparkline ----
     const spark = this.buckets(from, to, SPARK_BUCKETS);
@@ -259,7 +261,7 @@ export class InsightsService {
         select: { createdAt: true },
         orderBy: { createdAt: 'asc' },
       }),
-      this.prisma.payout.aggregate({
+      this.prisma.commission.aggregate({
         where: { status: PayoutStatus.PENDING },
         _sum: { amount: true },
         _count: { id: true },
@@ -285,7 +287,7 @@ export class InsightsService {
       },
       lowReviews.length && { kind: 'lowReviews', hot: false, count: lowReviews.length },
       pendingPayouts._count.id && {
-        kind: 'payouts',
+        kind: 'commissions',
         hot: false,
         count: pendingPayouts._count.id,
         amount: pendingPayouts._sum.amount ?? 0,
@@ -320,19 +322,17 @@ export class InsightsService {
     const paySplit = Object.entries(splitCounts)
       .filter(([, n]) => n > 0 || doneCount === 0)
       .map(([method, n]) => ({ method, count: n, pct: pct(n, doneCount) }));
-    // Same defaults the dashboard's Settings page shows before anything is saved.
-    const commission = (key: string, fallback: number) => {
-      const n = Number(setting(key));
-      return Number.isFinite(n) && setting(key) !== undefined ? n : fallback;
-    };
-    const homePct = commission('commission_home_pct', 22);
-    const onlinePct = commission('commission_online_pct', 15);
-    const revenue = done(cur).reduce((s, r) => s + (value(r) * (r.mode === 'ONLINE' ? onlinePct : homePct)) / 100, 0);
+    // Commission actually recorded for sessions completed in the period, at
+    // each booking's own rate; plus the current rates from Settings.
+    const earned = await this.prisma.commission.aggregate({
+      where: { createdAt: { gte: from, lt: to } },
+      _sum: { amount: true, baseAmount: true },
+    });
     const takeRate = {
-      homePct,
-      onlinePct,
-      revenue: Math.round(revenue),
-      effectivePct: pct(revenue, gmv(cur)),
+      homePct: await this.settings.commissionPct('HOME'),
+      onlinePct: await this.settings.commissionPct('ONLINE'),
+      revenue: earned._sum.amount ?? 0,
+      effectivePct: pct(earned._sum.amount ?? 0, earned._sum.baseAmount ?? 0),
     };
 
     // ---- Quality ----
@@ -377,20 +377,5 @@ export class InsightsService {
     };
 
     return { range, from, to, kpis, chart, areas, alerts, leaders, paySplit, takeRate, quality };
-  }
-
-  /** Marks every pending payout settled (the actual bank transfer happens
-   * outside the platform). Returns what was settled. */
-  async runPayouts() {
-    const pending = await this.prisma.payout.findMany({
-      where: { status: PayoutStatus.PENDING },
-      select: { id: true, amount: true },
-    });
-    if (!pending.length) return { settledCount: 0, settledAmount: 0 };
-    const { count } = await this.prisma.payout.updateMany({
-      where: { id: { in: pending.map((p) => p.id) }, status: PayoutStatus.PENDING },
-      data: { status: PayoutStatus.SETTLED, settledAt: new Date() },
-    });
-    return { settledCount: count, settledAmount: pending.reduce((s, p) => s + p.amount, 0) };
   }
 }

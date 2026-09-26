@@ -112,7 +112,7 @@ class ProviderWrapScreen extends StatelessWidget {
               _CollectOption(
                 selected: true,
                 title: t.providerCollectCash,
-                meta: t.providerCollectCashMeta(app.currentVisit.fee),
+                meta: t.providerCollectCashMeta(app.currentVisit.amountToCollect),
               ),
               const SizedBox(height: 24),
               PrimaryButton(

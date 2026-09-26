@@ -240,6 +240,7 @@ async function main() {
       scheduledAt: new Date(Date.now() - 5 * 86400000),
       status: AppointmentStatus.DONE,
       fee: approvedTherapist.price,
+      commissionPct: 22,
       conditionAr: 'تيبس في الرقبة',
       conditionEn: 'Neck stiffness',
       paymentCollection: PaymentCollection.CASH,
@@ -260,11 +261,14 @@ async function main() {
       },
     },
   });
-  await prisma.payout.create({
+  // Paid in cash to the therapist, who owes Khutwa the home-visit commission.
+  await prisma.commission.create({
     data: {
       therapistId: approvedTherapist.userId,
       appointmentId: doneAppointment.id,
-      amount: approvedTherapist.price,
+      baseAmount: approvedTherapist.price,
+      pct: 22,
+      amount: Math.round((approvedTherapist.price * 22) / 100),
     },
   });
   await prisma.review.create({

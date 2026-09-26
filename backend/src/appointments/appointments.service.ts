@@ -92,6 +92,11 @@ export interface WrapUpInput {
   paymentCollection: PaymentCollection;
 }
 
+/** Commission in whole JOD, rounded half up (fees are whole JOD). */
+export function commissionAmount(fee: number, pct: number) {
+  return Math.round((fee * pct) / 100);
+}
+
 const EXPIRY_SWEEP_MS = 60 * 1000;
 
 @Injectable()
@@ -182,6 +187,7 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
       if (!member) throw new NotFoundException('Family member not found');
     }
     const transportFee = mode === 'HOME' ? Math.round(await this.settings.number('travel_allowance_jod')) : 0;
+    const commissionPct = await this.settings.commissionPct(mode);
     if (input.addressId) {
       const address = await this.prisma.address.findFirst({
         where: { id: input.addressId, userId: patientId },
@@ -208,6 +214,7 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
           durationMinutes,
           fee: therapist.price,
           transportFee,
+          commissionPct,
           conditionAr: input.conditionAr,
           conditionEn: input.conditionEn,
           patientNoteAr: input.patientNoteAr,
@@ -551,8 +558,17 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
           update: { selected: true },
         });
       }
-      await tx.payout.create({
-        data: { therapistId, appointmentId: id, amount: appointment.fee },
+      // The patient paid the therapist in cash, so the therapist now owes
+      // Khutwa its cut of the session fee (transport stays with them).
+      const pct = appointment.commissionPct ?? (await this.settings.commissionPct(appointment.mode));
+      await tx.commission.create({
+        data: {
+          therapistId,
+          appointmentId: id,
+          baseAmount: appointment.fee,
+          pct,
+          amount: commissionAmount(appointment.fee, pct),
+        },
       });
       await tx.therapistProfile.update({
         where: { userId: therapistId },

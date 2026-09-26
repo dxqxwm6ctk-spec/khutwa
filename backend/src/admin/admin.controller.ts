@@ -29,9 +29,9 @@ export class AdminController {
     return this.insights.insights(r);
   }
 
-  @Post('payouts/run')
-  runPayouts() {
-    return this.insights.runPayouts();
+  @Post('commissions/:therapistId/settle')
+  settleCommissions(@Param('therapistId') therapistId: string) {
+    return this.admin.settleCommissions(therapistId);
   }
 
   @Get('appointments')

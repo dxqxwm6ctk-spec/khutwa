@@ -33,6 +33,8 @@ void main() {
   });
 
   test('home visits need an address before continuing', () {
+    // Tomorrow, so the slot is still in the future whenever the test runs.
+    app.setBookingDay(1);
     app.setBookingSlot('10:30');
     expect(app.bookingBlocker, isNotNull);
     app.setBookingAddress('addr-1');

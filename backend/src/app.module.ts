@@ -7,7 +7,7 @@ import { PlatformConfigModule } from './config/config.module';
 import { ExercisesModule } from './exercises/exercises.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PatientsModule } from './patients/patients.module';
-import { PayoutsModule } from './payouts/payouts.module';
+import { EarningsModule } from './earnings/earnings.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { TherapistsModule } from './therapists/therapists.module';
 
@@ -21,7 +21,7 @@ import { TherapistsModule } from './therapists/therapists.module';
     AppointmentsModule,
     ChatModule,
     NotificationsModule,
-    PayoutsModule,
+    EarningsModule,
     ExercisesModule,
     AdminModule,
   ],
