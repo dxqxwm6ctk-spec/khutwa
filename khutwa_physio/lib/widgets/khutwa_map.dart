@@ -176,7 +176,7 @@ class _KLiveDotState extends State<KLiveDot> with SingleTickerProviderStateMixin
             decoration: BoxDecoration(
               color: k.info,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2),
+              border: Border.all(color: k.surface, width: 2),
               boxShadow: [BoxShadow(color: k.info.withValues(alpha: .15), spreadRadius: halo)],
             ),
           ),

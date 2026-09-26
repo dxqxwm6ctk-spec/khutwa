@@ -676,7 +676,7 @@ class KErrorBlock extends StatelessWidget {
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: onRetry,
-                    style: OutlinedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: k.ink, side: BorderSide(color: k.errorLine)),
+                    style: OutlinedButton.styleFrom(backgroundColor: k.surface, foregroundColor: k.ink, side: BorderSide(color: k.errorLine)),
                     icon: const Icon(TablerIcons.refresh, size: 18),
                     label: Text(ar ? 'حاول مرة أخرى' : 'Try again'),
                   ),

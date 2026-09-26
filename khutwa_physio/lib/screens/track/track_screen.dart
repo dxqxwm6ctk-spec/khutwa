@@ -502,9 +502,9 @@ class _OnTheWay extends StatelessWidget {
                                   decoration: BoxDecoration(
                                     color: k.ink,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: Colors.white, width: 2),
+                                    border: Border.all(color: k.surface, width: 2),
                                   ),
-                                  child: const Icon(TablerIcons.home, size: 16, color: Colors.white),
+                                  child: Icon(TablerIcons.home, size: 16, color: k.bg),
                                 ),
                               ),
                             if (live != null) Marker(point: live, width: 40, height: 40, child: const KLiveDot()),

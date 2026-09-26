@@ -47,6 +47,7 @@ class _KhutwaAppState extends State<KhutwaApp> {
         debugShowCheckedModeBanner: false,
         locale: app.locale,
         theme: AppTheme.forLocale(app.locale),
+        darkTheme: AppTheme.forLocale(app.locale, brightness: Brightness.dark),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(body: Center(child: CircularProgressIndicator())),
@@ -57,6 +58,8 @@ class _KhutwaAppState extends State<KhutwaApp> {
       debugShowCheckedModeBanner: false,
       locale: app.locale,
       theme: AppTheme.forLocale(app.locale),
+      // Follows the device's light/dark setting.
+      darkTheme: AppTheme.forLocale(app.locale, brightness: Brightness.dark),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: _router,

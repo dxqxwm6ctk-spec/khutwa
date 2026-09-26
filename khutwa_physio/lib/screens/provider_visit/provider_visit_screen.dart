@@ -188,9 +188,9 @@ class _ProviderVisitScreenState extends State<ProviderVisitScreen> {
                                     decoration: BoxDecoration(
                                       color: k.ink,
                                       borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(color: Colors.white, width: 2),
+                                      border: Border.all(color: k.surface, width: 2),
                                     ),
-                                    child: const Icon(TablerIcons.home, size: 16, color: Colors.white),
+                                    child: Icon(TablerIcons.home, size: 16, color: k.bg),
                                   ),
                                 ),
                               ]),

@@ -121,7 +121,7 @@ class _ProviderTodayScreenState extends State<ProviderTodayScreen> {
                       height: 22,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: k.clay, shape: BoxShape.circle),
-                      child: Text('${requests.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white)),
+                      child: Text('${requests.length}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: k.surface)),
                     ),
                   ],
                 ),
