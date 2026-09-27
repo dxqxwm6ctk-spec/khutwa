@@ -250,10 +250,14 @@ class _Row extends StatelessWidget {
                 ],
               ),
             ),
-            if (meta.isNotEmpty)
-              Flexible(
-                child: Text(meta, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: metaColor ?? k.ink3)),
+            if (meta.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              // The label gets the room; a long value is cut short instead.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: metaColor ?? k.ink3)),
               ),
+            ],
             if (onTap != null && !destructive) ...[
               const SizedBox(width: 8),
               Icon(kForwardIcon(context), size: 18, color: k.ink3),

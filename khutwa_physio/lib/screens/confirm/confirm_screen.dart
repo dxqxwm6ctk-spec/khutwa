@@ -94,7 +94,7 @@ class ConfirmScreen extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: k.ink,
                   minimumSize: const Size.fromHeight(48),
-                  textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                  textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w500),
                 ),
                 onPressed: () => context.go('/home'),
                 child: Text(t.backToHome),

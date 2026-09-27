@@ -35,7 +35,7 @@ class WelcomeScreen extends StatelessWidget {
                       minimumSize: const Size(44, 36),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
+                      textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 14, fontWeight: FontWeight.w400),
                     ),
                     onPressed: () => app.setLanguage(app.isArabic ? 'en' : 'ar'),
                     child: Text(app.isArabic ? 'English' : 'عربي'),
@@ -63,7 +63,7 @@ class WelcomeScreen extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: k.ink,
                   minimumSize: const Size.fromHeight(48),
-                  textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                  textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w500),
                 ),
                 onPressed: () => context.go('/home'),
                 child: Text(t.continueAsGuest),

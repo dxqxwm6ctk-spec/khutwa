@@ -161,7 +161,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneEntrySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'We\'ll text you a 6-digit code.'**
+  /// **'We\'ll send you a 6-digit code on WhatsApp or by text.'**
   String get phoneEntrySubtitle;
 
   /// No description provided for @sendCode.

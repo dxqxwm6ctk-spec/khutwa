@@ -36,6 +36,9 @@ class TrackScreen extends StatefulWidget {
 class _TrackScreenState extends State<TrackScreen> {
   Timer? _poll;
 
+  /// Opened with no booking picked and the patient has none coming up.
+  bool _nothingToTrack = false;
+
   @override
   void initState() {
     super.initState();
@@ -44,7 +47,7 @@ class _TrackScreenState extends State<TrackScreen> {
       if (app.selectedProviderDetail == null && app.selectedProviderId.isNotEmpty) {
         app.loadSelectedProvider();
       }
-      app.loadTrackedAppointment();
+      _pickBookingIfNeeded(app);
       app.loadConfig();
     });
     // Refresh every 10 s: the timeline follows the therapist's actions, and
@@ -52,6 +55,21 @@ class _TrackScreenState extends State<TrackScreen> {
     _poll = Timer.periodic(const Duration(seconds: 10), (_) {
       if (mounted) pv.Provider.of<AppState>(context, listen: false).loadTrackedAppointment();
     });
+  }
+
+  /// Opened without a booking picked (after a refresh or from a link):
+  /// follow the patient's next upcoming one.
+  Future<void> _pickBookingIfNeeded(AppState app) async {
+    if (app.trackedAppointmentId == null) {
+      await app.loadBookings();
+      final next = app.upcomingBookings.firstOrNull;
+      if (next == null) {
+        if (mounted) setState(() => _nothingToTrack = true);
+        return;
+      }
+      app.openTracking(next.id, next.providerId);
+    }
+    await app.loadTrackedAppointment();
   }
 
   @override
@@ -66,6 +84,22 @@ class _TrackScreenState extends State<TrackScreen> {
   Widget build(BuildContext context) {
     final app = pv.Provider.of<AppState>(context);
     final a = app.trackedAppointment;
+    if (a == null && _nothingToTrack) {
+      final t = AppLocalizations.of(context)!;
+      return Scaffold(
+        appBar: KTopBar(onBack: _back),
+        body: Padding(
+          padding: const EdgeInsets.only(top: 80),
+          child: KEmptyState(
+            icon: TablerIcons.calendar,
+            title: t.noBookingsTitle,
+            body: t.noBookingsBody,
+            actionLabel: t.findTherapist,
+            onAction: () => context.go('/search'),
+          ),
+        ),
+      );
+    }
     if (a == null) {
       return Scaffold(
         appBar: KTopBar(onBack: _back),

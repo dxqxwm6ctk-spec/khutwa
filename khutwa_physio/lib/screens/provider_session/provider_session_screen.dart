@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
+import '../../widgets/no_visit_open.dart';
 
 /// The label for a pain score (0–10) in the four bands of the design.
 String painBand(AppLocalizations t, int score, {bool reassess = false}) => switch (score) {
@@ -48,6 +49,7 @@ class _ProviderSessionScreenState extends State<ProviderSessionScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
+    if (app.currentVisit.appointmentId.isEmpty) return const NoVisitOpen();
     final k = context.k;
     final ar = app.isArabic;
     final v = app.currentVisit;

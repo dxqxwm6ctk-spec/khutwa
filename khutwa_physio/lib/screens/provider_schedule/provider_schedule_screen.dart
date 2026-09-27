@@ -10,7 +10,8 @@ import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
 
-/// The grid shows 8 am to 8 pm at 28 px per hour.
+/// The grid shows 8 am to 8 pm at 28 px per hour, and grows to fit any
+/// visit that week that starts earlier or ends later.
 const _firstHour = 8;
 const _lastHour = 20;
 const _hourHeight = 28.0;
@@ -227,10 +228,18 @@ class _WeekGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = context.k;
-    const hours = _lastHour - _firstHour;
-    const height = hours * _hourHeight;
+    var firstHour = _firstHour, lastHour = _lastHour;
+    for (final v in visits.values.expand((l) => l)) {
+      final at = v.scheduledAt;
+      if (at == null) continue;
+      final end = at.hour + (at.minute + v.durationMinutes) / 60;
+      if (at.hour < firstHour) firstHour = at.hour;
+      if (end > lastHour) lastHour = end.ceil().clamp(_lastHour, 24);
+    }
+    final hours = lastHour - firstHour;
+    final height = hours * _hourHeight;
 
-    double top(DateTime at) => ((at.hour + at.minute / 60) - _firstHour).clamp(0, hours) * _hourHeight;
+    double top(DateTime at) => ((at.hour + at.minute / 60) - firstHour).clamp(0, hours) * _hourHeight;
 
     return SizedBox(
       height: height,
@@ -241,9 +250,9 @@ class _WeekGrid extends StatelessWidget {
             width: 28,
             child: Stack(
               children: [
-                for (var h = _firstHour; h < _lastHour; h++)
+                for (var h = firstHour; h < lastHour; h++)
                   Positioned(
-                    top: (h - _firstHour) * _hourHeight - 1,
+                    top: (h - firstHour) * _hourHeight - 1,
                     left: 0,
                     right: 0,
                     child: Text('${h % 12 == 0 ? 12 : h % 12}', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: k.ink3)),
@@ -268,7 +277,7 @@ class _WeekGrid extends StatelessWidget {
                           final dayStart = DateTime(days[d].year, days[d].month, days[d].day);
                           final from = b.$2.isBefore(dayStart) ? dayStart : b.$2;
                           final dayEnd = dayStart.add(const Duration(days: 1));
-                          final to = b.$3.isAfter(dayEnd) ? DateTime(dayStart.year, dayStart.month, dayStart.day, _lastHour) : b.$3;
+                          final to = b.$3.isAfter(dayEnd) ? DateTime(dayStart.year, dayStart.month, dayStart.day, lastHour) : b.$3;
                           final y = top(from), h = (top(to) - y).clamp(8.0, height);
                           return Positioned(
                             top: y,

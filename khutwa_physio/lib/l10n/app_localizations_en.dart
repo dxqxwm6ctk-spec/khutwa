@@ -40,7 +40,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneEntryTitle => 'Enter your mobile number';
 
   @override
-  String get phoneEntrySubtitle => 'We\'ll text you a 6-digit code.';
+  String get phoneEntrySubtitle =>
+      'We\'ll send you a 6-digit code on WhatsApp or by text.';
 
   @override
   String get sendCode => 'Send code';

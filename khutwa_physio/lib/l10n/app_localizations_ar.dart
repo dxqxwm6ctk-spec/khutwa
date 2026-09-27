@@ -40,7 +40,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get phoneEntryTitle => 'أدخل رقم هاتفك';
 
   @override
-  String get phoneEntrySubtitle => 'سنرسل لك رمز تحقق من 6 أرقام برسالة نصية.';
+  String get phoneEntrySubtitle =>
+      'سنرسل لك رمز تحقق من 6 أرقام على واتساب أو برسالة نصية.';
 
   @override
   String get sendCode => 'إرسال الرمز';

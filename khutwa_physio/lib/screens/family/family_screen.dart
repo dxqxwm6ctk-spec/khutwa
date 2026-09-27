@@ -147,7 +147,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 14),
                                 backgroundColor: k.accentSoft,
                                 foregroundColor: k.accentStrong,
-                                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
                               ),
                               onPressed: () {
                                 app.selectFamilyMember(members[i].id);
