@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { IconCheck, IconFileAlert, IconLock, IconRosetteDiscountCheck } from '@tabler/icons-react';
+import { IconCheck, IconFileAlert, IconFileTypePdf, IconLock, IconPhoto, IconRosetteDiscountCheck } from '@tabler/icons-react';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
 import { useApi } from '../lib/useApi';
-import { fetchSettings, fetchVerificationQueue, updateSettings, updateVerificationStage, type VerificationStage } from '../lib/adminApi';
+import { documentLink, fetchSettings, fetchVerificationQueue, updateSettings, updateVerificationStage, type VerificationStage } from '../lib/adminApi';
 import { ago, currency, dayMonth, initialsOf, localPhone } from '../lib/format';
 import { checkedItems, checklistKey } from '../lib/followUps';
 import { Avatar, Button, Card, EmptyState, ErrorBanner, Skeleton } from '../components/ui';
-import type { ApiSettings, ApiVerificationQueueItem } from '../types';
+import type { ApiSettings, ApiTherapistDocument, ApiVerificationQueueItem } from '../types';
 
 type Stage = 'NEW' | 'REVIEW' | 'DOCS_MISSING';
 
@@ -227,7 +227,9 @@ export function Verify() {
               ))}
             </div>
 
-            <Card className="flex max-w-[560px] flex-col px-[18px] py-4">
+            <div className="grid items-start gap-5 wide:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <Documents docs={sel.documents ?? []} />
+            <Card className="flex flex-col px-[18px] py-4">
               <div className="flex items-center justify-between pb-2">
                 <span className="text-base font-semibold">{pick(['قائمة التحقق', 'Checklist'])}</span>
                 <span dir="ltr" className="text-[13px] font-semibold">
@@ -253,9 +255,80 @@ export function Verify() {
                 {complete ? pick(['كل البنود مكتملة — يمكن القبول والتفعيل.', 'Every item is done — ready to approve.']) : pick(['يتفعّل زر القبول بعد إكمال كل البنود.', 'Approve unlocks once every item is done.'])}
               </span>
             </Card>
+            </div>
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+const docKinds: Record<ApiTherapistDocument['kind'], [string, string]> = {
+  LICENSE: ['رخصة مزاولة المهنة', 'Practising licence'],
+  ID: ['الهوية الشخصية', 'National ID'],
+  DEGREE: ['الشهادة الجامعية', 'Degree certificate'],
+  CLEARANCE: ['شهادة عدم محكومية', 'Criminal-record clearance'],
+  OTHER: ['مستند آخر', 'Other document'],
+};
+
+const fileSize = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`);
+
+/** The therapist's uploaded papers; each card opens the file in a new tab. */
+function Documents({ docs }: { docs: ApiTherapistDocument[] }) {
+  const { pick } = useLang();
+  const { showToast } = useToast();
+
+  const open = async (d: ApiTherapistDocument) => {
+    // Open the tab now (inside the click) so it isn't blocked, then point it at the signed link.
+    const tab = window.open('', '_blank');
+    try {
+      const { url } = await documentLink(d.id);
+      if (tab) tab.location.href = url;
+      else window.location.assign(url);
+    } catch (e) {
+      tab?.close();
+      showToast(e instanceof Error ? e.message : pick(['تعذّر فتح المستند', 'Could not open the document']), { tone: 'error' });
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <span className="text-base font-semibold">{pick(['المستندات', 'Documents'])}</span>
+      {docs.length === 0 ? (
+        <Card className="px-5 py-8 text-center text-sm text-ink-2">
+          {pick(['لم يرفع المعالج أي مستند بعد. يرفعها من تطبيق المعالج (حسابي ← الترخيص).', 'No documents yet. Therapists upload them in their app (Me → Licence).'])}
+        </Card>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          {docs.map((d) => {
+            const Ico = d.mimeType === 'application/pdf' ? IconFileTypePdf : IconPhoto;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => void open(d)}
+                className="overflow-hidden rounded-[10px] border border-line bg-surface text-start hover:border-line-strong"
+              >
+                <div
+                  className="flex h-[110px] items-end justify-between p-2"
+                  style={{ background: 'repeating-linear-gradient(135deg, var(--color-surface-sunken) 0 8px, #e8e4dc 8px 16px)' }}
+                >
+                  <span dir="auto" className="max-w-[80%] truncate rounded-[3px] bg-white/85 px-1.5 py-0.5 text-[11px] font-medium text-ink-2">
+                    {d.name}
+                  </span>
+                  <Ico size={20} stroke={1.6} className="text-ink-2" />
+                </div>
+                <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                  <span className="truncate text-sm font-medium">{pick(docKinds[d.kind] ?? docKinds.OTHER)}</span>
+                  <span dir="ltr" className="shrink-0 text-xs text-ink-3">
+                    {fileSize(d.sizeBytes)}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

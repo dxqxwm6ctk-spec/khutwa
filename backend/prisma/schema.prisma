@@ -127,6 +127,7 @@ model TherapistProfile {
   payouts      Payout[]
   commissions  Commission[]
   blocks       TherapistBlock[]
+  documents    TherapistDocument[]
 
   @@index([category])
   @@index([verificationStage])
@@ -462,4 +463,22 @@ model ServiceZone {
   nameEn    String
   active    Boolean @default(true)
   sortOrder Int     @default(0)
+}
+
+/// Papers a therapist uploads for verification (licence, ID, degree,
+/// criminal-record clearance). Bytes stay in Postgres and are served through
+/// short-lived signed links to the therapist and to admins only.
+model TherapistDocument {
+  id          String           @id @default(cuid())
+  therapistId String
+  therapist   TherapistProfile @relation(fields: [therapistId], references: [userId], onDelete: Cascade)
+  /// LICENSE, ID, DEGREE, CLEARANCE or OTHER.
+  kind        String
+  name        String
+  mimeType    String
+  sizeBytes   Int
+  data        Bytes
+  createdAt   DateTime         @default(now())
+
+  @@index([therapistId])
 }

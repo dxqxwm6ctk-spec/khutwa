@@ -1,4 +1,4 @@
-import { api } from './api';
+import { API_BASE, api } from './api';
 import type {
   ApiAppointment,
   ApiAppointmentStatus,
@@ -26,6 +26,12 @@ export function updateVerificationStage(therapistId: string, stage: Verification
 }
 
 /** [month] is "YYYY-MM"; balances are always what is outstanding now. */
+/** A 10-minute URL that opens a therapist's document without a login. */
+export async function documentLink(documentId: string) {
+  const { url } = await api.post<{ url: string }>(`/api/admin/documents/${documentId}/link`, {});
+  return { url: `${API_BASE}${url}` };
+}
+
 export function fetchFinance(month?: string) {
   return api.get<ApiFinance>(`/api/admin/finance${month ? `?month=${month}` : ''}`);
 }

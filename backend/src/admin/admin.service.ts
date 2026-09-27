@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { AppointmentStatus, PayoutStatus, Prisma, Role, VerificationStage } from '@prisma/client';
 import { normalizeJordanPhone } from '../auth/auth.service';
 import { monthRange } from '../config/month';
+import { DOCUMENT_META_SELECT } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const ADMIN_APPOINTMENT_INCLUDE = {
@@ -64,7 +65,10 @@ export class AdminService {
           in: [VerificationStage.NEW, VerificationStage.REVIEW, VerificationStage.DOCS_MISSING],
         },
       },
-      include: { user: { select: { id: true, name: true, phone: true, createdAt: true } } },
+      include: {
+        user: { select: { id: true, name: true, phone: true, createdAt: true } },
+        documents: { select: DOCUMENT_META_SELECT, orderBy: { createdAt: 'asc' } },
+      },
       orderBy: { userId: 'asc' },
     });
   }

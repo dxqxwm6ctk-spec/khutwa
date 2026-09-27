@@ -151,6 +151,7 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
                   label: t.rowLicense,
                   meta: app.myVerified ? t.licenseVerified : t.licensePending,
                   metaColor: app.myVerified ? k.accentStrong : k.warning,
+                  onTap: () => context.push('/provider/documents'),
                 ),
                 _Row(icon: TablerIcons.building_bank, label: t.rowBank, meta: _meta(raw, 'bank', ar)),
               ],

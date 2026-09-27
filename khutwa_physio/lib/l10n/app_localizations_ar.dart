@@ -1960,6 +1960,46 @@ class AppLocalizationsAr extends AppLocalizations {
   String get licensePending => 'قيد المراجعة';
 
   @override
+  String get documentsTitle => 'الترخيص والمستندات';
+
+  @override
+  String get documentsIntro =>
+      'ارفع صوراً واضحة أو ملفات PDF. يراجعها فريق خِطوة قبل ظهور ملفك للمرضى.';
+
+  @override
+  String get docLicense => 'رخصة مزاولة المهنة';
+
+  @override
+  String get docId => 'الهوية الشخصية';
+
+  @override
+  String get docDegree => 'الشهادة الجامعية';
+
+  @override
+  String get docClearance => 'شهادة عدم محكومية';
+
+  @override
+  String get docOther => 'مستندات أخرى';
+
+  @override
+  String get docNotUploaded => 'لم يُرفع بعد';
+
+  @override
+  String get docUpload => 'رفع';
+
+  @override
+  String get docAddOther => 'إضافة مستند';
+
+  @override
+  String get docUploaded => 'مرفوع';
+
+  @override
+  String get docRemoveConfirm => 'حذف هذا المستند؟';
+
+  @override
+  String get delete => 'حذف';
+
+  @override
   String get rowBank => 'الحساب البنكي';
 
   @override

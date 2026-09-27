@@ -233,6 +233,43 @@ describe('Booking lifecycle (e2e)', () => {
     await http().post('/api/admin/zones').set(admin.auth).send({ nameAr: own.areaAr, nameEn: 'dup' }).expect(409);
   });
 
+  it('lets a therapist upload verification documents that only admins can open', async () => {
+    const applicant = await login(app, PHONES.unapprovedTherapist, 'THERAPIST');
+    await prisma.therapistProfile.update({ where: { userId: applicant.userId }, data: { verificationStage: 'DOCS_MISSING' } });
+    const pdf = Buffer.from('%PDF-1.4\n%licence\n');
+
+    const doc = await http()
+      .post('/api/therapists/me/documents')
+      .set(applicant.auth)
+      .field('kind', 'LICENSE')
+      .attach('file', pdf, { filename: 'رخصة.pdf', contentType: 'application/pdf' })
+      .expect(201);
+    expect(doc.body).toMatchObject({ kind: 'LICENSE', name: 'رخصة.pdf', sizeBytes: pdf.length });
+    expect(doc.body).not.toHaveProperty('data');
+    await http().post('/api/therapists/me/documents').set(applicant.auth).field('kind', 'PASSPORT')
+      .attach('file', pdf, { filename: 'x.pdf', contentType: 'application/pdf' }).expect(400);
+    await http().post('/api/therapists/me/documents').set(patient.auth).field('kind', 'ID')
+      .attach('file', pdf, { filename: 'x.pdf', contentType: 'application/pdf' }).expect(403);
+
+    // Uploading moves a "documents missing" application back to review.
+    const queue = await http().get('/api/admin/verification-queue').set(admin.auth).expect(200);
+    const app1 = queue.body.find((a: { userId: string }) => a.userId === applicant.userId);
+    expect(app1.verificationStage).toBe('REVIEW');
+    expect(app1.documents).toEqual([expect.objectContaining({ id: doc.body.id, kind: 'LICENSE' })]);
+
+    const link = await http().post(`/api/admin/documents/${doc.body.id}/link`).set(admin.auth).expect(201);
+    const file = await http().get(link.body.url).expect(200);
+    expect(Buffer.compare(file.body as Buffer, pdf)).toBe(0);
+    await http().post(`/api/admin/documents/${doc.body.id}/link`).set(applicant.auth).expect(403);
+    await http().post(`/api/therapists/me/documents/${doc.body.id}/link`).set(therapist.auth).expect(404);
+    await http().post(`/api/therapists/me/documents/${doc.body.id}/link`).set(applicant.auth).expect(201);
+
+    expect((await http().get('/api/therapists/me/documents').set(applicant.auth).expect(200)).body).toHaveLength(1);
+    await http().delete(`/api/therapists/me/documents/${doc.body.id}`).set(therapist.auth).expect(404);
+    await http().delete(`/api/therapists/me/documents/${doc.body.id}`).set(applicant.auth).expect(200);
+    await prisma.therapistProfile.update({ where: { userId: applicant.userId }, data: { verificationStage: 'NEW' } });
+  });
+
   it('manages the dashboard team and revokes access at once', async () => {
     const phone = '+962791112233';
     await prisma.user.deleteMany({ where: { phone } });

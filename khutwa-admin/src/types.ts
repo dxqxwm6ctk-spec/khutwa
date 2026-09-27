@@ -76,6 +76,17 @@ export interface ApiVerificationQueueItem {
   licenseNumber: string | null;
   verificationStage: 'NEW' | 'REVIEW' | 'DOCS_MISSING' | 'APPROVED' | 'REJECTED';
   user: { id: string; name: string; phone: string; createdAt: string };
+  /** Papers the therapist uploaded (metadata only). */
+  documents: ApiTherapistDocument[];
+}
+
+export interface ApiTherapistDocument {
+  id: string;
+  kind: 'LICENSE' | 'ID' | 'DEGREE' | 'CLEARANCE' | 'OTHER';
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
 }
 
 /** GET /api/admin/finance — the commission ledger. */

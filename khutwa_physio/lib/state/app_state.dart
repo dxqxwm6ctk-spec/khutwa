@@ -16,10 +16,12 @@ import '../data/earnings_repository.dart';
 import '../data/exercises_repository.dart';
 import '../data/notifications_repository.dart';
 import '../data/patients_repository.dart';
+import '../data/documents_repository.dart';
 import '../data/therapists_repository.dart';
 import '../models/booking.dart';
 import '../models/visit_stage.dart';
 import '../models/chat_message.dart';
+import '../models/therapist_document.dart';
 import '../models/address.dart';
 import '../models/exercise.dart';
 import '../models/family_member.dart';
@@ -43,6 +45,7 @@ enum UserRole { patient, therapist }
 class AppState extends ChangeNotifier {
   AppState() {
     _therapists = TherapistsRepository(api);
+    _documents = DocumentsRepository(api);
     _appointments = AppointmentsRepository(api);
     _patients = PatientsRepository(api);
     _chat = ChatRepository(api);
@@ -66,6 +69,7 @@ class AppState extends ChangeNotifier {
 
   final ApiClient api = ApiClient();
   late final TherapistsRepository _therapists;
+  late final DocumentsRepository _documents;
   late final AppointmentsRepository _appointments;
   late final PatientsRepository _patients;
   late final ChatRepository _chat;
@@ -219,6 +223,7 @@ class AppState extends ChangeNotifier {
     myProfile = null;
     myProfileRaw = null;
     myVerified = false;
+    myDocuments = const [];
     earningsSummary = null;
     earningsList = const [];
     earningsMonth = DateTime(DateTime.now().year, DateTime.now().month);
@@ -1748,6 +1753,65 @@ class AppState extends ChangeNotifier {
   void setDay(int i) {
     selectedDay = i;
     notifyListeners();
+  }
+
+  // ----- therapist verification documents -----
+  List<TherapistDocument> myDocuments = const [];
+  bool myDocumentsLoading = false;
+
+  Future<void> loadMyDocuments() async {
+    myDocumentsLoading = true;
+    notifyListeners();
+    try {
+      myDocuments = await _documents.list();
+    } catch (e) {
+      showToast(describeError(e));
+    } finally {
+      myDocumentsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Uploads a document of [kind]; returns false (with a toast) on failure.
+  Future<bool> uploadMyDocument(String kind, {required List<int> bytes, required String name}) async {
+    final ext = name.split('.').last.toLowerCase();
+    final mime = switch (ext) {
+      'pdf' => 'application/pdf',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'heic' => 'image/heic',
+      _ => 'image/jpeg',
+    };
+    try {
+      final doc = await _documents.upload(kind: kind, bytes: bytes, filename: name, mimeType: mime);
+      myDocuments = [...myDocuments, doc];
+      notifyListeners();
+      // An application waiting on documents goes back to review.
+      loadMyProfile();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  Future<void> deleteMyDocument(String id) async {
+    try {
+      await _documents.delete(id);
+      myDocuments = myDocuments.where((d) => d.id != id).toList();
+      notifyListeners();
+    } catch (e) {
+      showToast(describeError(e));
+    }
+  }
+
+  Future<String?> myDocumentLink(String id) async {
+    try {
+      return '$apiBase${await _documents.link(id)}';
+    } catch (e) {
+      showToast(describeError(e));
+      return null;
+    }
   }
 
   // ----- therapist earnings (cash collected, commission owed) -----

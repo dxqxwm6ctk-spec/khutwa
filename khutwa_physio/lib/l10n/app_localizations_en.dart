@@ -1972,6 +1972,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get licensePending => 'Under review';
 
   @override
+  String get documentsTitle => 'Licence and documents';
+
+  @override
+  String get documentsIntro =>
+      'Upload clear photos or PDFs. The Khutwa team reviews them before your profile appears to patients.';
+
+  @override
+  String get docLicense => 'Practising licence';
+
+  @override
+  String get docId => 'National ID';
+
+  @override
+  String get docDegree => 'Degree certificate';
+
+  @override
+  String get docClearance => 'Criminal-record clearance';
+
+  @override
+  String get docOther => 'Other documents';
+
+  @override
+  String get docNotUploaded => 'Not uploaded yet';
+
+  @override
+  String get docUpload => 'Upload';
+
+  @override
+  String get docAddOther => 'Add a document';
+
+  @override
+  String get docUploaded => 'Uploaded';
+
+  @override
+  String get docRemoveConfirm => 'Remove this document?';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
   String get rowBank => 'Bank account';
 
   @override

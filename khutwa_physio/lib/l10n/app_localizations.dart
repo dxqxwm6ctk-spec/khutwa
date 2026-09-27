@@ -3632,6 +3632,84 @@ abstract class AppLocalizations {
   /// **'Under review'**
   String get licensePending;
 
+  /// No description provided for @documentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence and documents'**
+  String get documentsTitle;
+
+  /// No description provided for @documentsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload clear photos or PDFs. The Khutwa team reviews them before your profile appears to patients.'**
+  String get documentsIntro;
+
+  /// No description provided for @docLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'Practising licence'**
+  String get docLicense;
+
+  /// No description provided for @docId.
+  ///
+  /// In en, this message translates to:
+  /// **'National ID'**
+  String get docId;
+
+  /// No description provided for @docDegree.
+  ///
+  /// In en, this message translates to:
+  /// **'Degree certificate'**
+  String get docDegree;
+
+  /// No description provided for @docClearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Criminal-record clearance'**
+  String get docClearance;
+
+  /// No description provided for @docOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other documents'**
+  String get docOther;
+
+  /// No description provided for @docNotUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not uploaded yet'**
+  String get docNotUploaded;
+
+  /// No description provided for @docUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get docUpload;
+
+  /// No description provided for @docAddOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a document'**
+  String get docAddOther;
+
+  /// No description provided for @docUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded'**
+  String get docUploaded;
+
+  /// No description provided for @docRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this document?'**
+  String get docRemoveConfirm;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
   /// No description provided for @rowBank.
   ///
   /// In en, this message translates to:
