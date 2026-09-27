@@ -66,6 +66,8 @@ describe('WhatsApp notifications via OpenWA (e2e)', () => {
     const patient = await login(app, PHONES.patient, 'PATIENT');
     const admin = await login(app, PHONES.admin);
     const outbox = app.get(WhatsappOutboxService);
+    // The platform health check answers without auth.
+    expect((await request(app.getHttpServer()).get('/api/health').expect(200)).body).toEqual({ ok: true });
 
     // Not configured: nothing is sent, and the dashboard says so.
     expect(await outbox.tick()).toBe(0);

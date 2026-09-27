@@ -42,5 +42,6 @@
 
 ## 5. للنشر
 
+- دليل النشر الكامل على Railway أو Heroku (مع OpenWA لواتساب): `docs/DEPLOYMENT.md`.
 - كل العمل على الفرع `claude/new-session-w2nnrs`، ولم يُدمج في الفرع الرئيسي بعد. يحتاج Pull Request ومراجعة ثم دمج.
-- بعد الدمج: `prisma migrate deploy` على السيرفر. في هذه المرحلة أربع migrations جديدة: `user_name_en`، `chat_read_and_attachments`، `therapist_documents`، `home_plan_dose_and_categories`.
+- الـ migrations تُطبّق تلقائياً عند كل نشر (Railway: `docker-entrypoint.sh`، Heroku: مرحلة `release` في `backend/Procfile`).

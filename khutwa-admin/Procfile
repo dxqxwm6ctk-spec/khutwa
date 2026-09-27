@@ -1,0 +1,4 @@
+# Heroku (Node buildpack, with APP_BASE=khutwa-admin on the monorepo
+# buildpack). `npm run build` runs during the build with the VITE_API_URL
+# config var; this only serves the result, with SPA fallback (-s).
+web: npx serve -s dist -l $PORT

@@ -9,12 +9,71 @@ import {
 
 const prisma = new PrismaClient();
 
+async function seedExercises() {
+  const protocolExercisesData = [
+    { titleAr: 'تمدد أوتار الركبة', titleEn: 'Hamstring stretch', metaAr: '3 مجموعات × 30 ثانية', metaEn: '3 sets x 30s', kind: 'PROTOCOL', category: 'KNEE', sets: 3, holdSeconds: 30 },
+    { titleAr: 'تحريك مفصل الركبة', titleEn: 'Knee mobilization', metaAr: '3 مجموعات × 10 تكرار', metaEn: '3 sets x 10 reps', kind: 'PROTOCOL', category: 'KNEE', sets: 3, reps: 10 },
+    { titleAr: 'تقوية عضلات أسفل الظهر', titleEn: 'Lower back strengthening', metaAr: '3 مجموعات × 12 تكرار', metaEn: '3 sets x 12 reps', kind: 'PROTOCOL', category: 'BACK', sets: 3, reps: 12 },
+    { titleAr: 'تمارين توازن', titleEn: 'Balance exercises', metaAr: '3 مجموعات × 45 ثانية', metaEn: '3 sets x 45s', kind: 'PROTOCOL', category: 'BALANCE', sets: 3, holdSeconds: 45 },
+    { titleAr: 'تمدد عضلات الكتف', titleEn: 'Shoulder stretch', metaAr: '2 مجموعة × 30 ثانية', metaEn: '2 sets x 30s', kind: 'PROTOCOL', category: 'SHOULDER', sets: 2, holdSeconds: 30 },
+    { titleAr: 'تمارين التنفس العميق', titleEn: 'Deep breathing exercises', metaAr: '5 دقائق', metaEn: '5 minutes', kind: 'PROTOCOL', category: 'GENERAL' },
+  ];
+  const homePlanExercisesData = [
+    { titleAr: 'مشي يومي خفيف', titleEn: 'Daily light walking', metaAr: '15-20 دقيقة يومياً', metaEn: '15-20 min daily', kind: 'HOME_PLAN', category: 'GENERAL', timesPerDay: 1 },
+    { titleAr: 'تمدد الظهر السفلي', titleEn: 'Lower back stretch', metaAr: '2 مجموعة × 30 ثانية', metaEn: '2 sets x 30s', kind: 'HOME_PLAN', category: 'BACK', sets: 2, holdSeconds: 30, timesPerDay: 2 },
+    { titleAr: 'رفع الساق المستقيمة', titleEn: 'Straight leg raise', metaAr: '3 مجموعات × 10 تكرار', metaEn: '3 sets x 10 reps', kind: 'HOME_PLAN', category: 'KNEE', sets: 3, reps: 10, timesPerDay: 2 },
+    { titleAr: 'تمارين كرسي للتوازن', titleEn: 'Chair balance exercises', metaAr: '2 مجموعة × 1 دقيقة', metaEn: '2 sets x 1 min', kind: 'HOME_PLAN', category: 'BALANCE', sets: 2, holdSeconds: 60, timesPerDay: 1 },
+  ];
+  // (The fuller home-plan library is inserted by the
+  // 20260927120000_home_plan_dose_and_categories migration.)
+  const exercises: { id: string }[] = [];
+  for (const e of [...protocolExercisesData, ...homePlanExercisesData]) {
+    const created = await prisma.exercise.create({ data: e });
+    exercises.push(created);
+  }
+
+  return exercises;
+}
+
+/** "0791234567" / "+962791234567" / "791234567" -> "+962791234567". */
+function jordanPhone(raw: string): string | null {
+  let d = raw.replace(/\D/g, '');
+  if (d.startsWith('962')) d = d.slice(3);
+  if (d.startsWith('0')) d = d.slice(1);
+  return /^7\d{8}$/.test(d) ? `+962${d}` : null;
+}
+
+/**
+ * Runs once, on an empty database (no users yet).
+ *
+ * Production (NODE_ENV=production) gets only what a real launch needs: the
+ * exercise library and the first admin, from ADMIN_PHONE / ADMIN_NAME. The
+ * demo accounts, therapists and bookings below are for development, or for
+ * a staging deploy with SEED_DEMO=true. (Service districts and the fuller
+ * home-plan library come from migrations.)
+ */
 async function main() {
   const existing = await prisma.user.count();
   if (existing > 0) {
     console.log('Seed already applied, skipping.');
     return;
   }
+
+  const demo = process.env.SEED_DEMO === 'true' || process.env.NODE_ENV !== 'production';
+  if (!demo) {
+    const phone = jordanPhone(process.env.ADMIN_PHONE ?? '');
+    if (!phone) {
+      // Nothing is written, so the next deploy tries again once it is set.
+      console.warn('ADMIN_PHONE is not set (or not a Jordanian mobile) — set it to create the first dashboard admin.');
+      return;
+    }
+    await seedExercises();
+    await prisma.user.create({ data: { phone, name: process.env.ADMIN_NAME?.trim() || 'Admin', role: Role.ADMIN } });
+    console.log(`Seed completed: admin ${phone} can sign in to the dashboard with a WhatsApp/SMS code.`);
+    return;
+  }
+
+  await seedExercises();
 
   // ============== Admin + test patient ==============
   const admin = await prisma.user.create({
@@ -191,29 +250,6 @@ async function main() {
     therapists.push({ userId: user.id, name: t.name, price: t.price });
   }
   const approvedTherapist = therapists[0]; // د. عمر الشريف — APPROVED
-
-  // ============== Exercises ==============
-  const protocolExercisesData = [
-    { titleAr: 'تمدد أوتار الركبة', titleEn: 'Hamstring stretch', metaAr: '3 مجموعات × 30 ثانية', metaEn: '3 sets x 30s', kind: 'PROTOCOL', category: 'KNEE', sets: 3, holdSeconds: 30 },
-    { titleAr: 'تحريك مفصل الركبة', titleEn: 'Knee mobilization', metaAr: '3 مجموعات × 10 تكرار', metaEn: '3 sets x 10 reps', kind: 'PROTOCOL', category: 'KNEE', sets: 3, reps: 10 },
-    { titleAr: 'تقوية عضلات أسفل الظهر', titleEn: 'Lower back strengthening', metaAr: '3 مجموعات × 12 تكرار', metaEn: '3 sets x 12 reps', kind: 'PROTOCOL', category: 'BACK', sets: 3, reps: 12 },
-    { titleAr: 'تمارين توازن', titleEn: 'Balance exercises', metaAr: '3 مجموعات × 45 ثانية', metaEn: '3 sets x 45s', kind: 'PROTOCOL', category: 'BALANCE', sets: 3, holdSeconds: 45 },
-    { titleAr: 'تمدد عضلات الكتف', titleEn: 'Shoulder stretch', metaAr: '2 مجموعة × 30 ثانية', metaEn: '2 sets x 30s', kind: 'PROTOCOL', category: 'SHOULDER', sets: 2, holdSeconds: 30 },
-    { titleAr: 'تمارين التنفس العميق', titleEn: 'Deep breathing exercises', metaAr: '5 دقائق', metaEn: '5 minutes', kind: 'PROTOCOL', category: 'GENERAL' },
-  ];
-  const homePlanExercisesData = [
-    { titleAr: 'مشي يومي خفيف', titleEn: 'Daily light walking', metaAr: '15-20 دقيقة يومياً', metaEn: '15-20 min daily', kind: 'HOME_PLAN', category: 'GENERAL', timesPerDay: 1 },
-    { titleAr: 'تمدد الظهر السفلي', titleEn: 'Lower back stretch', metaAr: '2 مجموعة × 30 ثانية', metaEn: '2 sets x 30s', kind: 'HOME_PLAN', category: 'BACK', sets: 2, holdSeconds: 30, timesPerDay: 2 },
-    { titleAr: 'رفع الساق المستقيمة', titleEn: 'Straight leg raise', metaAr: '3 مجموعات × 10 تكرار', metaEn: '3 sets x 10 reps', kind: 'HOME_PLAN', category: 'KNEE', sets: 3, reps: 10, timesPerDay: 2 },
-    { titleAr: 'تمارين كرسي للتوازن', titleEn: 'Chair balance exercises', metaAr: '2 مجموعة × 1 دقيقة', metaEn: '2 sets x 1 min', kind: 'HOME_PLAN', category: 'BALANCE', sets: 2, holdSeconds: 60, timesPerDay: 1 },
-  ];
-  // (The fuller home-plan library is inserted by the
-  // 20260927120000_home_plan_dose_and_categories migration.)
-  const exercises: { id: string }[] = [];
-  for (const e of [...protocolExercisesData, ...homePlanExercisesData]) {
-    const created = await prisma.exercise.create({ data: e });
-    exercises.push(created);
-  }
 
   // ============== Sample appointments ==============
   // One PENDING request so the therapist's "new requests" list isn't empty.

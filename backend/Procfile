@@ -1,0 +1,4 @@
+# Heroku (Node buildpack, with APP_BASE=backend on the monorepo buildpack).
+# release runs once per deploy, before the new dynos start.
+release: npx prisma migrate deploy && (node dist/prisma/seed.js || echo "Seed skipped")
+web: node dist/src/main.js
