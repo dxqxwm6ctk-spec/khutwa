@@ -53,13 +53,12 @@ const total = (a: ApiAppointment) => a.fee + a.transportFee - a.promoDiscount;
 /** C · Bookings & operations: tabs with counts, search, filters, paged table. */
 export function Ops() {
   const { pick, isAr } = useLang();
-  const { data, loading, error, reload } = useApi(fetchAppointments);
+  const { data, loading, error, loadedAt, reload } = useApi(fetchAppointments);
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
   const [area, setArea] = useState('');
   const [mode, setMode] = useState<'' | 'HOME' | 'ONLINE'>('');
   const [page, setPage] = useState(0);
-  const [loadedAt, setLoadedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
 
   // Live board: refetch every 30 s and keep the "updated … ago" line ticking.
@@ -71,12 +70,6 @@ export function Ops() {
       clearInterval(tick);
     };
   }, [reload]);
-  useEffect(() => {
-    if (data) {
-      setLoadedAt(Date.now());
-      setNow(Date.now());
-    }
-  }, [data]);
 
   const rows = useMemo(() => (data ?? []).map((a) => ({ a, chip: chipFor(a, now) })), [data, now]);
   const areas = useMemo(
@@ -104,7 +97,7 @@ export function Ops() {
     { key: 'done', label: ['المكتملة', 'Completed'] },
     { key: 'issues', label: ['مشاكل', 'Issues'] },
   ];
-  const secs = Math.max(0, Math.round((now - loadedAt) / 1000));
+  const secs = loadedAt ? Math.max(0, Math.round((now - loadedAt) / 1000)) : 0;
 
   return (
     <Page gap="gap-[18px]">

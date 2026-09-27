@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { IconMoodCheck, IconStarFilled } from '@tabler/icons-react';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
@@ -25,11 +25,10 @@ export function Quality() {
   const { showToast } = useToast();
   const { range, setRange } = useRange();
   const { data: insights, loading, error, reload } = useApi(() => fetchInsights(range), [range]);
-  const { data: settingsData } = useApi(fetchSettings);
-  const [settings, setSettings] = useState<ApiSettings>({});
-  useEffect(() => {
-    if (settingsData) setSettings(settingsData);
-  }, [settingsData]);
+  const { data: saved } = useApi(fetchSettings);
+  // Changes made here, shown at once on top of what the server returned.
+  const [edits, setEdits] = useState<ApiSettings>({});
+  const settings: ApiSettings = { ...saved, ...edits };
 
   const q = insights?.quality;
   const done = insights?.kpis.find((k) => k.key === 'done')?.value ?? 0;
@@ -39,7 +38,7 @@ export function Quality() {
   const mark = async (appointmentId: string, state: FollowUpState | '') => {
     const key = followUpKey(appointmentId);
     const prev = settings[key] ?? '';
-    setSettings((s) => ({ ...s, [key]: state }));
+    setEdits((s) => ({ ...s, [key]: state }));
     try {
       await updateSettings({ [key]: state });
       if (state === 'resolved') {
@@ -48,7 +47,7 @@ export function Quality() {
         showToast(pick(['صُعّد التقييم للمراجعة', 'Rating escalated for review']));
       }
     } catch {
-      setSettings((s) => ({ ...s, [key]: prev }));
+      setEdits((s) => ({ ...s, [key]: prev }));
       showToast(pick(['تعذّر الحفظ — تحقّق من الاتصال', 'Could not save — check your connection']), { tone: 'error' });
     }
   };

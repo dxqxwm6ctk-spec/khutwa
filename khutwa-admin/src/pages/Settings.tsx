@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
@@ -33,22 +33,21 @@ export function Settings() {
   const { data: zonesData, reload: reloadZones } = useApi(fetchZones);
   const { data: team, reload: reloadTeam } = useApi(fetchTeam);
 
-  const [prices, setPrices] = useState<Record<string, string>>({});
-  const [flags, setFlags] = useState<Record<string, boolean>>({});
-  const [zones, setZones] = useState<ApiZone[] | null>(null);
+  // Local changes, layered over what the server returned until it catches up.
+  const [priceEdits, setPriceEdits] = useState<Record<string, string>>({});
+  const [flagEdits, setFlagEdits] = useState<Record<string, boolean>>({});
+  const [zoneEdits, setZoneEdits] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const [newZone, setNewZone] = useState({ ar: '', en: '' });
   const [member, setMember] = useState({ name: '', nameEn: '', phone: '' });
 
   const saved = (key: string, def: string) => settings?.[key] ?? def;
-  useEffect(() => {
-    if (!settings) return;
-    setPrices(Object.fromEntries(pricing.map((p) => [p.key, settings[p.key] ?? p.def])));
-    setFlags(Object.fromEntries(policies.map((p) => [p.key, settings[p.key] === undefined ? p.def : settings[p.key] !== 'false'])));
-  }, [settings]);
-  useEffect(() => {
-    if (zonesData) setZones(zonesData);
-  }, [zonesData]);
+  const prices: Record<string, string> = settings ? { ...Object.fromEntries(pricing.map((p) => [p.key, saved(p.key, p.def)])), ...priceEdits } : {};
+  const flags: Record<string, boolean> = {
+    ...Object.fromEntries(policies.map((p) => [p.key, settings?.[p.key] === undefined ? p.def : settings[p.key] !== 'false'])),
+    ...flagEdits,
+  };
+  const zones: ApiZone[] | null = zonesData?.map((z) => ({ ...z, active: zoneEdits[z.id] ?? z.active })) ?? null;
 
   const failed = (e: unknown) => showToast(e instanceof Error ? e.message : pick(['تعذّر الحفظ — تحقّق من الاتصال', 'Could not save — check your connection']), { tone: 'error' });
 
@@ -72,18 +71,18 @@ export function Settings() {
   };
 
   const setFlag = async (key: string, on: boolean) => {
-    setFlags((f) => ({ ...f, [key]: on }));
+    setFlagEdits((f) => ({ ...f, [key]: on }));
     try {
       await updateSettings({ [key]: String(on) });
       showToast(on ? pick(['فُعّلت السياسة', 'Policy turned on']) : pick(['أُوقفت السياسة', 'Policy turned off']));
     } catch (e) {
-      setFlags((f) => ({ ...f, [key]: !on }));
+      setFlagEdits((f) => ({ ...f, [key]: !on }));
       failed(e);
     }
   };
 
   const setZone = async (z: ApiZone, active: boolean, undoable = true) => {
-    setZones((list) => list?.map((x) => (x.id === z.id ? { ...x, active } : x)) ?? null);
+    setZoneEdits((e) => ({ ...e, [z.id]: active }));
     try {
       await setZoneActive(z.id, active);
       const name = isAr ? z.nameAr : z.nameEn;
@@ -92,7 +91,7 @@ export function Settings() {
         undoable ? { action: { label: pick(['تراجع', 'Undo']), onClick: () => void setZone(z, !active, false) } } : {},
       );
     } catch (e) {
-      setZones((list) => list?.map((x) => (x.id === z.id ? { ...x, active: !active } : x)) ?? null);
+      setZoneEdits((e) => ({ ...e, [z.id]: !active }));
       failed(e);
     }
   };
@@ -153,7 +152,7 @@ export function Settings() {
                         <input
                           inputMode="decimal"
                           value={prices[p.key] ?? ''}
-                          onChange={(e) => setPrices({ ...prices, [p.key]: e.target.value.replace(/[^\d.]/g, '') })}
+                          onChange={(e) => setPriceEdits({ ...priceEdits, [p.key]: e.target.value.replace(/[^\d.]/g, '') })}
                           className="w-full min-w-0 bg-transparent text-[15px] font-medium outline-none"
                         />
                         <span className="text-[13px] text-ink-3">{p.unit === '%' ? '%' : currency(isAr)}</span>

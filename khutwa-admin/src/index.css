@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /* Khutwa design system tokens (docs/design_handoff_khutwa/tokens.json).
-   Fonts are loaded in index.html. Usable as Tailwind utilities
+   Fonts are bundled via @fontsource (src/main.tsx). Usable as Tailwind utilities
    (bg-surface, text-ink-2, border-line, rounded-card, font-mono …) or as
    var(--color-*) in inline styles. Layouts are tablet-first: the `wide:`
    variant is the ≥1101px desktop layout. */

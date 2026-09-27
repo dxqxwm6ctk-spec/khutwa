@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { IconCheck, IconFileAlert, IconFileTypePdf, IconLock, IconPhoto, IconRosetteDiscountCheck } from '@tabler/icons-react';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
@@ -39,14 +39,13 @@ export function Verify() {
   const { showToast } = useToast();
   const { data: queue, loading, error, reload } = useApi(fetchVerificationQueue);
   const { data: settings } = useApi(fetchSettings);
-  const [checks, setChecks] = useState<ApiSettings>({});
+  // Ticks made here, shown at once on top of what the server returned.
+  const [edits, setEdits] = useState<ApiSettings>({});
+  const checks: ApiSettings = { ...settings, ...edits };
   const [filter, setFilter] = useState<Stage | null>(null);
   const [selId, setSelId] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
 
-  useEffect(() => {
-    if (settings) setChecks(settings);
-  }, [settings]);
 
   const list = (queue ?? []).filter((a) => !filter || stageOf(a) === filter);
   const sel = (queue ?? []).find((a) => a.userId === selId) ?? list[0] ?? null;
@@ -72,13 +71,13 @@ export function Verify() {
     const next = ticked.includes(i) ? ticked.filter((x) => x !== i) : [...ticked, i].sort();
     const key = checklistKey(sel.userId);
     const prev = checks[key];
-    setChecks({ ...checks, [key]: next.join(',') });
+    setEdits((c) => ({ ...c, [key]: next.join(',') }));
     try {
       await updateSettings({ [key]: next.join(',') });
       // Someone has started on a new application: it's now under review.
       if (stageOf(sel) === 'NEW' && next.length) void setStage(sel, 'REVIEW');
     } catch {
-      setChecks((c) => ({ ...c, [key]: prev ?? '' }));
+      setEdits((c) => ({ ...c, [key]: prev ?? '' }));
       showToast(pick(['تعذّر الحفظ — تحقّق من الاتصال', 'Could not save — check your connection']), { tone: 'error' });
     }
   };
