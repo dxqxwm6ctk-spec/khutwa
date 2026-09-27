@@ -681,8 +681,9 @@ class AppState extends ChangeNotifier {
 
   // ----- booking attachments -----
 
-  /// Attaches a report/photo (patient only). Refreshes the tracked booking so
-  /// the new file shows up.
+  /// Attaches a report/photo: the patient's to a booking, or the therapist's
+  /// to a visit they accepted. Refreshes the booking or the day so the new
+  /// file shows up.
   Future<bool> uploadAttachment(String appointmentId, {required List<int> bytes, required String name, String? title}) async {
     final ext = name.split('.').last.toLowerCase();
     final mime = switch (ext) {
@@ -696,6 +697,7 @@ class AppState extends ChangeNotifier {
       await api.postFile('/appointments/$appointmentId/files',
           bytes: bytes, filename: name, mimeType: mime, fields: {if (title != null && title.isNotEmpty) 'title': title});
       if (trackedAppointmentId == appointmentId) await loadTrackedAppointment();
+      if (isTherapist) await loadTherapistToday();
       return true;
     } catch (e) {
       showToast(describeError(e));
@@ -707,6 +709,7 @@ class AppState extends ChangeNotifier {
     try {
       await api.delete('/appointments/$appointmentId/files/$fileId');
       if (trackedAppointmentId == appointmentId) await loadTrackedAppointment();
+      if (isTherapist) await loadTherapistToday();
     } catch (e) {
       showToast(describeError(e));
     }

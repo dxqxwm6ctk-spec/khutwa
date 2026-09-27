@@ -27,8 +27,9 @@ export const FILE_META_SELECT = {
 } as const;
 
 /**
- * Reports and images a patient attaches to a booking (X-rays, prescriptions)
- * for the therapist to review. Bytes are kept in Postgres; they're served
+ * Reports and images attached to a booking: the patient's (X-rays,
+ * prescriptions) for the therapist to review, and the therapist's (a visit
+ * report) once they have accepted the booking. Bytes are kept in Postgres; they're served
  * through short-lived signed links so they can open in an <img>, the browser
  * or a PDF viewer without an Authorization header.
  */
@@ -63,9 +64,13 @@ export class FilesService {
     title?: string,
   ) {
     const a = await this.appointmentFor(appointmentId, user);
-    if (a.patientId !== user.id) throw new ForbiddenException('Only the patient can attach files');
+    const isTherapist = a.therapistId === user.id;
+    if (a.patientId !== user.id && !isTherapist) throw new ForbiddenException('Only the patient or the therapist can attach files');
     if (a.status === AppointmentStatus.CANCELLED || a.status === AppointmentStatus.DECLINED) {
       throw new BadRequestException('This booking is closed');
+    }
+    if (isTherapist && a.status === AppointmentStatus.PENDING) {
+      throw new ForbiddenException('Accept the request before attaching files');
     }
     if (!file) throw new BadRequestException('Attach a file');
     const kind = ALLOWED_TYPES[file.mimetype];

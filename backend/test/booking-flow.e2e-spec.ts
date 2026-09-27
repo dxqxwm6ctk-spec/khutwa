@@ -290,7 +290,7 @@ describe('Booking lifecycle (e2e)', () => {
     expect(uploaded.body).toMatchObject({ titleEn: 'X-ray', kind: 'IMAGE', sizeBytes: png.length });
     expect(uploaded.body).not.toHaveProperty('data');
 
-    // Wrong type, too big, and the therapist can't upload.
+    // Wrong type, too big, and the therapist can't upload before accepting.
     await http().post(`/api/appointments/${body.id}/files`).set(patient.auth)
       .attach('file', Buffer.from('<svg/>'), { filename: 'x.svg', contentType: 'image/svg+xml' }).expect(400);
     await http().post(`/api/appointments/${body.id}/files`).set(patient.auth)
@@ -314,6 +314,18 @@ describe('Booking lifecycle (e2e)', () => {
 
     await http().delete(`/api/appointments/${body.id}/files/${uploaded.body.id}`).set(therapist.auth).expect(404);
     await http().delete(`/api/appointments/${body.id}/files/${uploaded.body.id}`).set(patient.auth).expect(200);
+
+    // Once accepted, the therapist can attach a report the patient can open.
+    await http().patch(`/api/appointments/${body.id}/accept`).set(therapist.auth).expect(200);
+    const report = await http()
+      .post(`/api/appointments/${body.id}/files`)
+      .set(therapist.auth)
+      .attach('file', Buffer.from('%PDF-1.4\n'), { filename: 'report.pdf', contentType: 'application/pdf' })
+      .expect(201);
+    expect(report.body).toMatchObject({ kind: 'PDF', uploadedById: therapist.userId });
+    await http().post(`/api/appointments/${body.id}/files/${report.body.id}/link`).set(patient.auth).expect(201);
+    await http().delete(`/api/appointments/${body.id}/files/${report.body.id}`).set(patient.auth).expect(404);
+    await http().delete(`/api/appointments/${body.id}/files/${report.body.id}`).set(therapist.auth).expect(200);
   });
 
   it('never double-books a slot, even under concurrent requests', async () => {

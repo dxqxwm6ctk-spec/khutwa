@@ -262,9 +262,10 @@ class _ProviderVisitScreenState extends State<ProviderVisitScreen> {
               ),
             ),
           ],
-          if (v.files.isNotEmpty) ...[
+          // The patient's reports, plus the therapist's own (a visit report).
+          if (v.appointmentId.isNotEmpty) ...[
             const SizedBox(height: 16),
-            _Row(label: t.attachments, last: true, child: AttachmentList(appointmentId: v.appointmentId, files: v.files)),
+            _Row(label: t.attachments, last: true, child: AttachmentList(appointmentId: v.appointmentId, files: v.files, canUpload: true)),
           ],
         ],
       ),

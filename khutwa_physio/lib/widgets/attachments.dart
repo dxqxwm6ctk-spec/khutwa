@@ -49,7 +49,7 @@ Future<void> openAttachment(BuildContext context, String appointmentId, VisitFil
   );
 }
 
-/// Lets the patient pick a photo or PDF and attach it to a booking. Returns
+/// Lets the user pick a photo or PDF and attach it to a booking. Returns
 /// an error message for the caller to show inline (the file is over 5 MB),
 /// or null.
 Future<String?> pickAndUploadAttachment(BuildContext context, String appointmentId) async {
@@ -70,8 +70,8 @@ Future<String?> pickAndUploadAttachment(BuildContext context, String appointment
 }
 
 /// A booking's attachments as file chips; tapping one opens it. With
-/// [canUpload] (the patient) there is a paperclip button to add a photo or
-/// PDF, and their own files can be removed.
+/// [canUpload] there is a paperclip button to add a photo or PDF, and the
+/// user's own files can be removed.
 class AttachmentList extends StatefulWidget {
   const AttachmentList({super.key, required this.appointmentId, required this.files, this.canUpload = false});
 
