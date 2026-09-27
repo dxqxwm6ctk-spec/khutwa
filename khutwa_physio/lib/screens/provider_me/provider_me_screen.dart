@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
 import '../../core/format.dart';
+import '../../core/links.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
@@ -159,7 +160,7 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
             const SizedBox(height: 16),
             _Group(
               children: [
-                _Row(icon: TablerIcons.headset, label: t.helpRow, subtitle: t.helpMeta),
+                _Row(icon: TablerIcons.brand_whatsapp, label: t.helpRow, subtitle: t.helpMeta, onTap: () => openWhatsapp(app.supportWhatsapp)),
                 _Row(icon: TablerIcons.language, label: t.language, meta: t.langName, onTap: () => app.setLanguage(ar ? 'en' : 'ar')),
                 _Row(
                   icon: TablerIcons.logout,

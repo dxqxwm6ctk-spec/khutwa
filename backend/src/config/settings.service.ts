@@ -17,6 +17,8 @@ const DEFAULTS = {
   require_home_plan: 'true',
   // Re-route requests the therapist declines or lets expire.
   auto_assign_requests: 'false',
+  // The number patients and therapists reach for help (WhatsApp).
+  support_whatsapp: '962770600234',
   // Copy booking notifications to WhatsApp (needs the OpenWA gateway).
   whatsapp_notifications: 'true',
   // How many days ahead patients can book.
@@ -90,6 +92,8 @@ export class SettingsService {
       slotTimes: SLOT_TIMES,
       bookingDays,
       commissionDueDays,
+      // Digits only, international format (e.g. 962770600234), for wa.me links.
+      supportWhatsapp: (await this.raw('support_whatsapp')).replace(/\D/g, ''),
     };
   }
 }

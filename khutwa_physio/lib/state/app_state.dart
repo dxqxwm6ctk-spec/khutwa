@@ -390,6 +390,9 @@ class AppState extends ChangeNotifier {
   /// Days after a session its commission falls due (an admin setting).
   int commissionDueDays = 14;
 
+  /// The support line on WhatsApp (an admin setting), international digits.
+  String supportWhatsapp = '962770600234';
+
   /// Bookable start times, local wall-clock. Every slot is 90 minutes apart,
   /// which fits a 60-minute home visit plus travel.
   /// Replaced by the server's grid from GET /config (the API computes
@@ -522,6 +525,8 @@ class AppState extends ChangeNotifier {
       requireHomePlan = json['requireHomePlan'] as bool? ?? requireHomePlan;
       bookingDays = ((json['bookingDays'] as num?)?.toInt() ?? bookingDays).clamp(1, 60);
       commissionDueDays = (json['commissionDueDays'] as num?)?.toInt() ?? commissionDueDays;
+      final support = json['supportWhatsapp'] as String?;
+      if (support != null && support.isNotEmpty) supportWhatsapp = support;
       if (bookingDayIndex >= bookingDays) bookingDayIndex = 0;
       final slots = (json['slotTimes'] as List<dynamic>?)?.cast<String>();
       if (slots != null && slots.isNotEmpty) bookingSlotIds = List.unmodifiable(slots);

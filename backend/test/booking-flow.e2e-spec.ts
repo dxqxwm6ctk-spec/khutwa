@@ -286,6 +286,8 @@ describe('Booking lifecycle (e2e)', () => {
   it('lets admins set how far ahead patients can book', async () => {
     await setSetting({ booking_window_days: '7' });
     expect((await http().get('/api/config').expect(200)).body.bookingDays).toBe(7);
+    // The support line defaults to Khutwa's number, as digits for wa.me.
+    expect((await http().get('/api/config').expect(200)).body.supportWhatsapp).toBe('962770600234');
     await book(at(12, 9)).expect(400);
 
     await setSetting({ booking_window_days: '14' });

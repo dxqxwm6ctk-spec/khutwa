@@ -169,6 +169,8 @@ export function Settings() {
             ))}
           </Card>
 
+          <SupportCard saved={settings?.support_whatsapp ?? '962770600234'} ready={!!settings} onSaved={reload} />
+
           <WhatsappCard on={flagEdits.whatsapp_notifications ?? settings?.whatsapp_notifications !== 'false'} disabled={!settings} onChange={(v) => void setFlag('whatsapp_notifications', v)} />
         </div>
 
@@ -416,6 +418,59 @@ function WhatsappCard({ on, disabled, onChange }: { on: boolean; disabled: boole
         </div>
         <Switch on={on} disabled={disabled} label={pick(['إرسال إشعارات الحجز عبر واتساب', 'Send booking notifications on WhatsApp'])} onChange={onChange} />
       </div>
+    </Card>
+  );
+}
+
+/** The support line patients and therapists open from "Help and support". */
+function SupportCard({ saved, ready, onSaved }: { saved: string; ready: boolean; onSaved: () => void }) {
+  const { pick } = useLang();
+  const { showToast } = useToast();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const value = draft ?? `0${saved.replace(/^962/, '')}`;
+  // Jordanian mobile: 07XXXXXXXX (or +9627…), stored as 9627XXXXXXXX.
+  const digits = value.replace(/\D/g, '').replace(/^962/, '').replace(/^0/, '');
+  const valid = /^7\d{8}$/.test(digits);
+  const dirty = valid && `962${digits}` !== saved;
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await updateSettings({ support_whatsapp: `962${digits}` });
+      showToast(pick(['حُفظ رقم الدعم', 'Support number saved']));
+      setDraft(null);
+      onSaved();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : pick(['تعذّر الحفظ — تحقّق من الاتصال', 'Could not save — check your connection']), { tone: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card className="flex flex-col gap-3 px-5 py-[18px]">
+      <span className="text-base font-semibold">{pick(['الدعم', 'Support'])}</span>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-[13px] font-medium text-ink-2">{pick(['رقم الدعم على واتساب', 'Support number on WhatsApp'])}</span>
+        <div className="flex gap-2">
+          <input
+            dir="ltr"
+            inputMode="tel"
+            disabled={!ready}
+            value={value}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="07XXXXXXXX"
+            className={`h-11 min-w-0 flex-1 rounded-control border bg-surface px-3 text-[15px] font-medium outline-none focus:border-accent ${value && !valid ? 'border-error' : 'border-line-strong'}`}
+          />
+          <Button variant="primary" size={44} disabled={!dirty || saving} onClick={() => void save()}>
+            {pick(['حفظ', 'Save'])}
+          </Button>
+        </div>
+        <span className="text-xs text-ink-3">
+          {pick(['يفتحه المرضى والمعالجون من "المساعدة والدعم" في التطبيق.', 'Patients and therapists open it from "Help and support" in the app.'])}
+        </span>
+      </label>
     </Card>
   );
 }

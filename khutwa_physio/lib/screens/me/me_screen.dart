@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
 import '../../core/format.dart';
+import '../../core/links.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
@@ -161,6 +162,7 @@ class _MeScreenState extends State<MeScreen> {
       (TablerIcons.users, t.family, '${app.familyMembers.length}', () => context.push('/family')),
       (TablerIcons.list_check, t.homePlanRow, planCount == 0 ? '' : t.exercisesCount(planCount), () => context.push('/program')),
       (TablerIcons.history, t.sessionHistory, '$sessions', () => context.go('/bookings')),
+      (TablerIcons.brand_whatsapp, t.helpRow, t.helpMeta, () => openWhatsapp(app.supportWhatsapp)),
     ];
 
     return Scaffold(
