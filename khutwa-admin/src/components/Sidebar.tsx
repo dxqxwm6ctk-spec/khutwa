@@ -132,7 +132,7 @@ export function Sidebar() {
             {user ? initialsOf(user.name) : '—'}
           </div>
           <div className="hidden min-w-0 flex-1 flex-col wide:flex">
-            <span className="truncate text-sm font-medium">{user?.name}</span>
+            <span className="truncate text-sm font-medium">{user ? (lang === 'en' && user.nameEn) || user.name : ''}</span>
             <span className="text-xs text-ink-3">{pick(['فريق الإدارة', 'Admin team'])}</span>
           </div>
           <button

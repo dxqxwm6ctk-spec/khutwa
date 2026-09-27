@@ -13,6 +13,7 @@ export interface AdminUser {
   id: string;
   phone: string;
   name: string;
+  nameEn?: string | null;
   role: ApiRole;
   avatarInitials: string | null;
   createdAt: string;
@@ -103,6 +104,8 @@ export interface ApiFinance {
     appointment: { scheduledAt: string; patient: { name: string } };
   }[];
   totals: { owedAmount: number; owedCount: number; receivedAmount: number; receivedCount: number };
+  /** Present when a month was asked for. */
+  period: { month: string; sessions: number; collected: number; commission: number; received: number } | null;
 }
 
 export type ApiSettings = Record<string, string>;
@@ -174,6 +177,7 @@ export interface ApiZone {
 export interface ApiTeamMember {
   id: string;
   name: string;
+  nameEn: string | null;
   phone: string;
   createdAt: string;
 }

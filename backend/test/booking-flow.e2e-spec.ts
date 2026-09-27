@@ -230,7 +230,12 @@ describe('Booking lifecycle (e2e)', () => {
   it('manages the dashboard team and revokes access at once', async () => {
     const phone = '+962791112233';
     await prisma.user.deleteMany({ where: { phone } });
-    await http().post('/api/admin/team').set(admin.auth).send({ name: 'Ops Person', phone: '0791112233' }).expect(201);
+    const added = await http()
+      .post('/api/admin/team')
+      .set(admin.auth)
+      .send({ name: 'موظف العمليات', nameEn: 'Ops Person', phone: '0791112233' })
+      .expect(201);
+    expect(added.body.nameEn).toBe('Ops Person');
     await http().post('/api/admin/team').set(admin.auth).send({ name: 'Patient', phone: PHONES.patient }).expect(409);
 
     const member = await login(app, phone);
@@ -442,6 +447,18 @@ describe('Booking lifecycle (e2e)', () => {
     const owedBefore = finance.body.therapists.find((t: { therapistId: string }) => t.therapistId === therapist.userId);
     expect(owedBefore.owed).toBeGreaterThan(0);
     expect(owedBefore.oldestOwedAt).toBeTruthy();
+
+    // Month view: the ledger and period figures cover that month only.
+    const now = new Date(Date.now() + 3 * 3600_000); // Amman
+    const month = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+    const monthly = await http().get(`/api/admin/finance?month=${month}`).set(admin.auth).expect(200);
+    expect(monthly.body.period.sessions).toBeGreaterThan(0);
+    expect(monthly.body.period.commission).toBeGreaterThan(0);
+    expect(monthly.body.period.collected).toBeGreaterThan(monthly.body.period.commission);
+    const empty = await http().get('/api/admin/finance?month=2020-01').set(admin.auth).expect(200);
+    expect(empty.body.recent).toHaveLength(0);
+    expect(empty.body.period.sessions).toBe(0);
+    await http().get('/api/admin/finance?month=2026-13').set(admin.auth).expect(400);
 
     // A single session can be marked received on its own.
     const one = finance.body.recent.find((c: { status: string; therapist: { userId: string } }) => c.status === 'PENDING' && c.therapist.userId === therapist.userId);

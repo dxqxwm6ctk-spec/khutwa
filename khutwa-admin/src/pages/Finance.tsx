@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconArrowLeft, IconArrowRight, IconReceipt } from '@tabler/icons-react';
+import { IconArrowLeft, IconArrowRight, IconChevronDown, IconReceipt } from '@tabler/icons-react';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
 import { useApi } from '../lib/useApi';
-import { fetchFinance, fetchInsights, settleCommission } from '../lib/adminApi';
-import { amount, currency, dayMonth, dayOffset, int, relativeDay } from '../lib/format';
+import { fetchFinance, fetchSettings, settleCommission } from '../lib/adminApi';
+import { amount, currency, dayMonth, dayOffset, int, monthYear, recentMonths, relativeDay } from '../lib/format';
 import { Button, Card, EmptyState, ErrorBanner, Kpi, KpiStrip, Page, PageHeader, Pill, Skeleton } from '../components/ui';
 
 /** Commission unpaid for longer than this is shown as overdue. */
@@ -20,8 +20,12 @@ const LEDGER_STEP = 12;
 export function Finance() {
   const { pick, isAr } = useLang();
   const { showToast } = useToast();
-  const { data: finance, loading, error, reload } = useApi(fetchFinance);
-  const { data: insights } = useApi(() => fetchInsights('month'));
+  const months = recentMonths(12);
+  const [month, setMonth] = useState(months[0]);
+  const { data: finance, loading, error, reload } = useApi(() => fetchFinance(month), [month]);
+  const { data: settings } = useApi(fetchSettings);
+  // Same defaults as backend src/config/settings.service.ts.
+  const rates = settings && { home: settings.commission_home_pct ?? '22', online: settings.commission_online_pct ?? '15' };
   const [settling, setSettling] = useState<string | null>(null);
   const [shown, setShown] = useState(LEDGER_STEP);
 
@@ -35,8 +39,7 @@ export function Finance() {
     .filter((d): d is string => !!d)
     .sort()
     .pop();
-  const gmv = insights?.kpis.find((k) => k.key === 'gmv');
-  const done = insights?.kpis.find((k) => k.key === 'done');
+  const period = finance?.period;
   const ledger = finance?.recent ?? [];
 
   const settle = async (id: string, value: number) => {
@@ -57,18 +60,30 @@ export function Finance() {
 
   return (
     <Page gap="gap-5">
-      <PageHeader title={pick(['المالية والعمولات', 'Finance & commissions'])} subtitle={pick(['العمولات المستحقة والمستلمة من المعالجين', 'Commission owed and received from therapists'])} />
+      <PageHeader title={pick(['المالية والعمولات', 'Finance & commissions'])} subtitle={pick(['العمولات المستحقة والمستلمة من المعالجين', 'Commission owed and received from therapists'])}>
+        <label className="relative flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-control border border-line-strong bg-surface px-3.5 text-sm">
+          {monthYear(month, isAr)}
+          <IconChevronDown size={16} stroke={1.8} />
+          <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label={pick(['الشهر', 'Month'])} className="absolute inset-0 cursor-pointer opacity-0">
+            {months.map((m) => (
+              <option key={m} value={m}>
+                {monthYear(m, isAr)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </PageHeader>
       {error ? <ErrorBanner message={error} onRetry={reload} /> : null}
 
       <KpiStrip>
         <Kpi
           label={pick(['قيمة الجلسات المحصّلة نقداً', 'Session value collected in cash'])}
-          value={gmv ? int(gmv.value) : <Skeleton className="mt-2 h-7 w-24" />}
-          unit={gmv ? cur : undefined}
-          foot={<span className="text-[13px] text-ink-3">{pick([`آخر 30 يوماً · ${done?.value ?? 0} جلسة مكتملة`, `Last 30 days · ${done?.value ?? 0} completed sessions`])}</span>}
+          value={period ? int(period.collected) : <Skeleton className="mt-2 h-7 w-24" />}
+          unit={period ? cur : undefined}
+          foot={<span className="text-[13px] text-ink-3">{pick([`${period?.sessions ?? 0} جلسة مكتملة · عمولتها ${amount(period?.commission ?? 0)} ${cur}`, `${period?.sessions ?? 0} completed sessions · ${amount(period?.commission ?? 0)} ${cur} commission`])}</span>}
         />
         <Kpi
-          label={pick(['عمولة مستحقة على المعالجين', 'Commission owed by therapists'])}
+          label={pick(['عمولة مستحقة الآن', 'Commission owed now'])}
           value={finance ? <span className="text-warning">{amount(finance.totals.owedAmount)}</span> : <Skeleton className="mt-2 h-7 w-24" />}
           unit={finance ? cur : undefined}
           foot={
@@ -78,8 +93,8 @@ export function Finance() {
           }
         />
         <Kpi
-          label={pick(['عمولة مستلمة', 'Commission received'])}
-          value={finance ? amount(finance.totals.receivedAmount) : <Skeleton className="mt-2 h-7 w-24" />}
+          label={pick(['عمولة مستلمة هذا الشهر', 'Commission received this month'])}
+          value={period ? amount(period.received) : <Skeleton className="mt-2 h-7 w-24" />}
           unit={finance ? cur : undefined}
           foot={
             <span className="text-[13px] text-ink-3">
@@ -91,11 +106,11 @@ export function Finance() {
           <span className="text-[13px] text-ink-2">{pick(['نسب العمولة الحالية', 'Current commission rates'])}</span>
           <div className="flex gap-[18px]">
             <span className="flex flex-col">
-              <span className="text-[22px] font-semibold">{insights ? `${insights.takeRate.homePct}%` : '—'}</span>
+              <span className="text-[22px] font-semibold">{rates ? `${rates.home}%` : '—'}</span>
               <span className="text-xs text-ink-3">{pick(['زيارة منزلية', 'Home visit'])}</span>
             </span>
             <span className="flex flex-col">
-              <span className="text-[22px] font-semibold">{insights ? `${insights.takeRate.onlinePct}%` : '—'}</span>
+              <span className="text-[22px] font-semibold">{rates ? `${rates.online}%` : '—'}</span>
               <span className="text-xs text-ink-3">{pick(['عبر الإنترنت', 'Online'])}</span>
             </span>
           </div>
@@ -133,7 +148,7 @@ export function Finance() {
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between px-[18px] py-3.5">
             <span className="text-base font-semibold">{pick(['سجل الجلسات المكتملة', 'Completed sessions ledger'])}</span>
-            {ledger.length ? <span className="text-[13px] text-ink-2">{pick([`آخر ${ledger.length}`, `Latest ${ledger.length}`])}</span> : null}
+            {ledger.length ? <span className="text-[13px] text-ink-2">{pick([`${ledger.length} جلسة`, `${ledger.length} sessions`])}</span> : null}
           </div>
           <div className={`grid ${cols} gap-2.5 border-y border-line bg-surface-alt px-[18px] py-[9px] text-xs font-medium text-ink-2`}>
             <span>{pick(['التاريخ', 'Date'])}</span>
@@ -146,7 +161,7 @@ export function Finance() {
             <span />
           </div>
           {loading && !finance ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="mx-[18px] my-3.5 h-3" />) : null}
-          {finance && ledger.length === 0 ? <EmptyState icon={IconReceipt} title={pick(['لا جلسات مكتملة بعد', 'No completed sessions yet'])} /> : null}
+          {finance && ledger.length === 0 ? <EmptyState icon={IconReceipt} title={pick(['لا جلسات مكتملة في هذا الشهر', 'No completed sessions this month'])} /> : null}
           {ledger.slice(0, shown).map((c) => {
             const received = c.status === 'SETTLED';
             return (

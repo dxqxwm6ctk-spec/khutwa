@@ -24,6 +24,22 @@ export function dayMonth(d: Date | string, ar: boolean): string {
   return `${x.getDate()} ${(ar ? monthsAr : monthsEn)[x.getMonth()]}`;
 }
 
+const monthsEnFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** `أيلول 2026` / `September 2026` for a "YYYY-MM" key. */
+export function monthYear(key: string, ar: boolean): string {
+  const [y, m] = key.split('-').map(Number);
+  return `${(ar ? monthsAr : monthsEnFull)[m - 1]} ${y}`;
+}
+
+/** "YYYY-MM" keys for this month and the [n] - 1 before it, newest first. */
+export function recentMonths(n: number, now = new Date()): string[] {
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
+}
+
 /** `4:00 م` / `4:00 PM` */
 export function clockTime(d: Date | string, ar: boolean): string {
   const x = toDate(d);

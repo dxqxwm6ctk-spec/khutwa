@@ -25,8 +25,9 @@ export function updateVerificationStage(therapistId: string, stage: Verification
   return api.patch<ApiVerificationQueueItem>(`/api/admin/verification-queue/${therapistId}`, { stage });
 }
 
-export function fetchFinance() {
-  return api.get<ApiFinance>('/api/admin/finance');
+/** [month] is "YYYY-MM"; balances are always what is outstanding now. */
+export function fetchFinance(month?: string) {
+  return api.get<ApiFinance>(`/api/admin/finance${month ? `?month=${month}` : ''}`);
 }
 
 export function fetchSettings() {
@@ -67,8 +68,8 @@ export function fetchTeam() {
   return api.get<ApiTeamMember[]>('/api/admin/team');
 }
 
-export function inviteTeamMember(name: string, phone: string) {
-  return api.post<ApiTeamMember>('/api/admin/team', { name, phone });
+export function inviteTeamMember(name: string, nameEn: string, phone: string) {
+  return api.post<ApiTeamMember>('/api/admin/team', { name, nameEn: nameEn || undefined, phone });
 }
 
 export function removeTeamMember(id: string) {

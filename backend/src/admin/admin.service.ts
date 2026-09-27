@@ -10,6 +10,15 @@ const ADMIN_APPOINTMENT_INCLUDE = {
   },
 } satisfies Prisma.AppointmentInclude;
 
+/** Start and end of a "YYYY-MM" month in Amman (UTC+3 all year since 2022). */
+export function monthRange(month: string): { from: Date; to: Date } {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new BadRequestException('month must look like 2026-09');
+  const [y, m] = month.split('-').map(Number);
+  const from = new Date(`${month}-01T00:00:00+03:00`);
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+  return { from, to: new Date(`${next}-01T00:00:00+03:00`) };
+}
+
 @Injectable()
 export class AdminService {
   constructor(private prisma: PrismaService) {}
@@ -79,9 +88,13 @@ export class AdminService {
    * Commission ledger. Patients pay therapists in cash, so each completed
    * session leaves the therapist owing Khutwa its commission until an admin
    * records it as received.
+   *
+   * With [month] ("2026-09", Amman time) the ledger and the period figures
+   * cover that month; balances and totals are always what is outstanding now.
    */
-  async finance() {
-    const [byTherapist, recent, owedAgg, receivedAgg] = await Promise.all([
+  async finance(month?: string) {
+    const range = month ? monthRange(month) : null;
+    const [byTherapist, recent, owedAgg, receivedAgg, period] = await Promise.all([
       this.prisma.commission.groupBy({
         by: ['therapistId', 'status'],
         _sum: { amount: true },
@@ -89,8 +102,9 @@ export class AdminService {
         _min: { createdAt: true },
       }),
       this.prisma.commission.findMany({
+        where: range ? { createdAt: { gte: range.from, lt: range.to } } : undefined,
         orderBy: { createdAt: 'desc' },
-        take: 100,
+        take: range ? 1000 : 100,
         select: {
           id: true,
           amount: true,
@@ -114,6 +128,7 @@ export class AdminService {
         _sum: { amount: true },
         _count: { id: true },
       }),
+      range ? this.financePeriod(range) : null,
     ]);
 
     const names = new Map(
@@ -157,6 +172,29 @@ export class AdminService {
         receivedAmount: receivedAgg._sum.amount ?? 0,
         receivedCount: receivedAgg._count.id,
       },
+      period: period && { month, ...period },
+    };
+  }
+
+  /** Sessions completed in [range]: cash the therapists collected (fee,
+   * transport and late fees, as on their earnings screen), the commission
+   * they generated, and commission recorded as received in the range. */
+  private async financePeriod(range: { from: Date; to: Date }) {
+    const [rows, received] = await Promise.all([
+      this.prisma.commission.findMany({
+        where: { createdAt: { gte: range.from, lt: range.to } },
+        select: { amount: true, lateFees: true, appointment: { select: { fee: true, transportFee: true } } },
+      }),
+      this.prisma.commission.aggregate({
+        where: { settledAt: { gte: range.from, lt: range.to } },
+        _sum: { amount: true },
+      }),
+    ]);
+    return {
+      sessions: rows.length,
+      collected: rows.reduce((s, r) => s + r.appointment.fee + r.appointment.transportFee + r.lateFees, 0),
+      commission: rows.reduce((s, r) => s + r.amount, 0),
+      received: received._sum.amount ?? 0,
     };
   }
 
@@ -249,7 +287,7 @@ export class AdminService {
   listTeam() {
     return this.prisma.user.findMany({
       where: { role: Role.ADMIN },
-      select: { id: true, name: true, phone: true, createdAt: true },
+      select: { id: true, name: true, nameEn: true, phone: true, createdAt: true },
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -257,7 +295,7 @@ export class AdminService {
   /** Creates an admin account for a phone number that isn't registered yet;
    * they sign in to the dashboard with the normal OTP flow. Existing patient
    * or therapist accounts are never promoted. */
-  async inviteTeamMember(rawPhone: string, name: string) {
+  async inviteTeamMember(rawPhone: string, name: string, nameEn?: string) {
     const phone = normalizeJordanPhone(rawPhone);
     const existing = await this.prisma.user.findUnique({ where: { phone } });
     if (existing) {
@@ -271,10 +309,11 @@ export class AdminService {
       data: {
         phone,
         name: clean,
+        nameEn: nameEn?.trim() || null,
         role: Role.ADMIN,
         avatarInitials: (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : clean.slice(0, 2)).toUpperCase(),
       },
-      select: { id: true, name: true, phone: true, createdAt: true },
+      select: { id: true, name: true, nameEn: true, phone: true, createdAt: true },
     });
   }
 

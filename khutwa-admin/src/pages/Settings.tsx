@@ -38,7 +38,7 @@ export function Settings() {
   const [zones, setZones] = useState<ApiZone[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [newZone, setNewZone] = useState({ ar: '', en: '' });
-  const [member, setMember] = useState({ name: '', phone: '' });
+  const [member, setMember] = useState({ name: '', nameEn: '', phone: '' });
 
   const saved = (key: string, def: string) => settings?.[key] ?? def;
   useEffect(() => {
@@ -110,8 +110,8 @@ export function Settings() {
   const phoneOk = /^07\d{8}$/.test(member.phone);
   const invite = async () => {
     try {
-      await inviteTeamMember(member.name.trim(), `+962${member.phone.slice(1)}`);
-      setMember({ name: '', phone: '' });
+      await inviteTeamMember(member.name.trim(), member.nameEn.trim(), `+962${member.phone.slice(1)}`);
+      setMember({ name: '', nameEn: '', phone: '' });
       showToast(pick(['أُضيف للفريق — يدخل برقم هاتفه ورمز التحقق', 'Added — they sign in with their phone and a code']));
       reloadTeam();
     } catch (e) {
@@ -221,7 +221,14 @@ export function Settings() {
             {team?.map((m) => (
               <div key={m.id} className="flex items-center gap-2.5 border-b border-surface-sunken py-1.5">
                 <Avatar initials={initialsOf(m.name)} size={32} />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">{m.name}</span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-medium">{m.name}</span>
+                  {m.nameEn ? (
+                    <span dir="ltr" className="truncate text-xs text-ink-3 rtl:text-right">
+                      {m.nameEn}
+                    </span>
+                  ) : null}
+                </span>
                 <span dir="ltr" className="text-[13px] text-ink-2">
                   {localPhone(m.phone)}
                 </span>
@@ -239,12 +246,16 @@ export function Settings() {
                 )}
               </div>
             ))}
-            <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 pt-1.5">
-              <label className="flex flex-col gap-1">
-                <span className="text-xs text-ink-2">{pick(['الاسم', 'Name'])}</span>
-                <input value={member.name} onChange={(e) => setMember({ ...member, name: e.target.value })} placeholder={pick(['مثال: سارة الحسن', 'e.g. Sara Hasan'])} className={field} />
+            <div className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2 pt-1.5">
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="text-xs text-ink-2">{pick(['الاسم بالعربية', 'Arabic name'])}</span>
+                <input value={member.name} onChange={(e) => setMember({ ...member, name: e.target.value })} dir="rtl" placeholder="مثال: سارة" className={field} />
               </label>
-              <label className="flex flex-col gap-1">
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="text-xs text-ink-2">{pick(['الاسم بالإنجليزية', 'English name'])}</span>
+                <input value={member.nameEn} onChange={(e) => setMember({ ...member, nameEn: e.target.value })} dir="ltr" placeholder="Sara" className={field} />
+              </label>
+              <label className="flex min-w-0 flex-col gap-1">
                 <span className="text-xs text-ink-2">{pick(['الهاتف', 'Phone'])}</span>
                 <input
                   value={member.phone}
@@ -255,7 +266,7 @@ export function Settings() {
                   className={`${field} ${member.phone.length === 10 && !phoneOk ? 'border-error' : ''}`}
                 />
               </label>
-              <Button variant="dark" icon={IconPlus} disabled={member.name.trim().length < 2 || !phoneOk} onClick={() => void invite()}>
+              <Button variant="dark" icon={IconPlus} disabled={member.name.trim().length < 2 || (member.nameEn.trim().length > 0 && member.nameEn.trim().length < 2) || !phoneOk} onClick={() => void invite()}>
                 {pick(['إضافة', 'Add'])}
               </Button>
             </div>

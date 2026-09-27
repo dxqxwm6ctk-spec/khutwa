@@ -76,6 +76,8 @@ model User {
   id             String   @id @default(cuid())
   phone          String   @unique
   name           String
+  /// English spelling of [name]; set for dashboard team members.
+  nameEn         String?
   role           Role     @default(PATIENT)
   avatarInitials String?
   createdAt      DateTime @default(now())
