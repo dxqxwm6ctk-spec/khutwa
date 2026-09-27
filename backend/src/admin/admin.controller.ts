@@ -78,6 +78,11 @@ export class AdminController {
     return this.admin.finance(month || undefined);
   }
 
+  @Get('whatsapp')
+  whatsapp() {
+    return this.admin.whatsappStatus();
+  }
+
   @Get('zones')
   zones() {
     return this.admin.listZones();

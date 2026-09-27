@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { AppointmentStatus, PayoutStatus, Prisma, Role, VerificationStage } from '@prisma/client';
 import { normalizeJordanPhone } from '../auth/auth.service';
 import { monthRange } from '../config/month';
+import { WhatsappService } from '../auth/whatsapp.service';
 import { SettingsService } from '../config/settings.service';
 import { DOCUMENT_META_SELECT } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -18,7 +19,21 @@ export class AdminService {
   constructor(
     private prisma: PrismaService,
     private settings: SettingsService,
+    private whatsapp: WhatsappService,
   ) {}
+
+  /** The OpenWA gateway as the dashboard sees it: whether it is set up, the
+   * admin switch, the linked session's state, and the last day's traffic. */
+  async whatsappStatus() {
+    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const [enabled, session, sent, failed] = await Promise.all([
+      this.settings.flag('whatsapp_notifications'),
+      this.whatsapp.sessionStatus(),
+      this.prisma.notification.count({ where: { whatsappSentAt: { gte: dayAgo } } }),
+      this.prisma.notification.count({ where: { whatsappSentAt: null, whatsappAttempts: { gte: 3 }, createdAt: { gte: dayAgo } } }),
+    ]);
+    return { configured: this.whatsapp.isRealProvider, enabled, session, sentLastDay: sent, failedLastDay: failed };
+  }
 
   async overview() {
     const startOfMonth = new Date();

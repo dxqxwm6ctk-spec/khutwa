@@ -182,6 +182,15 @@ export interface ApiInsights {
   };
 }
 
+/** GET /api/admin/whatsapp — the OpenWA gateway. */
+export interface ApiWhatsappStatus {
+  configured: boolean;
+  enabled: boolean;
+  session: { status: string; phone: string | null } | null;
+  sentLastDay: number;
+  failedLastDay: number;
+}
+
 export interface ApiZone {
   id: string;
   nameAr: string;

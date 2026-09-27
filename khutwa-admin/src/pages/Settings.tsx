@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconBrandWhatsapp, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
 import { useAuth } from '../auth/AuthContext';
 import { useApi } from '../lib/useApi';
-import { addZone, fetchSettings, fetchTeam, fetchZones, inviteTeamMember, removeTeamMember, setZoneActive, updateSettings } from '../lib/adminApi';
+import { addZone, fetchSettings, fetchWhatsapp, fetchTeam, fetchZones, inviteTeamMember, removeTeamMember, setZoneActive, updateSettings } from '../lib/adminApi';
 import { currency, initialsOf, localPhone } from '../lib/format';
 import { Avatar, Button, Card, ErrorBanner, Page, Skeleton, Switch } from '../components/ui';
 import type { ApiZone } from '../types';
@@ -168,6 +168,8 @@ export function Settings() {
               </div>
             ))}
           </Card>
+
+          <WhatsappCard on={flagEdits.whatsapp_notifications ?? settings?.whatsapp_notifications !== 'false'} disabled={!settings} onChange={(v) => void setFlag('whatsapp_notifications', v)} />
         </div>
 
         <div className="flex flex-col gap-5">
@@ -341,6 +343,79 @@ function NumberFieldsCard({
       <Button variant="primary" className="self-start" disabled={!dirty || invalid.length > 0 || saving} onClick={() => void save()}>
         {saving ? pick(['جارٍ الحفظ…', 'Saving…']) : pick(['حفظ التغييرات', 'Save changes'])}
       </Button>
+    </Card>
+  );
+}
+
+const sessionLabels: Record<string, [string, string]> = {
+  ready: ['متصل', 'Connected'],
+  qr_ready: ['بانتظار مسح رمز QR', 'Waiting for a QR scan'],
+  authenticating: ['جارٍ الربط', 'Linking'],
+  initializing: ['جارٍ التشغيل', 'Starting'],
+  created: ['غير مشغّل', 'Not started'],
+  disconnected: ['منقطع', 'Disconnected'],
+  action_required: ['يحتاج تدخلاً', 'Needs attention'],
+  failed: ['متعطّل', 'Failed'],
+  not_found: ['الجلسة غير موجودة', 'Session not found'],
+  unreachable: ['البوابة لا تستجيب', 'Gateway unreachable'],
+};
+
+/** OpenWA: the gateway's session state, the last day's traffic, and the
+ * switch for copying booking notifications to WhatsApp. */
+function WhatsappCard({ on, disabled, onChange }: { on: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
+  const { pick } = useLang();
+  const { data, loading, reload } = useApi(fetchWhatsapp);
+  const s = data?.session;
+  const ready = s?.status === 'ready';
+  const label = s ? (sessionLabels[s.status] ?? [s.status, s.status]) : null;
+
+  return (
+    <Card className="flex flex-col gap-3 px-5 py-[18px]">
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 text-base font-semibold">
+          <IconBrandWhatsapp size={20} stroke={1.8} />
+          {pick(['واتساب (OpenWA)', 'WhatsApp (OpenWA)'])}
+        </span>
+        <button type="button" onClick={reload} className="text-[13px] font-medium text-accent hover:text-accent-strong">
+          {pick(['تحديث', 'Refresh'])}
+        </button>
+      </div>
+      {loading && !data ? (
+        <Skeleton className="h-10 w-full" />
+      ) : !data?.configured ? (
+        <div className="rounded-control bg-surface-sunken px-3 py-2.5 text-[13px] leading-normal text-ink-2">
+          {pick([
+            'البوابة غير مُعدّة على السيرفر. أضف WHATSAPP_PROVIDER=openwa وWHATSAPP_API_URL وWHATSAPP_SESSION_ID وWHATSAPP_API_KEY لإرسال رموز الدخول والإشعارات عبر واتساب.',
+            'The gateway is not set up on the server. Set WHATSAPP_PROVIDER=openwa, WHATSAPP_API_URL, WHATSAPP_SESSION_ID and WHATSAPP_API_KEY to send sign-in codes and notifications on WhatsApp.',
+          ])}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+          <span className={`flex items-center gap-2 rounded-control px-2.5 py-1.5 ${ready ? 'bg-accent-soft text-accent-strong' : 'bg-error-soft text-error'}`}>
+            <span className={`h-2 w-2 rounded-full ${ready ? 'bg-accent' : 'bg-error'}`} />
+            {label ? pick(label) : '—'}
+            {s?.phone ? (
+              <span dir="ltr" className="text-ink-2">
+                +{s.phone.replace(/\D/g, '')}
+              </span>
+            ) : null}
+          </span>
+          <span className="text-ink-2">{pick([`أُرسلت ${data.sentLastDay} رسالة خلال 24 ساعة`, `${data.sentLastDay} sent in 24 h`])}</span>
+          {data.failedLastDay ? <span className="text-error">{pick([`${data.failedLastDay} تعذّر إرسالها`, `${data.failedLastDay} failed`])}</span> : null}
+        </div>
+      )}
+      <div className="flex items-center gap-3 border-t border-surface-sunken pt-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-sm font-medium">{pick(['إرسال إشعارات الحجز عبر واتساب', 'Send booking notifications on WhatsApp'])}</span>
+          <span className="text-[13px] text-ink-2">
+            {pick([
+              'طلبات جديدة للمعالج، وتأكيد وإلغاء ووصول للمريض. رموز الدخول تُرسل دائماً عند إعداد البوابة.',
+              'New requests to therapists; confirmations, cancellations and arrivals to patients. Sign-in codes always go out once the gateway is set up.',
+            ])}
+          </span>
+        </div>
+        <Switch on={on} disabled={disabled} label={pick(['إرسال إشعارات الحجز عبر واتساب', 'Send booking notifications on WhatsApp'])} onChange={onChange} />
+      </div>
     </Card>
   );
 }

@@ -17,6 +17,8 @@ const DEFAULTS = {
   require_home_plan: 'true',
   // Re-route requests the therapist declines or lets expire.
   auto_assign_requests: 'false',
+  // Copy booking notifications to WhatsApp (needs the OpenWA gateway).
+  whatsapp_notifications: 'true',
   // How many days ahead patients can book.
   booking_window_days: '7',
   // Days a therapist has to pay a session's commission before it is overdue.

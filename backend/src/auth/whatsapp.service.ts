@@ -81,4 +81,23 @@ export class WhatsappService {
       throw new Error('WHATSAPP_SEND_FAILED');
     }
   }
+
+  /** The gateway session's state ("ready", "qr_ready", "disconnected", …)
+   * and linked number, for the admin dashboard. Null when not configured;
+   * status "unreachable" when the gateway can't be reached. Uses
+   * GET {base}/sessions/{id} (OpenWA's session.controller.ts). */
+  async sessionStatus(): Promise<{ status: string; phone: string | null } | null> {
+    if (!this.isRealProvider) return null;
+    try {
+      const res = await fetch(`${this.baseUrl}/sessions/${process.env.WHATSAPP_SESSION_ID}`, {
+        headers: { 'X-API-Key': process.env.WHATSAPP_API_KEY! },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return { status: res.status === 404 ? 'not_found' : `http_${res.status}`, phone: null };
+      const body = (await res.json()) as { status?: string; phone?: string | null };
+      return { status: body.status ?? 'unknown', phone: body.phone ?? null };
+    } catch {
+      return { status: 'unreachable', phone: null };
+    }
+  }
 }

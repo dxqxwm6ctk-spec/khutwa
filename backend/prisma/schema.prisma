@@ -389,8 +389,13 @@ model Notification {
   bodyEn    String
   isRead    Boolean          @default(false)
   createdAt DateTime         @default(now())
+  /// WhatsApp copy via the OpenWA gateway (see WhatsappOutboxService):
+  /// when it was sent, and how many times sending was tried.
+  whatsappSentAt   DateTime?
+  whatsappAttempts Int       @default(0)
 
   @@index([userId, isRead])
+  @@index([whatsappSentAt, createdAt])
 }
 
 model Payout {

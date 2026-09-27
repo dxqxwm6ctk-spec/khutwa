@@ -6,6 +6,7 @@ import type {
   ApiInsights,
   ApiSettings,
   ApiTeamMember,
+  ApiWhatsappStatus,
   ApiZone,
   ApiVerificationQueueItem,
 } from '../types';
@@ -56,6 +57,10 @@ export function settleCommissions(therapistId: string) {
 /** Records one session's commission as received. */
 export function settleCommission(commissionId: string) {
   return api.post<unknown>(`/api/admin/commissions/entry/${commissionId}/settle`, {});
+}
+
+export function fetchWhatsapp() {
+  return api.get<ApiWhatsappStatus>('/api/admin/whatsapp');
 }
 
 export function fetchZones() {
