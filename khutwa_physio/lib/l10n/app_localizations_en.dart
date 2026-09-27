@@ -1767,6 +1767,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchLibrary => 'Search the exercise library';
 
   @override
+  String get catAll => 'All';
+
+  @override
+  String get catKnee => 'Knee';
+
+  @override
+  String get catBack => 'Back';
+
+  @override
+  String get catShoulder => 'Shoulder';
+
+  @override
+  String get catNeck => 'Neck';
+
+  @override
+  String get catBalance => 'Balance';
+
+  @override
+  String get catGeneral => 'General';
+
+  @override
+  String get doseEditorTitle => 'Dose';
+
+  @override
+  String get doseSets => 'Sets';
+
+  @override
+  String get doseReps => 'Reps';
+
+  @override
+  String get doseHold => 'Seconds';
+
+  @override
+  String get doseTimesPerDay => 'Times a day';
+
+  @override
+  String get doseEdit => 'Edit dose';
+
+  @override
+  String get doseSave => 'Save dose';
+
+  @override
   String get feeCollection => 'Collecting the fee';
 
   @override

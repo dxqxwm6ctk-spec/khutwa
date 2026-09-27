@@ -194,19 +194,21 @@ async function main() {
 
   // ============== Exercises ==============
   const protocolExercisesData = [
-    { titleAr: 'تمدد أوتار الركبة', titleEn: 'Hamstring stretch', metaAr: '3 مجموعات × 30 ثانية', metaEn: '3 sets x 30s', kind: 'PROTOCOL' },
-    { titleAr: 'تحريك مفصل الركبة', titleEn: 'Knee mobilization', metaAr: '3 مجموعات × 10 تكرار', metaEn: '3 sets x 10 reps', kind: 'PROTOCOL' },
-    { titleAr: 'تقوية عضلات أسفل الظهر', titleEn: 'Lower back strengthening', metaAr: '3 مجموعات × 12 تكرار', metaEn: '3 sets x 12 reps', kind: 'PROTOCOL' },
-    { titleAr: 'تمارين توازن', titleEn: 'Balance exercises', metaAr: '3 مجموعات × 45 ثانية', metaEn: '3 sets x 45s', kind: 'PROTOCOL' },
-    { titleAr: 'تمدد عضلات الكتف', titleEn: 'Shoulder stretch', metaAr: '2 مجموعة × 30 ثانية', metaEn: '2 sets x 30s', kind: 'PROTOCOL' },
-    { titleAr: 'تمارين التنفس العميق', titleEn: 'Deep breathing exercises', metaAr: '5 دقائق', metaEn: '5 minutes', kind: 'PROTOCOL' },
+    { titleAr: 'تمدد أوتار الركبة', titleEn: 'Hamstring stretch', metaAr: '3 مجموعات × 30 ثانية', metaEn: '3 sets x 30s', kind: 'PROTOCOL', category: 'KNEE', sets: 3, holdSeconds: 30 },
+    { titleAr: 'تحريك مفصل الركبة', titleEn: 'Knee mobilization', metaAr: '3 مجموعات × 10 تكرار', metaEn: '3 sets x 10 reps', kind: 'PROTOCOL', category: 'KNEE', sets: 3, reps: 10 },
+    { titleAr: 'تقوية عضلات أسفل الظهر', titleEn: 'Lower back strengthening', metaAr: '3 مجموعات × 12 تكرار', metaEn: '3 sets x 12 reps', kind: 'PROTOCOL', category: 'BACK', sets: 3, reps: 12 },
+    { titleAr: 'تمارين توازن', titleEn: 'Balance exercises', metaAr: '3 مجموعات × 45 ثانية', metaEn: '3 sets x 45s', kind: 'PROTOCOL', category: 'BALANCE', sets: 3, holdSeconds: 45 },
+    { titleAr: 'تمدد عضلات الكتف', titleEn: 'Shoulder stretch', metaAr: '2 مجموعة × 30 ثانية', metaEn: '2 sets x 30s', kind: 'PROTOCOL', category: 'SHOULDER', sets: 2, holdSeconds: 30 },
+    { titleAr: 'تمارين التنفس العميق', titleEn: 'Deep breathing exercises', metaAr: '5 دقائق', metaEn: '5 minutes', kind: 'PROTOCOL', category: 'GENERAL' },
   ];
   const homePlanExercisesData = [
-    { titleAr: 'مشي يومي خفيف', titleEn: 'Daily light walking', metaAr: '15-20 دقيقة يومياً', metaEn: '15-20 min daily', kind: 'HOME_PLAN' },
-    { titleAr: 'تمدد الظهر السفلي', titleEn: 'Lower back stretch', metaAr: '2 مجموعة × 30 ثانية', metaEn: '2 sets x 30s', kind: 'HOME_PLAN' },
-    { titleAr: 'رفع الساق المستقيمة', titleEn: 'Straight leg raise', metaAr: '3 مجموعات × 10 تكرار', metaEn: '3 sets x 10 reps', kind: 'HOME_PLAN' },
-    { titleAr: 'تمارين كرسي للتوازن', titleEn: 'Chair balance exercises', metaAr: '2 مجموعة × 1 دقيقة', metaEn: '2 sets x 1 min', kind: 'HOME_PLAN' },
+    { titleAr: 'مشي يومي خفيف', titleEn: 'Daily light walking', metaAr: '15-20 دقيقة يومياً', metaEn: '15-20 min daily', kind: 'HOME_PLAN', category: 'GENERAL', timesPerDay: 1 },
+    { titleAr: 'تمدد الظهر السفلي', titleEn: 'Lower back stretch', metaAr: '2 مجموعة × 30 ثانية', metaEn: '2 sets x 30s', kind: 'HOME_PLAN', category: 'BACK', sets: 2, holdSeconds: 30, timesPerDay: 2 },
+    { titleAr: 'رفع الساق المستقيمة', titleEn: 'Straight leg raise', metaAr: '3 مجموعات × 10 تكرار', metaEn: '3 sets x 10 reps', kind: 'HOME_PLAN', category: 'KNEE', sets: 3, reps: 10, timesPerDay: 2 },
+    { titleAr: 'تمارين كرسي للتوازن', titleEn: 'Chair balance exercises', metaAr: '2 مجموعة × 1 دقيقة', metaEn: '2 sets x 1 min', kind: 'HOME_PLAN', category: 'BALANCE', sets: 2, holdSeconds: 60, timesPerDay: 1 },
   ];
+  // (The fuller home-plan library is inserted by the
+  // 20260927120000_home_plan_dose_and_categories migration.)
   const exercises: { id: string }[] = [];
   for (const e of [...protocolExercisesData, ...homePlanExercisesData]) {
     const created = await prisma.exercise.create({ data: e });

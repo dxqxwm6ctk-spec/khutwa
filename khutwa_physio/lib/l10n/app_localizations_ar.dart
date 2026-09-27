@@ -1753,6 +1753,48 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchLibrary => 'ابحث في مكتبة التمارين';
 
   @override
+  String get catAll => 'الكل';
+
+  @override
+  String get catKnee => 'الركبة';
+
+  @override
+  String get catBack => 'الظهر';
+
+  @override
+  String get catShoulder => 'الكتف';
+
+  @override
+  String get catNeck => 'الرقبة';
+
+  @override
+  String get catBalance => 'التوازن';
+
+  @override
+  String get catGeneral => 'عام';
+
+  @override
+  String get doseEditorTitle => 'الجرعة';
+
+  @override
+  String get doseSets => 'المجموعات';
+
+  @override
+  String get doseReps => 'تكرار';
+
+  @override
+  String get doseHold => 'ثوانٍ';
+
+  @override
+  String get doseTimesPerDay => 'مرات يومياً';
+
+  @override
+  String get doseEdit => 'تعديل الجرعة';
+
+  @override
+  String get doseSave => 'حفظ الجرعة';
+
+  @override
   String get feeCollection => 'استلام الأجر';
 
   @override

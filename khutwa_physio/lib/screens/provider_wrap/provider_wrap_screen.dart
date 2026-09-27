@@ -5,6 +5,7 @@ import 'package:provider/provider.dart' as pv;
 
 import '../../core/format.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/exercise.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
@@ -24,6 +25,9 @@ class ProviderWrapScreen extends StatefulWidget {
 
 class _ProviderWrapScreenState extends State<ProviderWrapScreen> {
   final _search = TextEditingController();
+
+  /// The body-area chip in the plan picker; null shows every exercise.
+  String? _category;
   bool _cashReceived = false;
 
   @override
@@ -53,6 +57,53 @@ class _ProviderWrapScreenState extends State<ProviderWrapScreen> {
     }
   }
 
+  /// The dose editor: sets, reps or a hold in seconds, and times a day.
+  Future<void> _editDose(AppState app, int i) async {
+    final t = AppLocalizations.of(context)!;
+    final e = app.planExercise(i);
+    var d = e.dose;
+    // Exercises with no structured default start from a common dose.
+    d = Dose(
+      sets: d.sets ?? 3,
+      reps: d.holdSeconds == null ? (d.reps ?? 10) : null,
+      holdSeconds: d.holdSeconds,
+      timesPerDay: d.timesPerDay ?? 1,
+    );
+    final saved = await showKSheet<Dose>(
+      context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final hold = d.holdSeconds != null;
+          return KSheet(
+            title: '${t.doseEditorTitle} · ${e.title.pick(app.lang)}',
+            primary: KPrimaryButton(label: t.doseSave, onPressed: () => Navigator.of(ctx).pop(d)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Stepper(label: t.doseSets, value: d.sets!, min: 1, max: 10, onChanged: (v) => setSheet(() => d = d.copyWith(sets: v))),
+                const SizedBox(height: 16),
+                KSegmented<bool>(
+                  segments: [(false, t.doseReps), (true, t.doseHold)],
+                  selected: hold,
+                  onChanged: (h) => setSheet(() => d = h ? d.copyWith(holdSeconds: 30, clearReps: true) : d.copyWith(reps: 10, clearHold: true)),
+                ),
+                const SizedBox(height: 8),
+                hold
+                    ? _Stepper(label: t.doseHold, value: d.holdSeconds!, min: 5, max: 300, step: 5, onChanged: (v) => setSheet(() => d = d.copyWith(holdSeconds: v)))
+                    : _Stepper(label: t.doseReps, value: d.reps!, min: 1, max: 50, onChanged: (v) => setSheet(() => d = d.copyWith(reps: v))),
+                const SizedBox(height: 8),
+                _Stepper(label: t.doseTimesPerDay, value: d.timesPerDay!, min: 1, max: 5, onChanged: (v) => setSheet(() => d = d.copyWith(timesPerDay: v))),
+                const SizedBox(height: 12),
+                Text(d.label.pick(app.lang), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: ctx.k.accentStrong)),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (saved != null) app.setPlanDose(i, saved);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -64,8 +115,19 @@ class _ProviderWrapScreenState extends State<ProviderWrapScreen> {
     final q = _search.text.trim().toLowerCase();
     final shown = [
       for (var i = 0; i < plan.length; i++)
-        if (q.isEmpty || '${plan[i].title.ar} ${plan[i].title.en}'.toLowerCase().contains(q)) i,
+        if ((q.isEmpty || '${plan[i].title.ar} ${plan[i].title.en}'.toLowerCase().contains(q)) &&
+            (_category == null || plan[i].category == _category))
+          i,
     ];
+    final categoryLabels = {
+      'KNEE': t.catKnee,
+      'BACK': t.catBack,
+      'SHOULDER': t.catShoulder,
+      'NECK': t.catNeck,
+      'BALANCE': t.catBalance,
+      'GENERAL': t.catGeneral,
+    };
+    final categories = [for (final c in categoryLabels.keys) if (plan.any((e) => e.category == c)) c];
     final total = v.amountToCollect;
     final commission = v.commissionPct == null ? null : total * v.commissionPct! / 100;
 
@@ -137,6 +199,18 @@ class _ProviderWrapScreenState extends State<ProviderWrapScreen> {
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
             ),
           ),
+          if (categories.length > 1) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                KChoiceChip(label: t.catAll, selected: _category == null, onTap: () => setState(() => _category = null)),
+                for (final c in categories)
+                  KChoiceChip(label: categoryLabels[c]!, selected: _category == c, onTap: () => setState(() => _category = _category == c ? null : c)),
+              ],
+            ),
+          ],
           const SizedBox(height: 10),
           Container(
             decoration: BoxDecoration(color: k.surface, borderRadius: BorderRadius.circular(KRadius.lg), border: Border.all(color: k.line)),
@@ -155,9 +229,14 @@ class _ProviderWrapScreenState extends State<ProviderWrapScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       divider: j < shown.length - 1,
                       title: plan[shown[j]].title.pick(app.lang),
-                      subtitle: plan[shown[j]].meta.pick(app.lang),
+                      subtitle: app.planExercise(shown[j]).meta.pick(app.lang),
                       checked: app.planSelected.contains(shown[j]),
                       onTap: () => app.togglePlanItem(shown[j]),
+                      trailingWidget: IconButton(
+                        tooltip: t.doseEdit,
+                        onPressed: () => _editDose(app, shown[j]),
+                        icon: Icon(TablerIcons.adjustments, size: 20, color: app.planDoses.containsKey(plan[shown[j]].id) ? k.accentStrong : k.ink3),
+                      ),
                     ),
                 ],
               ),
@@ -204,6 +283,36 @@ class _ProviderWrapScreenState extends State<ProviderWrapScreen> {
           onPressed: () => _close(app, t),
         ),
       ),
+    );
+  }
+}
+
+/// A label with − / + buttons around a number.
+class _Stepper extends StatelessWidget {
+  const _Stepper({required this.label, required this.value, required this.min, required this.max, required this.onChanged, this.step = 1});
+
+  final String label;
+  final int value;
+  final int min;
+  final int max;
+  final int step;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    Widget button(IconData icon, int? next) => IconButton.outlined(
+          onPressed: next == null ? null : () => onChanged(next),
+          icon: Icon(icon, size: 20),
+          style: IconButton.styleFrom(side: BorderSide(color: k.lineStrong), fixedSize: const Size(44, 44)),
+        );
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: TextStyle(fontSize: 16, color: k.ink))),
+        button(TablerIcons.minus, value - step >= min ? value - step : null),
+        SizedBox(width: 56, child: Text('$value', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: k.ink))),
+        button(TablerIcons.plus, value + step <= max ? value + step : null),
+      ],
     );
   }
 }

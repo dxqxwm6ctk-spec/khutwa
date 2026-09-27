@@ -88,8 +88,17 @@ export interface SessionUpdateInput {
   elapsedSeconds?: number;
 }
 
+export interface HomePlanDose {
+  exerciseId: string;
+  sets?: number;
+  reps?: number;
+  holdSeconds?: number;
+  timesPerDay?: number;
+}
+
 export interface WrapUpInput {
   homePlanSelected: string[];
+  homePlanDoses?: HomePlanDose[];
   paymentCollection: PaymentCollection;
 }
 
@@ -670,10 +679,15 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
         data: { appointmentId: id, status: AppointmentStatus.DONE },
       });
       for (const exerciseId of input.homePlanSelected) {
+        const d = input.homePlanDoses?.find((x) => x.exerciseId === exerciseId);
+        // Reps and a hold time are alternatives; a hold wins if both came.
+        const dose = d
+          ? { sets: d.sets ?? null, reps: d.holdSeconds ? null : (d.reps ?? null), holdSeconds: d.holdSeconds ?? null, timesPerDay: d.timesPerDay ?? null }
+          : {};
         await tx.appointmentHomePlanItem.upsert({
           where: { appointmentId_exerciseId: { appointmentId: id, exerciseId } },
-          create: { appointmentId: id, exerciseId, selected: true },
-          update: { selected: true },
+          create: { appointmentId: id, exerciseId, selected: true, ...dose },
+          update: { selected: true, ...dose },
         });
       }
       // Late-cancellation fees reserved on this booking were collected with

@@ -3278,6 +3278,90 @@ abstract class AppLocalizations {
   /// **'Search the exercise library'**
   String get searchLibrary;
 
+  /// No description provided for @catAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get catAll;
+
+  /// No description provided for @catKnee.
+  ///
+  /// In en, this message translates to:
+  /// **'Knee'**
+  String get catKnee;
+
+  /// No description provided for @catBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get catBack;
+
+  /// No description provided for @catShoulder.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder'**
+  String get catShoulder;
+
+  /// No description provided for @catNeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get catNeck;
+
+  /// No description provided for @catBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get catBalance;
+
+  /// No description provided for @catGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get catGeneral;
+
+  /// No description provided for @doseEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose'**
+  String get doseEditorTitle;
+
+  /// No description provided for @doseSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets'**
+  String get doseSets;
+
+  /// No description provided for @doseReps.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get doseReps;
+
+  /// No description provided for @doseHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds'**
+  String get doseHold;
+
+  /// No description provided for @doseTimesPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Times a day'**
+  String get doseTimesPerDay;
+
+  /// No description provided for @doseEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit dose'**
+  String get doseEdit;
+
+  /// No description provided for @doseSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save dose'**
+  String get doseSave;
+
   /// No description provided for @feeCollection.
   ///
   /// In en, this message translates to:

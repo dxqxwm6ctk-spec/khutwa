@@ -27,7 +27,10 @@ describe('Booking lifecycle (e2e)', () => {
     patient = await login(app, PHONES.patient, 'PATIENT');
     therapist = await login(app, PHONES.therapist, 'THERAPIST');
     admin = await login(app, PHONES.admin);
-    planId = (await http().get('/api/exercises?kind=HOME_PLAN').set(therapist.auth).expect(200)).body[0].id;
+    const library = (await http().get('/api/exercises?kind=HOME_PLAN').set(therapist.auth).expect(200)).body;
+    planId = library[0].id;
+    // The library is grouped by body area for the picker.
+    expect(new Set(library.map((e: { category: string }) => e.category))).toEqual(new Set(['KNEE', 'BACK', 'SHOULDER', 'NECK', 'BALANCE', 'GENERAL']));
   });
 
   /** Accepts, arrives, starts and closes [id] as the therapist. */
@@ -85,9 +88,17 @@ describe('Booking lifecycle (e2e)', () => {
     const done = await http()
       .patch(`/api/appointments/${id}/wrap-up`)
       .set(therapist.auth)
-      .send({ homePlanSelected: [planId], paymentCollection: 'CASH' })
+      .send({
+        homePlanSelected: [planId],
+        homePlanDoses: [{ exerciseId: planId, sets: 4, reps: 12, holdSeconds: 20, timesPerDay: 2 }],
+        paymentCollection: 'CASH',
+      })
       .expect(200);
     expect(done.body.status).toBe('DONE');
+    // The therapist's dose is kept with the plan (a hold time replaces reps).
+    expect(done.body.homePlanItems).toEqual([
+      expect.objectContaining({ exerciseId: planId, sets: 4, reps: null, holdSeconds: 20, timesPerDay: 2 }),
+    ]);
 
     // Cash went to the therapist, who now owes Khutwa the commission.
     const fee = created.body.fee as number;

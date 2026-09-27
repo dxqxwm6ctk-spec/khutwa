@@ -932,6 +932,12 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  /// The therapist's dose for each exercise of [b]'s plan (only those set).
+  static Map<String, Dose> homePlanDosesOf(Booking b) => {
+        for (final i in (b.raw['homePlanItems'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+          if (!Dose.fromJson(i).isEmpty) i['exerciseId'] as String: Dose.fromJson(i),
+      };
+
   static List<String> homePlanIdsOf(Booking b) => [
         for (final i in (b.raw['homePlanItems'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
           if (i['selected'] != false) i['exerciseId'] as String,
@@ -942,7 +948,11 @@ class AppState extends ChangeNotifier {
     final visit = homePlanVisit;
     if (visit == null) return const [];
     final byId = {for (final e in exercisesCatalog) e.id: e};
-    return [for (final id in homePlanIdsOf(visit)) ?byId[id]];
+    final doses = homePlanDosesOf(visit);
+    return [
+      for (final id in homePlanIdsOf(visit))
+        if (byId[id] case final e?) doses[id] == null ? e : e.withDose(doses[id]!),
+    ];
   }
 
   /// Whether anything was ticked on each of the last 7 days, oldest first
@@ -1696,6 +1706,24 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  /// Doses the therapist changed in the plan picker, by exercise id.
+  Map<String, Dose> planDoses = {};
+
+  /// Sets the dose for plan exercise [i] and selects it.
+  void setPlanDose(int i, Dose dose) {
+    if (i >= homePlanExercises.length) return;
+    planDoses = {...planDoses, homePlanExercises[i].id: dose};
+    if (!planSelected.contains(i)) planSelected = [...planSelected, i];
+    notifyListeners();
+  }
+
+  /// The dose plan exercise [i] will be sent with: the edited one, or the library default.
+  Exercise planExercise(int i) {
+    final e = homePlanExercises[i];
+    final d = planDoses[e.id];
+    return d == null ? e : e.withDose(d);
+  }
+
   void togglePlanItem(int i) {
     if (planSelected.contains(i)) {
       planSelected = planSelected.where((x) => x != i).toList();
@@ -1724,6 +1752,11 @@ class AppState extends ChangeNotifier {
           for (final i in planSelected)
             if (i < homePlanExercises.length) homePlanExercises[i].id,
         ],
+        homePlanDoses: [
+          for (final i in planSelected)
+            if (i < homePlanExercises.length && planDoses[homePlanExercises[i].id] != null)
+              {'exerciseId': homePlanExercises[i].id, ...planDoses[homePlanExercises[i].id]!.toJson()},
+        ],
         // Cash only for now: the therapist collects the fee in person.
         paymentCollection: 'CASH',
       );
@@ -1748,6 +1781,7 @@ class AppState extends ChangeNotifier {
     pain = 0;
     sessionNote = '';
     planSelected = [];
+    planDoses = {};
   }
 
   void setDay(int i) {

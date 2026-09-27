@@ -110,9 +110,11 @@ class AppointmentsRepository {
     String id, {
     required List<String> homePlanSelected,
     required String paymentCollection, // 'CASH' | 'APP'
+    List<Map<String, dynamic>> homePlanDoses = const [],
   }) async {
     final body = {
       'homePlanSelected': homePlanSelected,
+      if (homePlanDoses.isNotEmpty) 'homePlanDoses': homePlanDoses,
       'paymentCollection': paymentCollection,
     };
     return await _api.patch('/appointments/$id/wrap-up', body) as Map<String, dynamic>;

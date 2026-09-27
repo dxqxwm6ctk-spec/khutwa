@@ -263,9 +263,19 @@ model Exercise {
   id      String @id @default(cuid())
   titleAr String
   titleEn String
+  /// The default dose as text ("3 مجموعات × 10 تكرار").
   metaAr  String
   metaEn  String
   kind    String
+  /// Body area for the home-plan picker: KNEE, BACK, SHOULDER, NECK,
+  /// BALANCE or GENERAL.
+  category    String @default("GENERAL")
+  /// The same default dose, structured, as the starting point of the
+  /// therapist's dose editor.
+  sets        Int?
+  reps        Int?
+  holdSeconds Int?
+  timesPerDay Int?
 }
 
 model AppointmentExercise {
@@ -284,6 +294,12 @@ model AppointmentHomePlanItem {
   appointment   Appointment @relation(fields: [appointmentId], references: [id])
   exerciseId    String
   selected      Boolean     @default(true)
+  /// The therapist's dose for this patient; null fields fall back to the
+  /// library's default (Exercise.meta). Either reps or holdSeconds is set.
+  sets          Int?
+  reps          Int?
+  holdSeconds   Int?
+  timesPerDay   Int?
 
   @@unique([appointmentId, exerciseId])
 }
