@@ -220,6 +220,7 @@ class AppState extends ChangeNotifier {
     myVerified = false;
     earningsSummary = null;
     earningsList = const [];
+    earningsMonth = DateTime(DateTime.now().year, DateTime.now().month);
     visitIdx = 0;
     _sessionAppointmentId = null;
     resetSessionForNextVisit();
@@ -1691,11 +1692,27 @@ class AppState extends ChangeNotifier {
   List<EarningRecord> earningsList = const [];
   bool earningsLoading = false;
 
+  /// The month the earnings screen reports on (first day); this month by default.
+  DateTime earningsMonth = DateTime(DateTime.now().year, DateTime.now().month);
+
+  bool get earningsIsCurrentMonth {
+    final now = DateTime.now();
+    return earningsMonth.year == now.year && earningsMonth.month == now.month;
+  }
+
+  void setEarningsMonth(DateTime month) {
+    earningsMonth = DateTime(month.year, month.month);
+    earningsSummary = null;
+    earningsList = const [];
+    loadEarnings();
+  }
+
   Future<void> loadEarnings() async {
     earningsLoading = true;
     notifyListeners();
+    final month = '${earningsMonth.year}-${earningsMonth.month.toString().padLeft(2, '0')}';
     try {
-      final results = await Future.wait([_earnings.summary(), _earnings.list()]);
+      final results = await Future.wait([_earnings.summary(month: month), _earnings.list(month: month)]);
       earningsSummary = results[0] as Map<String, dynamic>;
       earningsList = results[1] as List<EarningRecord>;
     } catch (_) {

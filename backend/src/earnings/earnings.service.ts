@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PayoutStatus } from '@prisma/client';
+import { currentMonth, monthRange } from '../config/month';
 import { PrismaService } from '../prisma/prisma.service';
 
 const WEEKLY_BUCKETS = 6;
@@ -14,22 +15,24 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export class EarningsService {
   constructor(private prisma: PrismaService) {}
 
-  private sessions(therapistId: string, since: Date) {
+  private sessions(therapistId: string, since: Date, until?: Date) {
     return this.prisma.commission.findMany({
-      where: { therapistId, createdAt: { gte: since } },
+      where: { therapistId, createdAt: { gte: since, ...(until ? { lt: until } : {}) } },
       select: { amount: true, lateFees: true, createdAt: true, appointment: { select: { fee: true, transportFee: true } } },
     });
   }
 
-  async summary(therapistId: string) {
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1);
-    startOfMonth.setHours(0, 0, 0, 0);
+  /** Figures for [month] ("YYYY-MM", Amman time; default this month). The
+   * "ThisMonth" fields refer to that month; the owed balance and the weekly
+   * chart are always as of now. */
+  async summary(therapistId: string, month = currentMonth()) {
+    const range = monthRange(month);
     const now = Date.now();
     const chartStart = new Date(now - WEEKLY_BUCKETS * WEEK_MS);
 
-    const [month, recent, owed] = await Promise.all([
-      this.sessions(therapistId, startOfMonth),
+    const monthKey = month;
+    const [monthRows, recent, owed] = await Promise.all([
+      this.sessions(therapistId, range.from, range.to),
       this.sessions(therapistId, chartStart),
       this.prisma.commission.aggregate({
         where: { therapistId, status: PayoutStatus.PENDING },
@@ -40,9 +43,9 @@ export class EarningsService {
 
     // Cash taken from patients: fee + transport + any late-cancellation fees
     // collected on the visit (those are passed on to Khutwa in full).
-    const collected = (rows: typeof month) =>
+    const collected = (rows: typeof monthRows) =>
       rows.reduce((s, r) => s + r.appointment.fee + r.appointment.transportFee + r.lateFees, 0);
-    const commission = (rows: typeof month) => rows.reduce((s, r) => s + r.amount, 0);
+    const commission = (rows: typeof monthRows) => rows.reduce((s, r) => s + r.amount, 0);
 
     // Six rolling 7-day buckets of net earnings, oldest first.
     const weekly = Array.from({ length: WEEKLY_BUCKETS }, () => 0);
@@ -51,25 +54,28 @@ export class EarningsService {
       weekly[WEEKLY_BUCKETS - 1 - age] += r.appointment.fee + r.appointment.transportFee + r.lateFees - r.amount;
     }
 
-    const net = collected(month) - commission(month);
+    const net = collected(monthRows) - commission(monthRows);
     return {
-      sessionsThisMonth: month.length,
-      collectedThisMonth: collected(month),
-      commissionThisMonth: commission(month),
+      month: monthKey,
+      sessionsThisMonth: monthRows.length,
+      collectedThisMonth: collected(monthRows),
+      commissionThisMonth: commission(monthRows),
       netThisMonth: net,
-      averageNetPerSession: month.length ? Math.round((net / month.length) * 100) / 100 : 0,
+      averageNetPerSession: monthRows.length ? Math.round((net / monthRows.length) * 100) / 100 : 0,
       owedToPlatform: owed._sum.amount ?? 0,
       owedCount: owed._count.id,
       weekly,
     };
   }
 
-  /** Completed sessions, newest first, with what was collected and owed. */
-  list(therapistId: string) {
+  /** Completed sessions, newest first, with what was collected and owed:
+   * the latest 50, or all of [month] ("YYYY-MM") when given. */
+  list(therapistId: string, month?: string) {
+    const range = month ? monthRange(month) : null;
     return this.prisma.commission.findMany({
-      where: { therapistId },
+      where: { therapistId, ...(range ? { createdAt: { gte: range.from, lt: range.to } } : {}) },
       orderBy: { createdAt: 'desc' },
-      take: 50,
+      take: range ? 500 : 50,
       select: {
         id: true,
         amount: true,

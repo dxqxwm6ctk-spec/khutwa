@@ -3542,6 +3542,24 @@ abstract class AppLocalizations {
   /// **'Your completed visits and what you collected show here.'**
   String get noPaymentsBody;
 
+  /// No description provided for @chooseMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a month'**
+  String get chooseMonth;
+
+  /// No description provided for @monthPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits in {month}'**
+  String monthPayments(String month);
+
+  /// No description provided for @noPaymentsInMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed visits this month'**
+  String get noPaymentsInMonth;
+
   /// No description provided for @autoAcceptTitle.
   ///
   /// In en, this message translates to:

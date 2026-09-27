@@ -105,6 +105,12 @@ describe('Booking lifecycle (e2e)', () => {
       commissionThisMonth: Math.round((fee * 22) / 100),
       netThisMonth: fee + 3 - Math.round((fee * 22) / 100),
     });
+    // A past month has none of it, but the owed balance is still current.
+    const past = await http().get('/api/earnings/summary?month=2020-01').set(therapist.auth).expect(200);
+    expect(past.body).toMatchObject({ month: '2020-01', sessionsThisMonth: 0, owedToPlatform: summary.body.owedToPlatform });
+    expect((await http().get('/api/earnings?month=2020-01').set(therapist.auth).expect(200)).body).toHaveLength(0);
+    expect((await http().get(`/api/earnings?month=${summary.body.month}`).set(therapist.auth).expect(200)).body).toHaveLength(1);
+    await http().get('/api/earnings/summary?month=soon').set(therapist.auth).expect(400);
 
     await http().post(`/api/appointments/${id}/review`).set(patient.auth).send({ stars: 5, textAr: 'ممتاز', textEn: 'Great' }).expect(201);
     await http().post(`/api/appointments/${id}/review`).set(patient.auth).send({ stars: 5, textAr: 'x', textEn: 'x' }).expect(400);

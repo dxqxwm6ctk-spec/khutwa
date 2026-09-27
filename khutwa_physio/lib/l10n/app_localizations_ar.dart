@@ -1913,6 +1913,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noPaymentsBody => 'تظهر هنا زياراتك المكتملة وما حصّلته منها.';
 
   @override
+  String get chooseMonth => 'اختر الشهر';
+
+  @override
+  String monthPayments(String month) {
+    return 'زيارات $month';
+  }
+
+  @override
+  String get noPaymentsInMonth => 'لا زيارات مكتملة في هذا الشهر';
+
+  @override
   String get autoAcceptTitle => 'قبول الطلبات تلقائياً';
 
   @override

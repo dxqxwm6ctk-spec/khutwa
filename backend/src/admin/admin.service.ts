@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AppointmentStatus, PayoutStatus, Prisma, Role, VerificationStage } from '@prisma/client';
 import { normalizeJordanPhone } from '../auth/auth.service';
+import { monthRange } from '../config/month';
 import { PrismaService } from '../prisma/prisma.service';
 
 const ADMIN_APPOINTMENT_INCLUDE = {
@@ -9,15 +10,6 @@ const ADMIN_APPOINTMENT_INCLUDE = {
     include: { user: { select: { id: true, name: true, phone: true } } },
   },
 } satisfies Prisma.AppointmentInclude;
-
-/** Start and end of a "YYYY-MM" month in Amman (UTC+3 all year since 2022). */
-export function monthRange(month: string): { from: Date; to: Date } {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new BadRequestException('month must look like 2026-09');
-  const [y, m] = month.split('-').map(Number);
-  const from = new Date(`${month}-01T00:00:00+03:00`);
-  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
-  return { from, to: new Date(`${next}-01T00:00:00+03:00`) };
-}
 
 @Injectable()
 export class AdminService {

@@ -1925,6 +1925,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your completed visits and what you collected show here.';
 
   @override
+  String get chooseMonth => 'Choose a month';
+
+  @override
+  String monthPayments(String month) {
+    return 'Visits in $month';
+  }
+
+  @override
+  String get noPaymentsInMonth => 'No completed visits this month';
+
+  @override
   String get autoAcceptTitle => 'Accept requests automatically';
 
   @override

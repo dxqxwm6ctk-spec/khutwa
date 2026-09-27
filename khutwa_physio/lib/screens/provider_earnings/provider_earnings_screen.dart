@@ -11,6 +11,8 @@ import '../../widgets/k_ui.dart';
 /// 25 Earnings: this month's sessions and cash collected, Khutwa's
 /// commission (due and this month) or 25b "nothing owed", a weekly bar
 /// chart (neutral bars, the current week in accent), and recent payments.
+/// The month chip opens a picker for the last 12 months; a past month shows
+/// its own totals and visits (the owed balance is always current).
 class ProviderEarningsScreen extends StatefulWidget {
   const ProviderEarningsScreen({super.key});
 
@@ -40,6 +42,7 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
     final owed = n('owedToPlatform');
     final pct = payments.isEmpty ? null : payments.first.pct;
     final now = DateTime.now();
+    final current = app.earningsIsCurrentMonth;
 
     return Scaffold(
       body: SafeArea(
@@ -52,12 +55,26 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
               Row(
                 children: [
                   Expanded(child: Text(t.earningsTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 28))),
-                  Container(
-                    height: 40,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: k.lineStrong)),
-                    child: Text(monthYear(now, ar), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: k.ink)),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => _pickMonth(context, app),
+                      child: Container(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: k.lineStrong)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(monthYear(app.earningsMonth, ar), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: k.ink)),
+                            const SizedBox(width: 4),
+                            Icon(TablerIcons.chevron_down, size: 16, color: k.ink2),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -122,7 +139,7 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                       ],
                     ),
                   ),
-                if (weekly.any((w) => w > 0)) ...[
+                if (current && weekly.any((w) => w > 0)) ...[
                   const SizedBox(height: 24),
                   Row(
                     children: [
@@ -134,12 +151,17 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                   _WeeklyBars(values: weekly, now: now),
                 ],
                 const SizedBox(height: 24),
-                Text(t.recentPayments, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink)),
+                Text(
+                  current ? t.recentPayments : t.monthPayments(monthYear(app.earningsMonth, ar)),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink),
+                ),
                 const SizedBox(height: 4),
                 if (payments.isEmpty)
-                  KEmptyState(icon: TablerIcons.wallet, title: t.noPaymentsYet, body: t.noPaymentsBody)
+                  current
+                      ? KEmptyState(icon: TablerIcons.wallet, title: t.noPaymentsYet, body: t.noPaymentsBody)
+                      : KEmptyState(icon: TablerIcons.wallet, title: t.noPaymentsInMonth, body: t.noPaymentsBody)
                 else
-                  for (final p in payments.take(20))
+                  for (final p in current ? payments.take(20) : payments)
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: k.line))),
@@ -176,6 +198,37 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _pickMonth(BuildContext context, AppState app) async {
+    final t = AppLocalizations.of(context)!;
+    final now = DateTime.now();
+    final months = [for (var i = 0; i < 12; i++) DateTime(now.year, now.month - i)];
+    final picked = await showKSheet<DateTime>(
+      context,
+      builder: (ctx) => KSheet(
+        title: t.chooseMonth,
+        child: Column(
+          children: [
+            for (final m in months)
+              InkWell(
+                onTap: () => Navigator.of(ctx).pop(m),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 52),
+                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: ctx.k.line))),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(monthYear(m, app.isArabic), style: TextStyle(fontSize: 16, color: ctx.k.ink))),
+                      KRadioDot(selected: m.year == app.earningsMonth.year && m.month == app.earningsMonth.month),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null) app.setEarningsMonth(picked);
   }
 
   static String _thousands(num v) {
