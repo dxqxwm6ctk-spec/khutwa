@@ -20,6 +20,10 @@ class RealtimeClient {
   /// thread's patientId/therapistId).
   void Function(Map<String, dynamic> message)? onChatMessage;
 
+  /// Called for every `chat:read` event: the other party opened the thread
+  /// (`{ threadId, readerId, readAt, patientId, therapistId }`).
+  void Function(Map<String, dynamic> event)? onChatRead;
+
   /// Called when the connection comes up or drops.
   void Function(bool connected)? onConnectionChanged;
 
@@ -42,6 +46,9 @@ class RealtimeClient {
     socket.onDisconnect((_) => onConnectionChanged?.call(false));
     socket.on('chat:message', (data) {
       if (data is Map) onChatMessage?.call(Map<String, dynamic>.from(data));
+    });
+    socket.on('chat:read', (data) {
+      if (data is Map) onChatRead?.call(Map<String, dynamic>.from(data));
     });
     socket.on('auth_error', (_) => _reauthenticate());
     _socket = socket..connect();

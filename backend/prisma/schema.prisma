@@ -338,10 +338,27 @@ model ChatMessage {
   thread    ChatThread @relation(fields: [threadId], references: [id])
   senderId  String
   sender    User       @relation(fields: [senderId], references: [id])
+  /// Empty when the message is only an attachment.
   text      String
   createdAt DateTime   @default(now())
+  /// When the other party opened the thread after this arrived.
+  readAt    DateTime?
+  attachment ChatAttachment?
 
   @@index([threadId])
+}
+
+/// A photo or PDF sent in chat. Bytes stay in Postgres and are served through
+/// short-lived signed links, like booking attachments.
+model ChatAttachment {
+  id        String      @id @default(cuid())
+  messageId String      @unique
+  message   ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  name      String
+  mimeType  String
+  sizeBytes Int
+  data      Bytes
+  createdAt DateTime    @default(now())
 }
 
 model Notification {

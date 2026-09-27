@@ -1373,6 +1373,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notSent => 'لم يُرسل';
 
   @override
+  String get messageRead => 'تمت القراءة';
+
+  @override
+  String get attachFile => 'إرفاق صورة أو ملف PDF';
+
+  @override
+  String get fileTooBig => 'الملف أكبر من 5 ميغابايت';
+
+  @override
+  String get openFileError => 'تعذّر فتح الملف';
+
+  @override
   String get retry => 'إعادة المحاولة';
 
   @override

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import '../../models/bi.dart';
 import '../../models/chat_message.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/attachments.dart';
 import '../../widgets/k_ui.dart';
 
 /// One-tap suggestions shown above the composer, per side of the chat.
@@ -45,6 +47,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// Messages that didn't reach the server, shown after the thread.
   final List<String> _failed = [];
+  bool _sendingFile = false;
 
   @override
   void initState() {
@@ -92,6 +95,25 @@ class _ChatScreenState extends State<ChatScreen> {
     if (text == null) controller.clear();
     final sent = await _app.sendChatMessage(partner.id, body);
     if (!sent && mounted) setState(() => _failed.add(body));
+  }
+
+  /// Picks a photo or PDF (up to 5 MB) and sends it.
+  Future<void> _attach() async {
+    final partner = _app.chatPartner;
+    if (partner == null || _sendingFile) return;
+    final t = AppLocalizations.of(context)!;
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp', 'heic', 'pdf'],
+    );
+    if (file == null) return;
+    if ((await file.length() ?? 0) > 5 * 1024 * 1024) {
+      _app.showToast(t.fileTooBig);
+      return;
+    }
+    setState(() => _sendingFile = true);
+    await _app.sendChatFile(partner.id, bytes: await file.readAsBytes(), name: file.name);
+    if (mounted) setState(() => _sendingFile = false);
   }
 
   Future<void> _retry(int i) async {
@@ -246,6 +268,14 @@ class _ChatScreenState extends State<ChatScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                     child: Row(
                       children: [
+                        IconButton(
+                          tooltip: t.attachFile,
+                          onPressed: _sendingFile ? null : _attach,
+                          icon: _sendingFile
+                              ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: k.ink2))
+                              : Icon(TablerIcons.paperclip, size: 22, color: k.ink2),
+                        ),
+                        const SizedBox(width: 2),
                         Expanded(
                           child: TextField(
                             controller: controller,
@@ -313,6 +343,9 @@ class _Bubble extends StatelessWidget {
     final t = AppLocalizations.of(context)!;
     final k = context.k;
     final mine = message.fromPatient;
+    final text = message.text.pick(lang);
+    final file = message.file;
+    final fg = mine ? k.onAccent : k.ink;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -332,21 +365,60 @@ class _Bubble extends StatelessWidget {
                   bottomEnd: Radius.circular(mine ? 4 : 14),
                 ),
               ),
-              child: Text(
-                message.text.pick(lang),
-                style: TextStyle(fontSize: 16, height: 1.55, color: mine ? k.onAccent : k.ink),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (file != null)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(KRadius.sm),
+                      onTap: () => openFileLink(
+                        context,
+                        title: file.name,
+                        isImage: file.isImage,
+                        link: () => pv.Provider.of<AppState>(context, listen: false).chatAttachmentLink(file.id),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(file.isImage ? TablerIcons.photo : TablerIcons.file_type_pdf, size: 22, color: fg),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(file.name, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: fg)),
+                                  Text(_size(file.sizeBytes, lang == 'ar'), style: TextStyle(fontSize: 12, color: fg.withValues(alpha: .8))),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (file != null && text.isNotEmpty) const SizedBox(height: 6),
+                  if (text.isNotEmpty) Text(text, style: TextStyle(fontSize: 16, height: 1.55, color: fg)),
+                ],
               ),
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            mine ? '${message.time.pick(lang)} · ${t.messageSent}' : message.time.pick(lang),
-            style: TextStyle(fontSize: 12, color: k.ink3),
+            mine ? '${message.time.pick(lang)} · ${message.readAt != null ? t.messageRead : t.messageSent}' : message.time.pick(lang),
+            style: TextStyle(fontSize: 12, color: mine && message.readAt != null ? k.accentStrong : k.ink3),
           ),
         ],
       ),
     );
   }
+}
+
+/// `1.2 ميغابايت` / `340 KB`.
+String _size(int bytes, bool ar) {
+  if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} ${ar ? 'ميغابايت' : 'MB'}';
+  return '${(bytes / 1024).ceil()} ${ar ? 'كيلوبايت' : 'KB'}';
 }
 
 class _FailedBubble extends StatelessWidget {

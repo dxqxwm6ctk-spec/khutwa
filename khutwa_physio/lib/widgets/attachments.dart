@@ -10,11 +10,23 @@ import '../theme/tokens.dart';
 
 /// Opens an attachment: images in an in-app viewer, PDFs in the device's
 /// viewer/browser, both through a short-lived signed link.
-Future<void> openAttachment(BuildContext context, String appointmentId, VisitFile f) async {
+Future<void> openAttachment(BuildContext context, String appointmentId, VisitFile f) {
   final app = pv.Provider.of<AppState>(context, listen: false);
-  final url = f.url.isNotEmpty ? f.url : await app.attachmentLink(appointmentId, f.id);
+  return openFileLink(
+    context,
+    title: app.isArabic ? f.titleAr : f.titleEn,
+    isImage: f.isImage,
+    link: () async => f.url.isNotEmpty ? f.url : await app.attachmentLink(appointmentId, f.id),
+  );
+}
+
+/// Shows an image in an in-app viewer, or hands a PDF to the device, once
+/// [link] has produced a signed URL.
+Future<void> openFileLink(BuildContext context, {required String title, required bool isImage, required Future<String?> Function() link}) async {
+  final app = pv.Provider.of<AppState>(context, listen: false);
+  final url = await link();
   if (url == null || !context.mounted) return;
-  if (!f.isImage) {
+  if (!isImage) {
     await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     return;
   }
@@ -26,7 +38,7 @@ Future<void> openAttachment(BuildContext context, String appointmentId, VisitFil
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            title: Text(app.isArabic ? f.titleAr : f.titleEn, style: const TextStyle(fontWeight: FontWeight.w600)),
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
             trailing: IconButton(icon: const Icon(TablerIcons.x), onPressed: () => Navigator.of(ctx).pop()),
           ),
           Flexible(

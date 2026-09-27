@@ -53,6 +53,7 @@ class AppState extends ChangeNotifier {
     api.onSessionEnded = _onSessionEnded;
     realtime = RealtimeClient(api)
       ..onChatMessage = _onChatEvent
+      ..onChatRead = _onChatRead
       ..onConnectionChanged = (_) => notifyListeners();
   }
 
@@ -774,6 +775,7 @@ class AppState extends ChangeNotifier {
       chatMessages
         ..clear()
         ..addAll(messages);
+      if (messages.any((m) => !m.fromPatient && m.readAt == null)) _markChatRead(otherUserId);
     } catch (_) {
       // Leave whatever was there; caller can retry.
     } finally {
@@ -804,6 +806,60 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Sends a photo or PDF picked by the user. Returns false (with a toast)
+  /// when it couldn't be sent.
+  Future<bool> sendChatFile(String otherUserId, {required List<int> bytes, required String name}) async {
+    if (userId == null) return false;
+    final ext = name.split('.').last.toLowerCase();
+    final mime = switch (ext) {
+      'pdf' => 'application/pdf',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'heic' => 'image/heic',
+      _ => 'image/jpeg',
+    };
+    try {
+      final message = await _chat.sendFile(otherUserId, bytes: bytes, filename: name, mimeType: mime, currentUserId: userId!);
+      _addChatMessage(message);
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  /// A full URL that opens a chat attachment for 10 minutes.
+  Future<String?> chatAttachmentLink(String attachmentId) async {
+    try {
+      return '$apiBase${await _chat.attachmentLink(attachmentId)}';
+    } catch (e) {
+      showToast(describeError(e));
+      return null;
+    }
+  }
+
+  void _markChatRead(String otherUserId) {
+    // Best-effort: the sender just won't see "Read" yet.
+    _chat.markRead(otherUserId).catchError((_) {});
+  }
+
+  /// The other party opened the thread: my messages to them are now read.
+  void _onChatRead(Map<String, dynamic> event) {
+    final me = userId;
+    final partner = chatPartner;
+    if (me == null || partner == null || event['readerId'] != partner.id) return;
+    final readAt = DateTime.tryParse(event['readAt'] as String? ?? '')?.toLocal() ?? DateTime.now();
+    var changed = false;
+    for (var i = 0; i < chatMessages.length; i++) {
+      final m = chatMessages[i];
+      if (m.fromPatient && m.readAt == null) {
+        chatMessages[i] = m.copyWith(readAt: readAt);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
   void _addChatMessage(ChatMessage message) {
     // The socket echoes our own sends too; keep one copy.
     if (chatMessages.any((m) => m.key == message.key)) return;
@@ -818,9 +874,13 @@ class AppState extends ChangeNotifier {
     if (chatPartner != null && otherId == chatPartner!.id) {
       _addChatMessage(ChatMessage.fromJson(event, me));
       chatPartnerOnline = true;
+      // The thread is open, so their new message is seen right away.
+      if (event['senderId'] != me) _markChatRead(otherId as String);
     } else if (event['senderId'] != me) {
       final sender = (event['sender'] as Map?)?['name'] as String? ?? '';
-      final text = event['text'] as String? ?? '';
+      final attachment = event['attachment'];
+      var text = event['text'] as String? ?? '';
+      if (text.isEmpty && attachment is Map) text = '${isArabic ? 'مرفق' : 'Attachment'}: ${attachment['name'] ?? ''}';
       showToast(sender.isEmpty ? text : '$sender: $text');
     }
   }

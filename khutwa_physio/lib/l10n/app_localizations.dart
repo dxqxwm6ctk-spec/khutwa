@@ -2618,6 +2618,30 @@ abstract class AppLocalizations {
   /// **'Not sent'**
   String get notSent;
 
+  /// No description provided for @messageRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get messageRead;
+
+  /// No description provided for @attachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach a photo or PDF'**
+  String get attachFile;
+
+  /// No description provided for @fileTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is larger than 5 MB'**
+  String get fileTooBig;
+
+  /// No description provided for @openFileError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open this file'**
+  String get openFileError;
+
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:

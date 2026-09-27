@@ -5,14 +5,21 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_FILES_PER_APPOINTMENT = 10;
-const ALLOWED_TYPES: Record<string, 'IMAGE' | 'PDF'> = {
+export const ALLOWED_TYPES: Record<string, 'IMAGE' | 'PDF'> = {
   'image/jpeg': 'IMAGE',
   'image/png': 'IMAGE',
   'image/webp': 'IMAGE',
   'image/heic': 'IMAGE',
   'application/pdf': 'PDF',
 };
-const LINK_TTL = '10m';
+export const LINK_TTL = '10m';
+
+/** multer hands over multipart file names decoded as Latin-1, which garbles
+ * Arabic names; re-read them as UTF-8 when that is what they are. */
+export function uploadName(raw: string): string {
+  const utf8 = Buffer.from(raw, 'latin1').toString('utf8');
+  return utf8.includes('\uFFFD') ? raw : utf8;
+}
 
 /** Metadata only — never the bytes — for lists and appointment payloads. */
 export const FILE_META_SELECT = {
@@ -79,7 +86,7 @@ export class FilesService {
     const count = await this.prisma.appointmentFile.count({ where: { appointmentId } });
     if (count >= MAX_FILES_PER_APPOINTMENT) throw new BadRequestException('Up to 10 files per booking');
 
-    const name = (title?.trim() || file.originalname || (kind === 'PDF' ? 'Report' : 'Photo')).slice(0, 80);
+    const name = (title?.trim() || uploadName(file.originalname) || (kind === 'PDF' ? 'Report' : 'Photo')).slice(0, 80);
     return this.prisma.appointmentFile.create({
       data: {
         appointmentId,

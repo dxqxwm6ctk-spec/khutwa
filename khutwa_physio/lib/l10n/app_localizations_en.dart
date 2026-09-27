@@ -1384,6 +1384,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notSent => 'Not sent';
 
   @override
+  String get messageRead => 'Read';
+
+  @override
+  String get attachFile => 'Attach a photo or PDF';
+
+  @override
+  String get fileTooBig => 'The file is larger than 5 MB';
+
+  @override
+  String get openFileError => 'Couldn\'t open this file';
+
+  @override
   String get retry => 'Retry';
 
   @override
