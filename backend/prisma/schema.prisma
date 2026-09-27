@@ -76,6 +76,8 @@ model User {
   id             String   @id @default(cuid())
   phone          String   @unique
   name           String
+  /// English spelling of [name]; set for dashboard team members.
+  nameEn         String?
   role           Role     @default(PATIENT)
   avatarInitials String?
   createdAt      DateTime @default(now())
@@ -125,6 +127,7 @@ model TherapistProfile {
   payouts      Payout[]
   commissions  Commission[]
   blocks       TherapistBlock[]
+  documents    TherapistDocument[]
 
   @@index([category])
   @@index([verificationStage])
@@ -260,9 +263,19 @@ model Exercise {
   id      String @id @default(cuid())
   titleAr String
   titleEn String
+  /// The default dose as text ("3 مجموعات × 10 تكرار").
   metaAr  String
   metaEn  String
   kind    String
+  /// Body area for the home-plan picker: KNEE, BACK, SHOULDER, NECK,
+  /// BALANCE or GENERAL.
+  category    String @default("GENERAL")
+  /// The same default dose, structured, as the starting point of the
+  /// therapist's dose editor.
+  sets        Int?
+  reps        Int?
+  holdSeconds Int?
+  timesPerDay Int?
 }
 
 model AppointmentExercise {
@@ -281,6 +294,12 @@ model AppointmentHomePlanItem {
   appointment   Appointment @relation(fields: [appointmentId], references: [id])
   exerciseId    String
   selected      Boolean     @default(true)
+  /// The therapist's dose for this patient; null fields fall back to the
+  /// library's default (Exercise.meta). Either reps or holdSeconds is set.
+  sets          Int?
+  reps          Int?
+  holdSeconds   Int?
+  timesPerDay   Int?
 
   @@unique([appointmentId, exerciseId])
 }
@@ -336,10 +355,27 @@ model ChatMessage {
   thread    ChatThread @relation(fields: [threadId], references: [id])
   senderId  String
   sender    User       @relation(fields: [senderId], references: [id])
+  /// Empty when the message is only an attachment.
   text      String
   createdAt DateTime   @default(now())
+  /// When the other party opened the thread after this arrived.
+  readAt    DateTime?
+  attachment ChatAttachment?
 
   @@index([threadId])
+}
+
+/// A photo or PDF sent in chat. Bytes stay in Postgres and are served through
+/// short-lived signed links, like booking attachments.
+model ChatAttachment {
+  id        String      @id @default(cuid())
+  messageId String      @unique
+  message   ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  name      String
+  mimeType  String
+  sizeBytes Int
+  data      Bytes
+  createdAt DateTime    @default(now())
 }
 
 model Notification {
@@ -353,8 +389,13 @@ model Notification {
   bodyEn    String
   isRead    Boolean          @default(false)
   createdAt DateTime         @default(now())
+  /// WhatsApp copy via the OpenWA gateway (see WhatsappOutboxService):
+  /// when it was sent, and how many times sending was tried.
+  whatsappSentAt   DateTime?
+  whatsappAttempts Int       @default(0)
 
   @@index([userId, isRead])
+  @@index([whatsappSentAt, createdAt])
 }
 
 model Payout {
@@ -443,4 +484,22 @@ model ServiceZone {
   nameEn    String
   active    Boolean @default(true)
   sortOrder Int     @default(0)
+}
+
+/// Papers a therapist uploads for verification (licence, ID, degree,
+/// criminal-record clearance). Bytes stay in Postgres and are served through
+/// short-lived signed links to the therapist and to admins only.
+model TherapistDocument {
+  id          String           @id @default(cuid())
+  therapistId String
+  therapist   TherapistProfile @relation(fields: [therapistId], references: [userId], onDelete: Cascade)
+  /// LICENSE, ID, DEGREE, CLEARANCE or OTHER.
+  kind        String
+  name        String
+  mimeType    String
+  sizeBytes   Int
+  data        Bytes
+  createdAt   DateTime         @default(now())
+
+  @@index([therapistId])
 }

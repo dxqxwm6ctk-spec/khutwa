@@ -8,7 +8,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('every font weight used by the app is bundled', () async {
-    for (final family in ['Inter', 'IBMPlexSansArabic']) {
+    for (final family in ['ReadexPro']) {
       for (final weight in ['Light', 'Regular', 'Medium', 'SemiBold', 'Bold']) {
         final data = await rootBundle.load('assets/google_fonts/$family-$weight.ttf');
         expect(data.lengthInBytes, greaterThan(10000), reason: '$family-$weight');

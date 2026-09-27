@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
+import '../../core/format.dart';
+import '../../core/links.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/k_ui.dart';
 
-/// The provider (therapist) "me" / profile tab: identity card, language
-/// toggle, settings rows, and auto-accept switch. Ported from
-/// khutwa_provider's screens/me_screen.dart.
+/// 26 Profile (therapist): photo, name, verified badge, rating and home
+/// sessions; the auto-accept switch; profile rows (hours, specialties,
+/// service area, licence, bank); help, language and log out. 26b confirms
+/// updating the base location.
 class ProviderMeScreen extends StatefulWidget {
   const ProviderMeScreen({super.key});
 
@@ -26,277 +31,149 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
     });
   }
 
-  Future<void> _setServiceArea(BuildContext context, AppState app) async {
-    final ar = app.isArabic;
+  Future<void> _updateBase(AppState app) async {
+    final t = AppLocalizations.of(context)!;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(ar ? 'تعيين موقعك الحالي كنقطة انطلاق؟' : 'Use your current location as your base?'),
-        content: Text(ar
-            ? 'يُستخدم لحساب المسافة للمرضى ولعرضك على الخريطة (بدقة تقريبية ~١ كم).'
-            : 'Used for patient distances and the map (shown to patients rounded to ~1 km).'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ar ? 'إلغاء' : 'Cancel')),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(ar ? 'تعيين' : 'Set')),
-        ],
+      builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(t.updateBaseTitle, style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(t.updateBaseBody, style: TextStyle(fontSize: 16, color: ctx.k.ink2, height: 1.6)),
+              const SizedBox(height: 20),
+              FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t.useMyLocation)),
+              const SizedBox(height: 4),
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: ctx.k.ink, minimumSize: const Size.fromHeight(48)),
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(t.cancelAction),
+              ),
+            ],
+          ),
+        ),
       ),
     );
-    if (ok == true && await app.setServiceLocationHere()) {
-      app.showToast(ar ? 'تم تحديث نقطة الانطلاق' : 'Base location updated');
-    }
+    if (ok == true && await app.setServiceLocationHere()) app.showToast(t.baseUpdated);
   }
 
-  /// Settings-row subtitles from the therapist's own profile; '—' until it
-  /// loads or when the field was never filled in.
-  static String _rowMeta(Map<String, dynamic>? raw, String key, bool arabic) {
-    if (raw == null) return '—';
+  /// A profile field for a row's meta, '' until it loads or when empty.
+  static String _meta(Map<String, dynamic>? raw, String key, bool ar) {
+    if (raw == null) return '';
     String str(String k) => (raw[k] as String?)?.trim() ?? '';
-    final String value;
-    switch (key) {
-      case 'hours':
-        value = str(arabic ? 'availabilityHoursAr' : 'availabilityHoursEn');
-      case 'zone':
-        final area = str(arabic ? 'areaAr' : 'areaEn');
-        final km = (raw['serviceRadiusKm'] as num?)?.round();
-        value = [
-          if (km != null) arabic ? '$km كم' : '$km km',
-          if (area.isNotEmpty) area,
-        ].join(arabic ? ' من ' : ' from ');
-      case 'spec':
-        value = str(arabic ? 'specialtyAr' : 'specialtyEn');
-      case 'license':
-        final until = DateTime.tryParse(raw['licenseValidUntil'] as String? ?? '');
-        final number = str('licenseNumber');
-        value = [
-          if (number.isNotEmpty) number,
-          if (until != null) arabic ? 'سارية حتى ${until.year}' : 'Valid until ${until.year}',
-        ].join(' — ');
-      case 'bank':
-        final bank = str('bankName');
-        final last4 = str('bankAccountLast4');
-        value = [if (bank.isNotEmpty) bank, if (last4.isNotEmpty) '••$last4'].join(' ');
-      default:
-        value = '';
-    }
-    return value.isEmpty ? '—' : value;
+    return switch (key) {
+      'hours' => str(ar ? 'availabilityHoursAr' : 'availabilityHoursEn'),
+      'spec' => str(ar ? 'specialtyAr' : 'specialtyEn'),
+      'zone' => (raw['serviceRadiusKm'] as num?) == null ? '' : '${(raw['serviceRadiusKm'] as num).round()} ${ar ? 'كم' : 'km'}',
+      'bank' => [str('bankName'), if (str('bankAccountLast4').isNotEmpty) '••${str('bankAccountLast4')}'].where((s) => s.isNotEmpty).join(' '),
+      _ => '',
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
-    final arabic = app.isArabic;
-    final profile = app.myProfile;
-    final meRows = [
-      (arabic ? 'و' : 'H', t.providerRowAvail, _rowMeta(app.myProfileRaw, 'hours', arabic)),
-      (arabic ? 'ن' : 'Z', t.providerRowZone, _rowMeta(app.myProfileRaw, 'zone', arabic)),
-      (arabic ? 'ت' : 'S', t.providerRowSpec, _rowMeta(app.myProfileRaw, 'spec', arabic)),
-      (arabic ? 'ر' : 'L', t.providerRowLicense, _rowMeta(app.myProfileRaw, 'license', arabic)),
-      (arabic ? 'ب' : 'B', t.providerRowBank, _rowMeta(app.myProfileRaw, 'bank', arabic)),
-      (arabic ? 'م' : '?', t.providerRowHelp, t.providerRowHelpM),
-    ];
+    final k = context.k;
+    final ar = app.isArabic;
+    final p = app.myProfile;
+    final raw = app.myProfileRaw;
+    final name = p?.name.pick(app.lang) ?? app.userName ?? '';
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 26),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(KSpace.screen, 16, KSpace.screen, 24),
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
-              child: Text(t.providerMyProfile, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600)),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(color: KColors.ink, borderRadius: BorderRadius.circular(22)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+            Row(
+              children: [
+                KAvatar(initials: initialsOf(name), size: 64),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(child: Text(name, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: k.ink))),
+                          if (app.myVerified) ...[
+                            const SizedBox(width: 6),
+                            Icon(TablerIcons.rosette_discount_check, size: 20, color: k.accent),
+                          ],
+                        ],
+                      ),
+                      if (p != null)
                         Row(
                           children: [
-                            Container(
-                              width: 58,
-                              height: 58,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(18)),
-                              child: Text(profile?.initials.pick(app.lang) ?? '', style: const TextStyle(color: KColors.bg, fontSize: 17, fontWeight: FontWeight.w600)),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(profile?.name.pick(app.lang) ?? app.userName ?? '', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: KColors.bg)),
-                                  const SizedBox(height: 4),
-                                  Text(profile?.spec.pick(app.lang) ?? '', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.66), height: 1.5)),
-                                ],
-                              ),
-                            ),
-                            if (app.myVerified)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
-                              child: Text(t.providerVerified, style: const TextStyle(color: KColors.bg, fontSize: 11, fontWeight: FontWeight.w600)),
+                            Icon(TablerIcons.star_filled, size: 14, color: k.clay),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${p.rating.toStringAsFixed(1)} (${p.reviewCount}) · ${t.homeSessionsCount(p.sessionsCount)}',
+                              style: TextStyle(fontSize: 14, color: k.ink2),
                             ),
                           ],
                         ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 14),
-                          child: Container(
-                            padding: const EdgeInsets.only(top: 14),
-                            decoration: BoxDecoration(border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.14)))),
-                            child: Row(
-                              children: [
-                                _MeStat(value: profile == null ? '—' : profile.rating.toStringAsFixed(1), label: t.providerStatRating, color: KColors.providerGold),
-                                _MeStat(value: profile == null ? '—' : '${profile.sessionsCount}', label: t.providerStatTotal, color: KColors.bg),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
-                  const SizedBox(height: 20),
-                  Container(
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: KColors.cardBorder)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            KCard(
+              child: Row(
+                children: [
+                  Expanded(
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: KColors.cardBorderSoft))),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 36,
-                                height: 36,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(12)),
-                                child: const Text('A', style: TextStyle(color: KColors.teal, fontSize: 13, fontWeight: FontWeight.w600)),
-                              ),
-                              const SizedBox(width: 13),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(t.providerLanguage, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500)),
-                                    const SizedBox(height: 2),
-                                    Text(t.providerLanguageMeta, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: BoxDecoration(color: KColors.hoverBg, borderRadius: BorderRadius.circular(11)),
-                                child: Row(
-                                  children: [
-                                    _LangChip(label: 'ع', selected: arabic, onTap: () => app.setLanguage('ar')),
-                                    _LangChip(label: 'EN', selected: !arabic, onTap: () => app.setLanguage('en')),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        for (var i = 0; i < meRows.length; i++)
-                          InkWell(
-                            // Only the service area is editable from here (it
-                            // uses the current location); the other rows are
-                            // read-only until they get their own screens.
-                            onTap: i == 1 ? () => _setServiceArea(context, app) : null,
-                            child: Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: KColors.cardBorderSoft))),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 36,
-                                    height: 36,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(12)),
-                                    child: Text(meRows[i].$1, style: const TextStyle(color: KColors.teal, fontSize: 14, fontWeight: FontWeight.w600)),
-                                  ),
-                                  const SizedBox(width: 13),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(meRows[i].$2, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500)),
-                                        const SizedBox(height: 2),
-                                        Text(meRows[i].$3, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
-                                      ],
-                                    ),
-                                  ),
-                                  if (i == 1) const Icon(Icons.my_location_rounded, size: 18, color: KColors.teal),
-                                ],
-                              ),
-                            ),
-                          ),
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 36,
-                                height: 36,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(12)),
-                                child: Text(arabic ? 'ق' : 'A', style: const TextStyle(color: KColors.teal, fontSize: 14, fontWeight: FontWeight.w600)),
-                              ),
-                              const SizedBox(width: 13),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(t.providerAutoAccept, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500)),
-                                    const SizedBox(height: 2),
-                                    Text(t.providerAutoAcceptMeta, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
-                                  ],
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: app.toggleAutoAccept,
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 200),
-                                  width: 50,
-                                  height: 30,
-                                  padding: const EdgeInsets.all(3),
-                                  alignment: app.autoAccept ? Alignment.centerLeft : Alignment.centerRight,
-                                  decoration: BoxDecoration(
-                                    color: app.autoAccept ? KColors.teal : KColors.trackOff,
-                                    borderRadius: BorderRadius.circular(99),
-                                  ),
-                                  child: Container(width: 24, height: 24, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        Text(t.autoAcceptTitle, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: k.ink)),
+                        Text(t.autoAcceptMeta, style: TextStyle(fontSize: 14, color: k.ink2)),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(foregroundColor: KColors.error, side: const BorderSide(color: Color(0xFFE8D3CF))),
-                    onPressed: () async {
-                      await app.logout();
-                      if (!context.mounted) return;
-                      context.go('/welcome');
-                    },
-                    child: Text(t.logout),
-                  ),
-                  const SizedBox(height: 10),
-                  Center(child: Text(t.providerVersion, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: KColors.mutedFainter))),
+                  Switch(value: app.autoAccept, onChanged: (_) => app.toggleAutoAccept()),
                 ],
               ),
+            ),
+            const SizedBox(height: 16),
+            _Group(
+              children: [
+                _Row(icon: TablerIcons.clock, label: t.rowHours, meta: _meta(raw, 'hours', ar)),
+                _Row(icon: TablerIcons.stethoscope, label: t.rowSpecs, meta: _meta(raw, 'spec', ar)),
+                _Row(icon: TablerIcons.map_pin, label: t.rowZone, meta: _meta(raw, 'zone', ar), onTap: () => _updateBase(app)),
+                _Row(
+                  icon: TablerIcons.certificate,
+                  label: t.rowLicense,
+                  meta: app.myVerified ? t.licenseVerified : t.licensePending,
+                  metaColor: app.myVerified ? k.accentStrong : k.warning,
+                  onTap: () => context.push('/provider/documents'),
+                ),
+                _Row(icon: TablerIcons.building_bank, label: t.rowBank, meta: _meta(raw, 'bank', ar)),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Group(
+              children: [
+                _Row(icon: TablerIcons.brand_whatsapp, label: t.helpRow, subtitle: t.helpMeta, onTap: () => openWhatsapp(app.supportWhatsapp)),
+                _Row(icon: TablerIcons.language, label: t.language, meta: t.langName, onTap: () => app.setLanguage(ar ? 'en' : 'ar')),
+                _Row(
+                  icon: TablerIcons.logout,
+                  label: t.logout,
+                  destructive: true,
+                  onTap: () async {
+                    await app.logout();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.toastLoggedOut)));
+                    context.go('/welcome');
+                  },
+                ),
+              ],
             ),
           ],
         ),
@@ -305,43 +182,84 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
   }
 }
 
-class _MeStat extends StatelessWidget {
-  final String value;
-  final String label;
-  final Color color;
-  const _MeStat({required this.value, required this.label, required this.color});
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
+
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: color)),
-          const SizedBox(height: 3),
-          Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.6), height: 1.4)),
-        ],
+    final k = context.k;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: k.surface, borderRadius: BorderRadius.circular(KRadius.lg), border: Border.all(color: k.line)),
+      child: Material(
+        color: Colors.transparent,
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) Divider(color: k.line, height: 1),
+              children[i],
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _LangChip extends StatelessWidget {
+/// A 56px row: a 22px icon, the label (and optional subtitle), trailing
+/// meta, and a chevron when it opens something.
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.icon,
+    required this.label,
+    this.meta = '',
+    this.metaColor,
+    this.subtitle,
+    this.onTap,
+    this.destructive = false,
+  });
+
+  final IconData icon;
   final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const _LangChip({required this.label, required this.selected, required this.onTap});
+  final String meta;
+  final Color? metaColor;
+  final String? subtitle;
+  final VoidCallback? onTap;
+  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
+    final k = context.k;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(9),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(color: selected ? KColors.teal : Colors.transparent, borderRadius: BorderRadius.circular(9)),
-        child: Text(label, style: TextStyle(color: selected ? KColors.bg : KColors.muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: destructive ? k.error : k.ink2),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: TextStyle(fontSize: 16, color: destructive ? k.error : k.ink)),
+                  if (subtitle != null) Text(subtitle!, style: TextStyle(fontSize: 13, color: k.ink2)),
+                ],
+              ),
+            ),
+            if (meta.isNotEmpty)
+              Flexible(
+                child: Text(meta, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: metaColor ?? k.ink3)),
+              ),
+            if (onTap != null && !destructive) ...[
+              const SizedBox(width: 8),
+              Icon(kForwardIcon(context), size: 18, color: k.ink3),
+            ],
+          ],
+        ),
       ),
     );
   }

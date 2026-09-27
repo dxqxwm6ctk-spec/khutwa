@@ -7,7 +7,9 @@ import 'package:provider/provider.dart' as pv;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:khutwa_physio/main.dart';
+import 'package:khutwa_physio/screens/welcome/welcome_screen.dart';
 import 'package:khutwa_physio/state/app_state.dart';
+import 'package:khutwa_physio/widgets/k_ui.dart';
 
 void main() {
   setUp(() {
@@ -26,6 +28,7 @@ void main() {
 
     expect(app.bootLoading, isFalse);
     expect(app.isLoggedIn, isFalse);
-    expect(find.text('خ'), findsOneWidget);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.byType(KLogo), findsOneWidget);
   });
 }

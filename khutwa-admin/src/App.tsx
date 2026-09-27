@@ -13,21 +13,19 @@ import { Quality } from './pages/Quality';
 import { Settings } from './pages/Settings';
 
 function DirSync() {
-  const { dir, lang, fontStack } = useLang();
+  const { dir, lang } = useLang();
   useEffect(() => {
     document.documentElement.dir = dir;
     document.documentElement.lang = lang;
-    document.documentElement.style.fontFamily = fontStack;
-  }, [dir, lang, fontStack]);
+  }, [dir, lang]);
   return null;
 }
 
 function AppShell() {
   return (
-    <div className="flex min-h-screen bg-[#F6F2EC] text-[#14312C]">
-      <DirSync />
+    <div className="flex min-h-screen bg-bg text-ink">
       <Sidebar />
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="min-w-0 flex-1">
         <Routes>
           <Route path="/" element={<Overview />} />
           <Route path="/ops" element={<Ops />} />
@@ -43,32 +41,22 @@ function AppShell() {
 
 function Gate() {
   const { user, initializing } = useAuth();
-  const { t } = useLang();
+  const { pick } = useLang();
 
   if (initializing) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F2EC] text-[#6B807C]">
-        <DirSync />
-        <div className="text-sm font-medium">{t('loginVerifying')}</div>
+      <div className="flex min-h-screen items-center justify-center bg-bg text-sm text-ink-2">
+        {pick(['جارٍ التحقق…', 'Checking your session…'])}
       </div>
     );
   }
-
-  if (!user) {
-    return (
-      <>
-        <DirSync />
-        <Login />
-      </>
-    );
-  }
-
-  return <AppShell />;
+  return user ? <AppShell /> : <Login />;
 }
 
 export default function App() {
   return (
     <LangProvider>
+      <DirSync />
       <ToastProvider>
         <AuthProvider>
           <Gate />

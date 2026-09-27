@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart' as pv;
 
+import '../../core/format.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/k_ui.dart';
 
-/// The provider (therapist) "earnings" tab: month total + bar chart, stats,
-/// payout card, and recent payments list. Ported from khutwa_provider's
-/// screens/earnings_screen.dart.
+/// 25 Earnings: this month's sessions and cash collected, Khutwa's
+/// commission (due and this month) or 25b "nothing owed", a weekly bar
+/// chart (neutral bars, the current week in accent), and recent payments.
+/// The month chip opens a picker for the last 12 months; a past month shows
+/// its own totals and visits (the owed balance is always current).
 class ProviderEarningsScreen extends StatefulWidget {
   const ProviderEarningsScreen({super.key});
 
@@ -28,222 +33,343 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
-    final arabic = app.isArabic;
+    final k = context.k;
+    final ar = app.isArabic;
     final summary = app.earningsSummary ?? const {};
-    int n(String k) => (summary[k] as num?)?.round() ?? 0;
-    // Patients pay in cash, so the headline is what the therapist keeps
-    // after Khutwa's commission.
-    final total = n('netThisMonth');
-    final sessions = n('sessionsThisMonth');
-    final collected = n('collectedThisMonth');
-    final commission = n('commissionThisMonth');
-    final owed = n('owedToPlatform');
-    final weekly = [
-      for (final v in (summary['weekly'] as List<dynamic>? ?? List.filled(6, 0))) (v as num).toInt(),
-    ];
-    final maxWeek = weekly.fold<int>(0, (m, v) => v > m ? v : m);
-    final barValues = [for (final v in weekly) maxWeek == 0 ? 0.0 : v / maxWeek * 100];
-    final barLabels = [
-      for (var i = 0; i < weekly.length; i++)
-        i == weekly.length - 1 ? t.providerThisWeek : t.providerWeeksAgo(weekly.length - 1 - i),
-    ];
+    num n(String key) => (summary[key] as num?) ?? 0;
+    final weekly = [for (final v in (summary['weekly'] as List<dynamic>? ?? const [])) (v as num).toDouble()];
     final payments = app.earningsList;
-    String date(DateTime? d) => d == null ? '' : '${d.day}/${d.month}';
+    final owed = n('owedToPlatform');
+    final pct = payments.isEmpty ? null : payments.first.pct;
+    final now = DateTime.now();
+    final current = app.earningsIsCurrentMonth;
 
-    return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: app.loadEarnings,
-        color: KColors.teal,
-        child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 26),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
-              child: Text(t.providerEarnings, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600)),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: app.loadEarnings,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(KSpace.screen, 12, KSpace.screen, 24),
+            children: [
+              Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [KColors.ink, KColors.tealNearBlack]),
-                      borderRadius: BorderRadius.circular(24),
+                  Expanded(child: Text(t.earningsTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 28))),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => _pickMonth(context, app),
+                      child: Container(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: k.lineStrong)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(monthYear(app.earningsMonth, ar), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: k.ink)),
+                            const SizedBox(width: 4),
+                            Icon(TablerIcons.chevron_down, size: 16, color: k.ink2),
+                          ],
+                        ),
+                      ),
                     ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (summary.isEmpty && app.earningsLoading)
+                const KSkeleton(height: 240)
+              else ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(border: Border.symmetric(horizontal: BorderSide(color: k.line))),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        _Big(value: '${n('sessionsThisMonth')}', label: t.sessionsLabel),
+                        VerticalDivider(color: k.line, width: 1),
+                        _Big(value: _thousands(n('collectedThisMonth')), unit: currency(ar), label: t.cashCollected),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (owed > 0)
+                  KCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(arabic ? 'صافي هذا الشهر بعد العمولة' : 'This month, after commission', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.62))),
-                        const SizedBox(height: 16),
-                        Text(t.providerMoneyJod(total), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w600, color: KColors.bg, height: 1)),
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          height: 74,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                        Row(
+                          children: [
+                            Expanded(child: Text(t.khutwaCommission, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink))),
+                            // When the oldest unpaid commission is due (an admin setting), or how much is late.
+                            if (n('overdueAmount') > 0)
+                              _Badge(label: t.commissionOverdue('${money(n('overdueAmount'))} ${currency(ar)}'), bg: k.errorSoft, fg: k.error)
+                            else if (DateTime.tryParse(summary['nextDueAt'] as String? ?? '') case final due?)
+                              _Badge(label: t.commissionDueOn(dayMonth(due.toLocal(), ar)), bg: k.warningSoft, fg: k.warning),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(child: _Amount(label: t.commissionDue, value: '${money(owed)} ${currency(ar)}', strong: true)),
+                            Expanded(child: _Amount(label: t.commissionThisMonth, value: '${money(n('commissionThisMonth'))} ${currency(ar)}')),
+                          ],
+                        ),
+                        if (pct != null) ...[
+                          const SizedBox(height: 10),
+                          Text(t.commissionRate('$pct'), style: TextStyle(fontSize: 13, color: k.ink2, height: 1.5)),
+                        ],
+                      ],
+                    ),
+                  )
+                else
+                  KCard(
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(color: k.accentSoft, shape: BoxShape.circle),
+                          child: Icon(TablerIcons.check, size: 22, color: k.accentStrong),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              for (var i = 0; i < barValues.length; i++) ...[
-                                Expanded(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      FractionallySizedBox(
-                                        widthFactor: 1,
-                                        child: Container(
-                                          height: 54 * (barValues[i] / 100),
-                                          decoration: BoxDecoration(
-                                            color: i == barValues.length - 1 ? KColors.orangeSoft : Colors.white.withValues(alpha: 0.28),
-                                            borderRadius: const BorderRadius.vertical(top: Radius.circular(6), bottom: Radius.circular(3)),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(barLabels[i], style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w300, color: Colors.white.withValues(alpha: 0.5))),
-                                    ],
-                                  ),
-                                ),
-                                if (i < barValues.length - 1) const SizedBox(width: 6),
-                              ],
+                              Text(t.nothingOwedTitle, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink)),
+                              Text(t.nothingOwedBody, style: TextStyle(fontSize: 14, color: k.ink2)),
                             ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                if (current && weekly.any((w) => w > 0)) ...[
+                  const SizedBox(height: 24),
                   Row(
                     children: [
-                      Expanded(child: _EarnStat(value: '$sessions', label: t.providerEarnSessions)),
-                      const SizedBox(width: 10),
-                      Expanded(child: _EarnStat(value: t.providerMoneyJod(collected), label: arabic ? 'حصّلتها نقداً' : 'Collected in cash')),
-                      const SizedBox(width: 10),
-                      Expanded(child: _EarnStat(value: t.providerMoneyJod(commission), label: arabic ? 'عمولة خطوة' : 'Khutwa commission')),
+                      Expanded(child: Text(t.weeklyNet, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink))),
+                      Text(currency(ar), style: TextStyle(fontSize: 13, color: k.ink3)),
                     ],
                   ),
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: owed > 0 ? KColors.orangeTint : KColors.tealTint,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: owed > 0 ? KColors.orangeBorder : KColors.tealTintBorder),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(arabic ? 'المستحق لخطوة' : 'Owed to Khutwa',
-                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: owed > 0 ? KColors.orange : KColors.teal)),
-                        const SizedBox(height: 6),
-                        Text(t.providerMoneyJod(owed),
-                            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: owed > 0 ? KColors.orange : KColors.teal)),
-                        const SizedBox(height: 4),
-                        Text(
-                          owed > 0
-                              ? (arabic
-                                  ? 'عمولة ${n('owedCount')} جلسة. سلّمها لفريق خطوة وسيتم تسجيل الاستلام.'
-                                  : 'Commission on ${n('owedCount')} sessions. Hand it to the Khutwa team and they will record it.')
-                              : (arabic ? 'لا يوجد مستحق حالياً' : 'Nothing owed right now'),
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: Color(0xFF3D5B56), height: 1.55),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(t.providerRecentPayments, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 12),
-                  if (payments.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      child: Center(
-                        child: app.earningsLoading
-                            ? const CircularProgressIndicator(color: KColors.teal)
-                            : Text(t.providerNoPayments, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w300, color: KColors.muted)),
-                      ),
-                    )
-                  else
-                  Container(
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: KColors.cardBorder)),
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < payments.length; i++)
-                          Container(
-                            padding: const EdgeInsets.all(15),
-                            decoration: BoxDecoration(
-                              border: Border(bottom: BorderSide(color: i < payments.length - 1 ? KColors.cardBorderSoft : Colors.transparent)),
-                            ),
-                            child: Row(
+                  _WeeklyBars(values: weekly, now: now),
+                ],
+                const SizedBox(height: 24),
+                Text(
+                  current ? t.recentPayments : t.monthPayments(monthYear(app.earningsMonth, ar)),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink),
+                ),
+                const SizedBox(height: 4),
+                if (payments.isEmpty)
+                  current
+                      ? KEmptyState(icon: TablerIcons.wallet, title: t.noPaymentsYet, body: t.noPaymentsBody)
+                      : KEmptyState(icon: TablerIcons.wallet, title: t.noPaymentsInMonth, body: t.noPaymentsBody)
+                else
+                  for (final p in current ? payments.take(20) : payments)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: k.line))),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(payments[i].patientName, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        arabic
-                                            ? '${date(payments[i].date)} — عمولة ${payments[i].commission} د.أ (${payments[i].pct}٪)'
-                                            : '${date(payments[i].date)} — commission ${payments[i].commission} JOD (${payments[i].pct}%)',
-                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: KColors.mutedFaint),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(t.providerMoneyJod(payments[i].collected), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: KColors.ink)),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      payments[i].settled
-                                          ? (arabic ? 'العمولة مدفوعة' : 'Commission paid')
-                                          : (arabic ? 'العمولة مستحقة' : 'Commission due'),
-                                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500, color: payments[i].settled ? KColors.success : KColors.orange),
-                                    ),
-                                  ],
+                                Text(p.patientName, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: k.ink)),
+                                Text(
+                                  [if (p.date != null) dayMonth(p.date!, ar), t.commissionShort(money(p.commission))].join(' · '),
+                                  style: TextStyle(fontSize: 13, color: k.ink2),
                                 ),
                               ],
                             ),
                           ),
-                      ],
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(money(p.collected), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: k.ink)),
+                              Text(
+                                p.settled ? t.statusPaid : t.statusDue,
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: p.settled ? k.accentStrong : k.warning),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickMonth(BuildContext context, AppState app) async {
+    final t = AppLocalizations.of(context)!;
+    final now = DateTime.now();
+    final months = [for (var i = 0; i < 12; i++) DateTime(now.year, now.month - i)];
+    final picked = await showKSheet<DateTime>(
+      context,
+      builder: (ctx) => KSheet(
+        title: t.chooseMonth,
+        child: Column(
+          children: [
+            for (final m in months)
+              InkWell(
+                onTap: () => Navigator.of(ctx).pop(m),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 52),
+                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: ctx.k.line))),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(monthYear(m, app.isArabic), style: TextStyle(fontSize: 16, color: ctx.k.ink))),
+                      KRadioDot(selected: m.year == app.earningsMonth.year && m.month == app.earningsMonth.month),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
           ],
         ),
       ),
+    );
+    if (picked != null) app.setEarningsMonth(picked);
+  }
+
+  static String _thousands(num v) {
+    final s = v.round().toString();
+    final b = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+      b.write(s[i]);
+    }
+    return b.toString();
+  }
+}
+
+class _Big extends StatelessWidget {
+  const _Big({required this.value, required this.label, this.unit});
+
+  final String value;
+  final String label;
+  final String? unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: value, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: k.ink)),
+                  if (unit != null) TextSpan(text: ' $unit', style: TextStyle(fontSize: 13, color: k.ink2)),
+                ],
+              ),
+            ),
+            Text(label, style: TextStyle(fontSize: 14, color: k.ink2)),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _EarnStat extends StatelessWidget {
-  final String value;
+class _Amount extends StatelessWidget {
+  const _Amount({required this.label, required this.value, this.strong = false});
+
   final String label;
-  const _EarnStat({required this.value, required this.label});
+  final String value;
+  final bool strong;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: KColors.cardBorder)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+    final k = context.k;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(fontSize: 13, color: k.ink2)),
+        Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: strong ? k.ink : k.ink2)),
+      ],
+    );
+  }
+}
+
+/// Six rolling weeks of net earnings, oldest first: neutral bars with the
+/// current week in accent, value labels above, dates below, no gridlines.
+class _WeeklyBars extends StatelessWidget {
+  const _WeeklyBars({required this.values, required this.now});
+
+  final List<double> values;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final max = values.fold<double>(0, (m, v) => v > m ? v : m);
+    const barArea = 110.0;
+    return Semantics(
+      label: values.map((v) => v.round()).join(', '),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text(value, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: KColors.teal)),
-          const SizedBox(height: 4),
-          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w300, color: KColors.muted, height: 1.45)),
+          for (var i = 0; i < values.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                children: [
+                  Text(
+                    '${values[i].round()}',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: i == values.length - 1 ? k.accentStrong : k.ink2),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    height: max == 0 ? 2 : (values[i] / max * barArea).clamp(2, barArea),
+                    decoration: BoxDecoration(
+                      color: i == values.length - 1 ? k.accent : k.lineStrong,
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    dayMonth(now.subtract(Duration(days: 7 * (values.length - 1 - i) + 6)), ar),
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    softWrap: false,
+                    style: TextStyle(fontSize: 12, color: k.ink3),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.label, required this.bg, required this.fg});
+
+  final String label;
+  final Color bg;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(KRadius.pill)),
+        child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: fg)),
+      );
 }

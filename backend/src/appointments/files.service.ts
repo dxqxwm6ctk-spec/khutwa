@@ -5,14 +5,21 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_FILES_PER_APPOINTMENT = 10;
-const ALLOWED_TYPES: Record<string, 'IMAGE' | 'PDF'> = {
+export const ALLOWED_TYPES: Record<string, 'IMAGE' | 'PDF'> = {
   'image/jpeg': 'IMAGE',
   'image/png': 'IMAGE',
   'image/webp': 'IMAGE',
   'image/heic': 'IMAGE',
   'application/pdf': 'PDF',
 };
-const LINK_TTL = '10m';
+export const LINK_TTL = '10m';
+
+/** multer hands over multipart file names decoded as Latin-1, which garbles
+ * Arabic names; re-read them as UTF-8 when that is what they are. */
+export function uploadName(raw: string): string {
+  const utf8 = Buffer.from(raw, 'latin1').toString('utf8');
+  return utf8.includes('\uFFFD') ? raw : utf8;
+}
 
 /** Metadata only — never the bytes — for lists and appointment payloads. */
 export const FILE_META_SELECT = {
@@ -27,8 +34,9 @@ export const FILE_META_SELECT = {
 } as const;
 
 /**
- * Reports and images a patient attaches to a booking (X-rays, prescriptions)
- * for the therapist to review. Bytes are kept in Postgres; they're served
+ * Reports and images attached to a booking: the patient's (X-rays,
+ * prescriptions) for the therapist to review, and the therapist's (a visit
+ * report) once they have accepted the booking. Bytes are kept in Postgres; they're served
  * through short-lived signed links so they can open in an <img>, the browser
  * or a PDF viewer without an Authorization header.
  */
@@ -63,9 +71,13 @@ export class FilesService {
     title?: string,
   ) {
     const a = await this.appointmentFor(appointmentId, user);
-    if (a.patientId !== user.id) throw new ForbiddenException('Only the patient can attach files');
+    const isTherapist = a.therapistId === user.id;
+    if (a.patientId !== user.id && !isTherapist) throw new ForbiddenException('Only the patient or the therapist can attach files');
     if (a.status === AppointmentStatus.CANCELLED || a.status === AppointmentStatus.DECLINED) {
       throw new BadRequestException('This booking is closed');
+    }
+    if (isTherapist && a.status === AppointmentStatus.PENDING) {
+      throw new ForbiddenException('Accept the request before attaching files');
     }
     if (!file) throw new BadRequestException('Attach a file');
     const kind = ALLOWED_TYPES[file.mimetype];
@@ -74,7 +86,7 @@ export class FilesService {
     const count = await this.prisma.appointmentFile.count({ where: { appointmentId } });
     if (count >= MAX_FILES_PER_APPOINTMENT) throw new BadRequestException('Up to 10 files per booking');
 
-    const name = (title?.trim() || file.originalname || (kind === 'PDF' ? 'Report' : 'Photo')).slice(0, 80);
+    const name = (title?.trim() || uploadName(file.originalname) || (kind === 'PDF' ? 'Report' : 'Photo')).slice(0, 80);
     return this.prisma.appointmentFile.create({
       data: {
         appointmentId,

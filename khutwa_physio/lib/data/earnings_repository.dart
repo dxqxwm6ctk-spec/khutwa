@@ -11,12 +11,16 @@ class EarningsRepository {
   /// `{ sessionsThisMonth, collectedThisMonth, commissionThisMonth,
   ///    netThisMonth, averageNetPerSession, owedToPlatform, owedCount,
   ///    weekly: int[6] (net, oldest first) }`.
-  Future<Map<String, dynamic>> summary() async {
-    return await _api.get('/earnings/summary') as Map<String, dynamic>;
+  ///
+  /// [month] is `YYYY-MM` (Amman time); the "ThisMonth" fields then refer to
+  /// that month, while the owed balance and weekly chart stay current.
+  Future<Map<String, dynamic>> summary({String? month}) async {
+    return await _api.get('/earnings/summary${month == null ? '' : '?month=$month'}') as Map<String, dynamic>;
   }
 
-  Future<List<EarningRecord>> list() async {
-    final json = await _api.get('/earnings') as List<dynamic>;
+  /// The latest 50 sessions, or every session of [month].
+  Future<List<EarningRecord>> list({String? month}) async {
+    final json = await _api.get('/earnings${month == null ? '' : '?month=$month'}') as List<dynamic>;
     return json.map((e) => EarningRecord.fromJson(e as Map<String, dynamic>)).toList();
   }
 }

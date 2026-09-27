@@ -26,6 +26,7 @@ dependencies:
   file_picker: ^13.1.0
   http_parser: ^4.1.2
   socket_io_client: ^3.1.6
+  flutter_tabler_icons: ^1.43.0
 
 dev_dependencies:
   flutter_test:
@@ -36,6 +37,6 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
-    # Inter + IBM Plex Sans Arabic (300-700), found by google_fonts by name
+    # Readex Pro (300-700), found by google_fonts by name
     # so the app never downloads fonts at runtime.
     - assets/google_fonts/

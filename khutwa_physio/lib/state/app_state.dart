@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api_client.dart';
+import '../core/format.dart';
 import '../core/location.dart';
 import '../core/realtime.dart';
 import '../data/appointments_repository.dart';
@@ -14,9 +16,12 @@ import '../data/earnings_repository.dart';
 import '../data/exercises_repository.dart';
 import '../data/notifications_repository.dart';
 import '../data/patients_repository.dart';
+import '../data/documents_repository.dart';
 import '../data/therapists_repository.dart';
 import '../models/booking.dart';
+import '../models/visit_stage.dart';
 import '../models/chat_message.dart';
+import '../models/therapist_document.dart';
 import '../models/address.dart';
 import '../models/exercise.dart';
 import '../models/family_member.dart';
@@ -40,6 +45,7 @@ enum UserRole { patient, therapist }
 class AppState extends ChangeNotifier {
   AppState() {
     _therapists = TherapistsRepository(api);
+    _documents = DocumentsRepository(api);
     _appointments = AppointmentsRepository(api);
     _patients = PatientsRepository(api);
     _chat = ChatRepository(api);
@@ -50,6 +56,7 @@ class AppState extends ChangeNotifier {
     api.onSessionEnded = _onSessionEnded;
     realtime = RealtimeClient(api)
       ..onChatMessage = _onChatEvent
+      ..onChatRead = _onChatRead
       ..onConnectionChanged = (_) => notifyListeners();
   }
 
@@ -62,6 +69,7 @@ class AppState extends ChangeNotifier {
 
   final ApiClient api = ApiClient();
   late final TherapistsRepository _therapists;
+  late final DocumentsRepository _documents;
   late final AppointmentsRepository _appointments;
   late final PatientsRepository _patients;
   late final ChatRepository _chat;
@@ -124,6 +132,9 @@ class AppState extends ChangeNotifier {
   /// Loads persisted tokens and (if present) the current user, so a session
   /// survives an app restart. Called once at boot from main.dart.
   Future<void> bootstrap() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedLang = prefs.getString(_langKey);
+    if (savedLang == 'ar' || savedLang == 'en') _locale = Locale(savedLang!);
     await api.loadTokens();
     if (api.isLoggedIn) {
       try {
@@ -212,27 +223,30 @@ class AppState extends ChangeNotifier {
     myProfile = null;
     myProfileRaw = null;
     myVerified = false;
+    myDocuments = const [];
     earningsSummary = null;
     earningsList = const [];
+    earningsMonth = DateTime(DateTime.now().year, DateTime.now().month);
     visitIdx = 0;
     _sessionAppointmentId = null;
     resetSessionForNextVisit();
     notifyListeners();
   }
 
-  Locale _locale = const Locale('en');
+  static const _langKey = 'lang';
+
+  /// Arabic is the primary language; the choice is remembered.
+  Locale _locale = const Locale('ar');
   Locale get locale => _locale;
   String get lang => _locale.languageCode;
   bool get isArabic => lang == 'ar';
 
-  void toggleLanguage() {
-    _locale = isArabic ? const Locale('en') : const Locale('ar');
-    notifyListeners();
-  }
+  void toggleLanguage() => setLanguage(isArabic ? 'en' : 'ar');
 
   void setLanguage(String code) {
     _locale = Locale(code);
     notifyListeners();
+    SharedPreferences.getInstance().then((p) => p.setString(_langKey, code));
   }
 
   // ----- selected provider (for physio/booking flow) -----
@@ -272,17 +286,37 @@ class AppState extends ChangeNotifier {
   List<model.Provider> providers = [];
   bool providersLoading = false;
 
+  /// The last load failed; screens show an error block with a retry.
+  bool providersError = false;
+
   Future<void> loadProviders({String? category, String? gender, String? q}) async {
     providersLoading = true;
+    providersError = false;
     notifyListeners();
     try {
       providers = await _therapists.list(category: category, gender: gender, q: q);
     } catch (_) {
-      // Keep whatever was loaded before; caller can retry / show a toast.
+      // Keep whatever was loaded before; caller can retry.
+      providersError = true;
     } finally {
       providersLoading = false;
       notifyListeners();
     }
+  }
+
+  /// A specialty picked on the home screen for the search tab to apply.
+  String? _searchSpecialty;
+
+  void openSearchFor(String category) {
+    _searchSpecialty = category;
+    notifyListeners();
+  }
+
+  /// Returns the pending specialty once, then clears it.
+  String? takeSearchSpecialty() {
+    final s = _searchSpecialty;
+    _searchSpecialty = null;
+    return s;
   }
 
   // ----- bookmarks -----
@@ -350,7 +384,14 @@ class AppState extends ChangeNotifier {
   bool bookingSubmitting = false;
   String? bookingError;
 
-  static const bookingDays = 7;
+  /// Days ahead patients can book (an admin setting, from GET /config).
+  int bookingDays = 7;
+
+  /// Days after a session its commission falls due (an admin setting).
+  int commissionDueDays = 14;
+
+  /// The support line on WhatsApp (an admin setting), international digits.
+  String supportWhatsapp = '962770600234';
 
   /// Bookable start times, local wall-clock. Every slot is 90 minutes apart,
   /// which fits a 60-minute home visit plus travel.
@@ -482,6 +523,11 @@ class AppState extends ChangeNotifier {
       lateCancelFee = (json['lateCancelFee'] as num?)?.toInt() ?? lateCancelFee;
       lateCancelWindowHours = (json['lateCancelWindowHours'] as num?)?.toInt() ?? lateCancelWindowHours;
       requireHomePlan = json['requireHomePlan'] as bool? ?? requireHomePlan;
+      bookingDays = ((json['bookingDays'] as num?)?.toInt() ?? bookingDays).clamp(1, 60);
+      commissionDueDays = (json['commissionDueDays'] as num?)?.toInt() ?? commissionDueDays;
+      final support = json['supportWhatsapp'] as String?;
+      if (support != null && support.isNotEmpty) supportWhatsapp = support;
+      if (bookingDayIndex >= bookingDays) bookingDayIndex = 0;
       final slots = (json['slotTimes'] as List<dynamic>?)?.cast<String>();
       if (slots != null && slots.isNotEmpty) bookingSlotIds = List.unmodifiable(slots);
       notifyListeners();
@@ -559,8 +605,12 @@ class AppState extends ChangeNotifier {
   List<Booking> pastBookings = [];
   bool bookingsLoading = false;
 
+  /// The last load failed; the bookings screen shows an error with a retry.
+  bool bookingsError = false;
+
   Future<void> loadBookings() async {
     bookingsLoading = true;
+    bookingsError = false;
     notifyListeners();
     try {
       final upcomingJson = await _appointments.mine(past: false);
@@ -572,6 +622,7 @@ class AppState extends ChangeNotifier {
           pastJson.map((e) => Booking.fromJson(e as Map<String, dynamic>, BookingTab.past)).toList();
     } catch (_) {
       // Keep whatever was loaded before.
+      bookingsError = true;
     } finally {
       bookingsLoading = false;
       notifyListeners();
@@ -622,7 +673,8 @@ class AppState extends ChangeNotifier {
   /// Booked/blocked ranges for any therapist over the next [days] days —
   /// used by the reschedule sheet, which may be for a booking other than
   /// the one in the booking draft.
-  Future<List<(DateTime, DateTime)>> therapistBusy(String therapistId, {int days = bookingDays}) async {
+  Future<List<(DateTime, DateTime)>> therapistBusy(String therapistId, {int? days}) async {
+    days ??= bookingDays;
     final now = DateTime.now();
     final from = DateTime(now.year, now.month, now.day);
     return _therapists.busy(therapistId, from, DateTime(from.year, from.month, from.day + days));
@@ -648,8 +700,9 @@ class AppState extends ChangeNotifier {
 
   // ----- booking attachments -----
 
-  /// Attaches a report/photo (patient only). Refreshes the tracked booking so
-  /// the new file shows up.
+  /// Attaches a report/photo: the patient's to a booking, or the therapist's
+  /// to a visit they accepted. Refreshes the booking or the day so the new
+  /// file shows up.
   Future<bool> uploadAttachment(String appointmentId, {required List<int> bytes, required String name, String? title}) async {
     final ext = name.split('.').last.toLowerCase();
     final mime = switch (ext) {
@@ -663,6 +716,7 @@ class AppState extends ChangeNotifier {
       await api.postFile('/appointments/$appointmentId/files',
           bytes: bytes, filename: name, mimeType: mime, fields: {if (title != null && title.isNotEmpty) 'title': title});
       if (trackedAppointmentId == appointmentId) await loadTrackedAppointment();
+      if (isTherapist) await loadTherapistToday();
       return true;
     } catch (e) {
       showToast(describeError(e));
@@ -674,6 +728,7 @@ class AppState extends ChangeNotifier {
     try {
       await api.delete('/appointments/$appointmentId/files/$fileId');
       if (trackedAppointmentId == appointmentId) await loadTrackedAppointment();
+      if (isTherapist) await loadTherapistToday();
     } catch (e) {
       showToast(describeError(e));
     }
@@ -738,6 +793,7 @@ class AppState extends ChangeNotifier {
       chatMessages
         ..clear()
         ..addAll(messages);
+      if (messages.any((m) => !m.fromPatient && m.readAt == null)) _markChatRead(otherUserId);
     } catch (_) {
       // Leave whatever was there; caller can retry.
     } finally {
@@ -768,6 +824,60 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Sends a photo or PDF picked by the user. Returns false (with a toast)
+  /// when it couldn't be sent.
+  Future<bool> sendChatFile(String otherUserId, {required List<int> bytes, required String name}) async {
+    if (userId == null) return false;
+    final ext = name.split('.').last.toLowerCase();
+    final mime = switch (ext) {
+      'pdf' => 'application/pdf',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'heic' => 'image/heic',
+      _ => 'image/jpeg',
+    };
+    try {
+      final message = await _chat.sendFile(otherUserId, bytes: bytes, filename: name, mimeType: mime, currentUserId: userId!);
+      _addChatMessage(message);
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  /// A full URL that opens a chat attachment for 10 minutes.
+  Future<String?> chatAttachmentLink(String attachmentId) async {
+    try {
+      return '$apiBase${await _chat.attachmentLink(attachmentId)}';
+    } catch (e) {
+      showToast(describeError(e));
+      return null;
+    }
+  }
+
+  void _markChatRead(String otherUserId) {
+    // Best-effort: the sender just won't see "Read" yet.
+    _chat.markRead(otherUserId).catchError((_) {});
+  }
+
+  /// The other party opened the thread: my messages to them are now read.
+  void _onChatRead(Map<String, dynamic> event) {
+    final me = userId;
+    final partner = chatPartner;
+    if (me == null || partner == null || event['readerId'] != partner.id) return;
+    final readAt = DateTime.tryParse(event['readAt'] as String? ?? '')?.toLocal() ?? DateTime.now();
+    var changed = false;
+    for (var i = 0; i < chatMessages.length; i++) {
+      final m = chatMessages[i];
+      if (m.fromPatient && m.readAt == null) {
+        chatMessages[i] = m.copyWith(readAt: readAt);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
   void _addChatMessage(ChatMessage message) {
     // The socket echoes our own sends too; keep one copy.
     if (chatMessages.any((m) => m.key == message.key)) return;
@@ -782,9 +892,13 @@ class AppState extends ChangeNotifier {
     if (chatPartner != null && otherId == chatPartner!.id) {
       _addChatMessage(ChatMessage.fromJson(event, me));
       chatPartnerOnline = true;
+      // The thread is open, so their new message is seen right away.
+      if (event['senderId'] != me) _markChatRead(otherId as String);
     } else if (event['senderId'] != me) {
       final sender = (event['sender'] as Map?)?['name'] as String? ?? '';
-      final text = event['text'] as String? ?? '';
+      final attachment = event['attachment'];
+      var text = event['text'] as String? ?? '';
+      if (text.isEmpty && attachment is Map) text = '${isArabic ? 'مرفق' : 'Attachment'}: ${attachment['name'] ?? ''}';
       showToast(sender.isEmpty ? text : '$sender: $text');
     }
   }
@@ -822,14 +936,81 @@ class AppState extends ChangeNotifier {
   List<Exercise> exercisesCatalog = [];
   bool exercisesLoading = false;
 
-  /// Loads the exercise catalog and today's completion log together, so the
-  /// program screen can render its checklist in one pass.
+  /// The visit whose home plan is current: the latest completed booking the
+  /// therapist attached exercises to. Null when there is no plan yet.
+  Booking? get homePlanVisit {
+    for (final b in pastBookings) {
+      if (b.stage == VisitStage.completed && homePlanIdsOf(b).isNotEmpty) return b;
+    }
+    return null;
+  }
+
+  /// The therapist's dose for each exercise of [b]'s plan (only those set).
+  static Map<String, Dose> homePlanDosesOf(Booking b) => {
+        for (final i in (b.raw['homePlanItems'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+          if (!Dose.fromJson(i).isEmpty) i['exerciseId'] as String: Dose.fromJson(i),
+      };
+
+  static List<String> homePlanIdsOf(Booking b) => [
+        for (final i in (b.raw['homePlanItems'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+          if (i['selected'] != false) i['exerciseId'] as String,
+      ];
+
+  /// The exercises of the current home plan, in the therapist's order.
+  List<Exercise> get homePlanExercisesForPatient {
+    final visit = homePlanVisit;
+    if (visit == null) return const [];
+    final byId = {for (final e in exercisesCatalog) e.id: e};
+    final doses = homePlanDosesOf(visit);
+    return [
+      for (final id in homePlanIdsOf(visit))
+        if (byId[id] case final e?) doses[id] == null ? e : e.withDose(doses[id]!),
+    ];
+  }
+
+  /// Whether anything was ticked on each of the last 7 days, oldest first
+  /// (index 6 is today).
+  List<bool> weekLog = List.filled(7, false);
+
+  static const _loggedDayKey = 'homePlanLoggedDay';
+  String? _loggedDay;
+
+  static String _dayKey(DateTime d) => '${d.year}-${d.month}-${d.day}';
+
+  /// The patient pressed "Log today's progress"; holds until local midnight.
+  bool get loggedToday => _loggedDay == _dayKey(DateTime.now());
+
+  Future<void> setLoggedToday(bool logged) async {
+    _loggedDay = logged ? _dayKey(DateTime.now()) : null;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    if (logged) {
+      await prefs.setString(_loggedDayKey, _loggedDay!);
+    } else {
+      await prefs.remove(_loggedDayKey);
+    }
+  }
+
+  /// Loads the exercise catalog, today's ticks, the past week's log and the
+  /// visit the plan came from, so the plan screen renders in one pass.
   Future<void> loadExerciseProgram({String kind = 'HOME_PLAN'}) async {
     exercisesLoading = true;
     notifyListeners();
     try {
-      exercisesCatalog = await _exercisesRepo.list(kind: kind);
-      exercisesDoneToday = await _exercisesRepo.dayLog();
+      final prefs = await SharedPreferences.getInstance();
+      _loggedDay = prefs.getString(_loggedDayKey);
+      final now = DateTime.now();
+      String iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      final days = [for (var i = 6; i >= 0; i--) DateTime(now.year, now.month, now.day - i)];
+      final results = await Future.wait([
+        _exercisesRepo.list(kind: kind),
+        _exercisesRepo.dayLog(),
+        for (final d in days.take(6)) _exercisesRepo.dayLog(date: iso(d)),
+      ]);
+      exercisesCatalog = results[0] as List<Exercise>;
+      exercisesDoneToday = results[1] as Set<String>;
+      weekLog = [for (var i = 0; i < 6; i++) (results[2 + i] as Set<String>).isNotEmpty, exercisesDoneToday.isNotEmpty];
+      if (pastBookings.isEmpty) await loadBookings();
     } catch (_) {
       // Keep whatever was loaded before.
     } finally {
@@ -912,19 +1093,17 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<bool> addFamilyMember({required String name, required String relation, required int age}) async {
+  /// Saves a family member. [relationEn] defaults to [relation] when the
+  /// relation was typed rather than picked.
+  Future<bool> addFamilyMember({required String name, required String relation, String? relationEn, required int age}) async {
     try {
-      final parts = name.trim().split(RegExp(r'\s+'));
-      final initials = parts.length > 1
-          ? parts.first.substring(0, 1) + parts.last.substring(0, 1)
-          : parts.first.substring(0, 1);
       final member = await _patients.createFamilyMember(
         nameAr: name.trim(),
         nameEn: name.trim(),
         relationAr: relation.trim(),
-        relationEn: relation.trim(),
+        relationEn: (relationEn ?? relation).trim(),
         age: age,
-        initials: initials,
+        initials: initialsOf(name),
       );
       familyMembers = [...familyMembers, member];
       notifyListeners();
@@ -1123,10 +1302,26 @@ class AppState extends ChangeNotifier {
   }
 
   // ----- week agenda (schedule tab) -----
-  /// Local midnight of the first day shown in the schedule strip (today).
+  /// Weeks from the current one shown in the schedule (0 = this week).
+  int weekOffset = 0;
+
+  /// Local midnight of the Saturday that starts the shown week (weeks run
+  /// Saturday to Friday in Jordan).
   DateTime get weekStart {
     final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
+    final back = (now.weekday - DateTime.saturday) % 7;
+    return DateTime(now.year, now.month, now.day - back + 7 * weekOffset);
+  }
+
+  /// Moves the schedule a week back or forward; the current week selects
+  /// today, others their first day.
+  Future<void> shiftWeek(int delta) async {
+    weekOffset += delta;
+    selectedDay = weekOffset == 0 ? DateTime.now().difference(weekStart).inDays : 0;
+    weekVisits = {};
+    weekBlocks = {};
+    notifyListeners();
+    await loadWeekAgenda();
   }
 
   static const weekLength = 7;
@@ -1236,8 +1431,8 @@ class AppState extends ChangeNotifier {
 
   List<int> planSelected = [];
 
-  /// Selected day in the schedule strip, as an offset from [weekStart].
-  int selectedDay = 0;
+  /// The day selected in the schedule, as an offset from [weekStart].
+  int selectedDay = (DateTime.now().weekday - DateTime.saturday) % 7;
 
   String? toast;
   Timer? _toastTimer;
@@ -1329,8 +1524,7 @@ class AppState extends ChangeNotifier {
       for (var i = 0; i < protocolExercises.length; i++)
         if (v.doneExerciseIds.contains(protocolExercises[i].id)) i,
     ];
-    // The server stores 0–10; the picker has six steps of two.
-    pain = ((v.painScore ?? 0) / 2).round().clamp(0, 5);
+    pain = (v.painScore ?? 0).clamp(0, 10);
     sessionNote = v.sessionNote;
   }
 
@@ -1509,10 +1703,11 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  Future<void> setPain(int i) async {
-    pain = i;
+  /// The pain score after the session, 0–10.
+  Future<void> setPain(int score) async {
+    pain = score;
     notifyListeners();
-    await _pushSessionUpdate(painScore: i * 2);
+    await _pushSessionUpdate(painScore: score);
   }
 
   Timer? _noteDebounce;
@@ -1522,6 +1717,24 @@ class AppState extends ChangeNotifier {
     _noteDebounce = Timer(const Duration(milliseconds: 800), () {
       _pushSessionUpdate(sessionNoteAr: v, sessionNoteEn: v);
     });
+  }
+
+  /// Doses the therapist changed in the plan picker, by exercise id.
+  Map<String, Dose> planDoses = {};
+
+  /// Sets the dose for plan exercise [i] and selects it.
+  void setPlanDose(int i, Dose dose) {
+    if (i >= homePlanExercises.length) return;
+    planDoses = {...planDoses, homePlanExercises[i].id: dose};
+    if (!planSelected.contains(i)) planSelected = [...planSelected, i];
+    notifyListeners();
+  }
+
+  /// The dose plan exercise [i] will be sent with: the edited one, or the library default.
+  Exercise planExercise(int i) {
+    final e = homePlanExercises[i];
+    final d = planDoses[e.id];
+    return d == null ? e : e.withDose(d);
   }
 
   void togglePlanItem(int i) {
@@ -1552,6 +1765,11 @@ class AppState extends ChangeNotifier {
           for (final i in planSelected)
             if (i < homePlanExercises.length) homePlanExercises[i].id,
         ],
+        homePlanDoses: [
+          for (final i in planSelected)
+            if (i < homePlanExercises.length && planDoses[homePlanExercises[i].id] != null)
+              {'exerciseId': homePlanExercises[i].id, ...planDoses[homePlanExercises[i].id]!.toJson()},
+        ],
         // Cash only for now: the therapist collects the fee in person.
         paymentCollection: 'CASH',
       );
@@ -1576,6 +1794,7 @@ class AppState extends ChangeNotifier {
     pain = 0;
     sessionNote = '';
     planSelected = [];
+    planDoses = {};
   }
 
   void setDay(int i) {
@@ -1583,16 +1802,91 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ----- therapist verification documents -----
+  List<TherapistDocument> myDocuments = const [];
+  bool myDocumentsLoading = false;
+
+  Future<void> loadMyDocuments() async {
+    myDocumentsLoading = true;
+    notifyListeners();
+    try {
+      myDocuments = await _documents.list();
+    } catch (e) {
+      showToast(describeError(e));
+    } finally {
+      myDocumentsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Uploads a document of [kind]; returns false (with a toast) on failure.
+  Future<bool> uploadMyDocument(String kind, {required List<int> bytes, required String name}) async {
+    final ext = name.split('.').last.toLowerCase();
+    final mime = switch (ext) {
+      'pdf' => 'application/pdf',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'heic' => 'image/heic',
+      _ => 'image/jpeg',
+    };
+    try {
+      final doc = await _documents.upload(kind: kind, bytes: bytes, filename: name, mimeType: mime);
+      myDocuments = [...myDocuments, doc];
+      notifyListeners();
+      // An application waiting on documents goes back to review.
+      loadMyProfile();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  Future<void> deleteMyDocument(String id) async {
+    try {
+      await _documents.delete(id);
+      myDocuments = myDocuments.where((d) => d.id != id).toList();
+      notifyListeners();
+    } catch (e) {
+      showToast(describeError(e));
+    }
+  }
+
+  Future<String?> myDocumentLink(String id) async {
+    try {
+      return '$apiBase${await _documents.link(id)}';
+    } catch (e) {
+      showToast(describeError(e));
+      return null;
+    }
+  }
+
   // ----- therapist earnings (cash collected, commission owed) -----
   Map<String, dynamic>? earningsSummary;
   List<EarningRecord> earningsList = const [];
   bool earningsLoading = false;
 
+  /// The month the earnings screen reports on (first day); this month by default.
+  DateTime earningsMonth = DateTime(DateTime.now().year, DateTime.now().month);
+
+  bool get earningsIsCurrentMonth {
+    final now = DateTime.now();
+    return earningsMonth.year == now.year && earningsMonth.month == now.month;
+  }
+
+  void setEarningsMonth(DateTime month) {
+    earningsMonth = DateTime(month.year, month.month);
+    earningsSummary = null;
+    earningsList = const [];
+    loadEarnings();
+  }
+
   Future<void> loadEarnings() async {
     earningsLoading = true;
     notifyListeners();
+    final month = '${earningsMonth.year}-${earningsMonth.month.toString().padLeft(2, '0')}';
     try {
-      final results = await Future.wait([_earnings.summary(), _earnings.list()]);
+      final results = await Future.wait([_earnings.summary(month: month), _earnings.list(month: month)]);
       earningsSummary = results[0] as Map<String, dynamic>;
       earningsList = results[1] as List<EarningRecord>;
     } catch (_) {

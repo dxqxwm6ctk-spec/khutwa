@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>body{margin:0;min-width:2200px;background:#ECE9E2;color:#1C1B18;font-family:'Readex Pro',system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#2F5B45;text-decoration:none}a:hover{color:#244736}*{box-sizing:border-box}button{font-family:'Readex Pro',sans-serif;cursor:pointer}</style>
+</helmet>
+
+<section id="top" style="padding:56px 72px 24px;display:flex;justify-content:space-between;align-items:flex-end;gap:48px">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div style="font:500 12px 'JetBrains Mono',monospace;color:#767166;letter-spacing:.04em">KHUTWA · PATIENT APP · PHASE 2 · PART 1 OF 2</div>
+    <h1 style="margin:0;font-size:48px;font-weight:600;letter-spacing:-0.02em">Patient app — onboarding, discovery, booking &amp; tracking</h1>
+    <p style="margin:0;font-size:16px;color:#57534A;max-width:820px;line-height:1.6">Screens 01–12 in Arabic (RTL). Buttons marked <span style="font:500 12px 'JetBrains Mono',monospace;background:#1C1B18;color:#FFFFFF;padding:2px 6px;border-radius:4px">→</span> are live links — click them to follow the booking → tracking → rating flow. Chat, bookings, rating, home plan, account and the English (LTR) set are in <a href="Khutwa Patient App 2.dc.html" style="font-weight:500;text-decoration:underline">part 2</a>.</p>
+  </div>
+  <div style="display:flex;gap:8px;font:500 13px 'JetBrains Mono',monospace;flex-wrap:wrap;justify-content:flex-end">
+    <a href="#row-a" style="padding:8px 12px;border:1px solid #CFC8BB;border-radius:8px;color:#1C1B18">A · Onboarding</a>
+    <a href="#row-b" style="padding:8px 12px;border:1px solid #CFC8BB;border-radius:8px;color:#1C1B18">B · Discover</a>
+    <a href="#row-c" style="padding:8px 12px;border:1px solid #CFC8BB;border-radius:8px;color:#1C1B18">C · Book</a>
+    <a href="#row-d" style="padding:8px 12px;border:1px solid #CFC8BB;border-radius:8px;color:#1C1B18">D · Track</a>
+    <a href="Khutwa Design System.dc.html" style="padding:8px 12px;border-radius:8px;background:#1C1B18;color:#FFFFFF">Design system ↗</a>
+  </div>
+</section>
+
+<section id="row-a" style="padding:32px 72px">
+  <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:24px;border-top:1px solid #CFC8BB;padding-top:24px"><span style="font:500 13px 'JetBrains Mono',monospace;color:#767166">A</span><h2 style="margin:0;font-size:28px;font-weight:600">Onboarding</h2><span style="font-size:14px;color:#57534A">01 → 02 → 03 → 04</span></div>
+  <div style="display:flex;gap:40px;align-items:flex-start">
+
+    <div id="s01" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">01 · WELCOME</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none;display:flex;flex-direction:column">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600;flex:none"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 20px 0">
+          <div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;position:relative"><div style="position:absolute;left:10%;top:56%;width:38%;height:34%;background:#2F5B45;border-radius:3px 0 0 3px"></div><div style="position:absolute;left:48%;top:24%;width:42%;height:66%;background:#2F5B45;border-radius:0 3px 3px 0"></div><div style="position:absolute;left:16%;top:18%;width:22%;height:22%;background:#B4613D;border-radius:50%"></div></div><span style="font-size:22px;font-weight:600">خِطوة</span></div>
+          <span style="height:36px;padding:0 12px;border:1px solid #CFC8BB;border-radius:8px;display:flex;align-items:center;font-size:14px">English</span>
+        </div>
+        <div style="margin:28px 20px 0;height:360px;border-radius:14px;background:repeating-linear-gradient(135deg,#E9E5DC 0 10px,#E2DDD2 10px 20px);display:flex;align-items:flex-end;padding:14px"><span dir="ltr" style="font:500 11px 'JetBrains Mono',monospace;color:#57534A;background:rgba(255,255,255,.85);padding:4px 8px;border-radius:4px">photo · therapist with an older patient at home</span></div>
+        <div style="padding:32px 20px 0;display:flex;flex-direction:column;gap:12px">
+          <h1 style="margin:0;font-size:32px;line-height:48px;font-weight:600">العلاج الطبيعي، عند بابك</h1>
+          <p style="margin:0;font-size:17px;line-height:28px;color:#57534A;text-wrap:pretty">معالجون مرخّصون يزورونك في البيت أو عبر الإنترنت، والدفع نقداً بعد الجلسة.</p>
+        </div>
+        <div style="margin-top:auto;padding:0 20px 36px;display:flex;flex-direction:column;gap:10px">
+          <a href="#s02" style="height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">ابدأ الآن</a>
+          <a href="#s04" style="height:48px;border-radius:10px;color:#1C1B18;font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:center">المتابعة كضيف</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="s02" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">02a · SIGN IN — PHONE</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none;display:flex;flex-direction:column">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600;flex:none"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="height:52px;display:flex;align-items:center;padding:0 8px"><a href="#s01" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:24px"></i></a></div>
+        <div style="padding:12px 20px 0;display:flex;flex-direction:column;gap:28px">
+          <div style="display:flex;flex-direction:column;gap:8px"><h1 style="margin:0;font-size:28px;line-height:42px;font-weight:600">أدخل رقم هاتفك</h1><p style="margin:0;font-size:17px;line-height:28px;color:#57534A">سنرسل لك رمز تحقق من 6 أرقام برسالة نصية.</p></div>
+          <label style="display:flex;flex-direction:column;gap:8px"><span style="font-size:15px;font-weight:500">رقم الهاتف</span>
+            <div dir="ltr" style="height:56px;border:1.5px solid #2F5B45;border-radius:10px;display:flex;align-items:center;box-shadow:0 0 0 3px #E3EBE5;background:#FFFFFF"><span style="padding:0 14px;font-size:18px;color:#57534A;border-right:1px solid #E4DFD5;height:100%;display:flex;align-items:center;gap:6px">+962</span><span style="padding:0 14px;font-size:18px;letter-spacing:.04em">79 555 0142</span></div>
+            <span style="font-size:13px;color:#767166">مثال: 7X XXX XXXX · بدون الصفر في البداية</span>
+          </label>
+        </div>
+        <div style="margin-top:auto;padding:0 20px 36px;display:flex;flex-direction:column;gap:14px">
+          <a href="#s02b" style="height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">إرسال الرمز</a>
+          <span style="font-size:13px;color:#767166;text-align:center;line-height:1.6">بالمتابعة، أنت توافق على <span style="color:#1C1B18;text-decoration:underline">الشروط</span> و<span style="color:#1C1B18;text-decoration:underline">سياسة الخصوصية</span>.</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="s02b" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">02b · SIGN IN — CODE · ERROR STATE</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none;display:flex;flex-direction:column">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600;flex:none"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="height:52px;display:flex;align-items:center;padding:0 8px"><a href="#s02" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:24px"></i></a></div>
+        <div style="padding:12px 20px 0;display:flex;flex-direction:column;gap:28px">
+          <div style="display:flex;flex-direction:column;gap:8px"><h1 style="margin:0;font-size:28px;line-height:42px;font-weight:600">أدخل الرمز</h1><p style="margin:0;font-size:17px;line-height:28px;color:#57534A">أُرسل إلى <span dir="ltr" style="color:#1C1B18;font-weight:500">+962 79 555 0142</span> · <a href="#s02" style="font-weight:500">تعديل</a></p></div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div dir="ltr" style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px">
+              <sc-for list="{{ otp }}" as="d" hint-placeholder-count="6"><span style="height:60px;border:1.5px solid #B0281F;border-radius:10px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:500">{{ d }}</span></sc-for>
+            </div>
+            <span style="font-size:14px;color:#B0281F;display:flex;align-items:center;gap:6px"><i class="ti ti-alert-circle" style="font-size:18px"></i>الرمز غير صحيح. تحقّق من الرسالة وحاول مرة أخرى.</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:15px;color:#57534A"><i class="ti ti-clock" style="font-size:18px"></i>إعادة الإرسال بعد <span style="font-variant-numeric:tabular-nums;color:#1C1B18;font-weight:500">0:42</span></div>
+        </div>
+        <div style="margin-top:auto;padding:0 20px 36px"><a href="#s03" style="height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">تحقّق</a></div>
+      </div>
+    </div>
+
+    <div id="s03" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">03 · CHOOSE ROLE</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none;display:flex;flex-direction:column">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600;flex:none"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:64px 20px 0;display:flex;flex-direction:column;gap:28px">
+          <div style="display:flex;flex-direction:column;gap:8px"><h1 style="margin:0;font-size:28px;line-height:42px;font-weight:600">كيف ستستخدم خِطوة؟</h1><p style="margin:0;font-size:17px;line-height:28px;color:#57534A">اختر ما يناسبك لنجهّز لك التطبيق.</p></div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div style="border:2px solid #2F5B45;background:#FFFFFF;border-radius:14px;padding:18px 16px;display:flex;gap:14px;align-items:flex-start">
+              <div style="width:44px;height:44px;border-radius:10px;background:#E3EBE5;display:flex;align-items:center;justify-content:center;flex:none"><i class="ti ti-heart-handshake" style="font-size:24px;color:#2F5B45"></i></div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:4px"><span style="font-size:18px;font-weight:600">أنا مريض</span><span style="font-size:15px;color:#57534A;line-height:1.6">احجز زيارات وتابع جلساتك وبرنامجك المنزلي.</span></div>
+              <span style="width:24px;height:24px;border-radius:50%;border:7px solid #2F5B45;flex:none;margin-top:10px"></span>
+            </div>
+            <div style="border:1px solid #CFC8BB;background:#FFFFFF;border-radius:14px;padding:18px 16px;display:flex;gap:14px;align-items:flex-start">
+              <div style="width:44px;height:44px;border-radius:10px;background:#EFECE5;display:flex;align-items:center;justify-content:center;flex:none"><i class="ti ti-stethoscope" style="font-size:24px;color:#1C1B18"></i></div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:4px"><span style="font-size:18px;font-weight:600">أنا معالج</span><span style="font-size:15px;color:#57534A;line-height:1.6">أدِر جدولك وزياراتك وأرباحك.</span></div>
+              <span style="width:24px;height:24px;border-radius:50%;border:2px solid #CFC8BB;flex:none;margin-top:10px"></span>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;font-size:14px;color:#57534A;line-height:1.6;padding:12px 14px;background:#EFECE5;border-radius:10px"><i class="ti ti-lock" style="font-size:18px;flex:none;margin-top:2px"></i><span>هذا الاختيار ثابت لهذا الحساب ولا يمكن تغييره لاحقاً.</span></div>
+        </div>
+        <div style="margin-top:auto;padding:0 20px 36px"><a href="#s04" style="height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">متابعة</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="row-b" style="padding:32px 72px">
+  <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:24px;border-top:1px solid #CFC8BB;padding-top:24px"><span style="font:500 13px 'JetBrains Mono',monospace;color:#767166">B</span><h2 style="margin:0;font-size:28px;font-weight:600">Discover</h2><span style="font-size:14px;color:#57534A">Home · Search · Filters · Map · Profile — with empty &amp; loading states</span></div>
+  <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap;max-width:2100px">
+
+    <div id="s04" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">04 · HOME</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:8px 20px 0;display:flex;flex-direction:column;gap:20px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;color:#57534A">مساء الخير</span><span style="font-size:24px;font-weight:600">سلمى الحدّاد</span></div>
+            <a href="Khutwa Patient App 2.dc.html#s19" style="width:44px;height:44px;border-radius:50%;border:1px solid #E4DFD5;background:#FFFFFF;position:relative;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-bell" style="font-size:22px"></i><span style="position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:#B4613D;border:2px solid #FFFFFF"></span></a>
+          </div>
+          <a href="#s05" style="height:52px;border:1px solid #CFC8BB;background:#FFFFFF;border-radius:10px;display:flex;align-items:center;gap:10px;padding:0 14px;color:#767166;font-size:16px"><i class="ti ti-search" style="font-size:22px"></i><span style="flex:1">ابحث حسب الحالة أو التخصص</span></a>
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:13px;color:#57534A;font-weight:500">جلستك القادمة</span><span style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:#E2EAF3;color:#2A5A86;font-size:13px;font-weight:500"><i class="ti ti-car" style="font-size:15px"></i>في الطريق · 12 د</span></div>
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="width:48px;height:48px;border-radius:50%;background:#E3EBE5;color:#244736;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600">رع</div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:17px;font-weight:600">رامي العبادي</span><span style="font-size:14px;color:#57534A">اليوم · 4:00 م · زيارة منزلية</span></div>
+            </div>
+            <div style="display:flex;gap:10px"><a href="#s12" style="flex:1;height:48px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">تتبّع الجلسة</a><a href="Khutwa Patient App 2.dc.html#s13" style="width:48px;height:48px;border-radius:10px;background:#FFFFFF;border:1px solid #CFC8BB;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-message-circle" style="font-size:22px"></i></a></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <span style="font-size:18px;font-weight:600">تصفّح حسب التخصص</span>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+              <sc-for list="{{ specialties }}" as="sp" hint-placeholder-count="6"><a href="#s05" style="height:72px;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#1C1B18"><i class="ti ti-{{ sp.icon }}" style="font-size:24px;color:#2F5B45"></i><span style="font-size:14px">{{ sp.ar }}</span></a></sc-for>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:18px;font-weight:600">الأعلى تقييماً</span><a href="#s05" style="font-size:14px;font-weight:500">عرض الكل</a></div>
+            <a href="#s07" style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #E4DFD5;align-items:center;color:#1C1B18">
+              <div style="width:48px;height:48px;border-radius:50%;background:#EFECE5;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;flex:none">لن</div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:2px"><div style="display:flex;align-items:center;gap:5px"><span style="font-size:16px;font-weight:600">لينا النمري</span><i class="ti ti-rosette-discount-check" style="font-size:16px;color:#2F5B45"></i></div><span style="font-size:13px;color:#57534A;display:flex;gap:8px"><span><i class="ti ti-star-filled" style="color:#B4613D;font-size:13px"></i> 4.9</span><span>أعصاب</span><span>1.4 كم</span></span><span style="font-size:13px;color:#244736;font-weight:500">أقرب موعد: اليوم 5:30 م</span></div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:17px;font-weight:600">28</span><span style="font-size:12px;color:#767166">د.أ</span></div>
+            </a>
+          </div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:84px;background:#FFFFFF;border-top:1px solid #E4DFD5;display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px">
+          <a href="#s04" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#2F5B45;height:52px;justify-content:center"><i class="ti ti-home" style="font-size:24px"></i><span style="font-size:12px;font-weight:600">الرئيسية</span></a>
+          <a href="#s05" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-search" style="font-size:24px"></i><span style="font-size:12px">بحث</span></a>
+          <a href="Khutwa Patient App 2.dc.html#s14" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-calendar-event" style="font-size:24px"></i><span style="font-size:12px">حجوزاتي</span></a>
+          <a href="Khutwa Patient App 2.dc.html#s17" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-user" style="font-size:24px"></i><span style="font-size:12px">حسابي</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div id="s05" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">05 · SEARCH RESULTS</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:8px 20px 0;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;gap:8px">
+            <div style="flex:1;height:48px;border:1.5px solid #2F5B45;background:#FFFFFF;border-radius:10px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:16px"><i class="ti ti-search" style="font-size:20px;color:#57534A"></i><span style="flex:1">ألم الركبة</span><i class="ti ti-x" style="font-size:18px;color:#767166"></i></div>
+            <a href="#s05b" style="width:48px;height:48px;border-radius:10px;border:1px solid #CFC8BB;background:#FFFFFF;display:flex;align-items:center;justify-content:center;position:relative;color:#1C1B18"><i class="ti ti-adjustments-horizontal" style="font-size:22px"></i><span style="position:absolute;top:-6px;left:-6px;min-width:20px;height:20px;border-radius:10px;background:#1C1B18;color:#FFFFFF;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center">2</span></a>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span style="height:32px;padding:0 10px;border-radius:8px;background:#1C1B18;color:#FFFFFF;font-size:13px;display:flex;align-items:center;gap:6px">عظام<i class="ti ti-x" style="font-size:14px"></i></span>
+            <span style="height:32px;padding:0 10px;border-radius:8px;background:#1C1B18;color:#FFFFFF;font-size:13px;display:flex;align-items:center;gap:6px">معالِجة أنثى<i class="ti ti-x" style="font-size:14px"></i></span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:14px;color:#57534A"><span>12 معالجاً</span><span style="display:flex;align-items:center;gap:4px;color:#1C1B18">الأقرب أولاً<i class="ti ti-chevron-down" style="font-size:16px"></i></span></div>
+          <div style="display:flex;flex-direction:column;border-top:1px solid #E4DFD5">
+            <sc-for list="{{ therapists }}" as="t" hint-placeholder-count="5">
+              <a href="#s07" style="display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #E4DFD5;align-items:flex-start;color:#1C1B18">
+                <div style="width:52px;height:52px;border-radius:50%;background:#EFECE5;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;flex:none">{{ t.ini }}</div>
+                <div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0"><div style="display:flex;align-items:center;gap:5px"><span style="font-size:16px;font-weight:600">{{ t.name }}</span><i class="ti ti-rosette-discount-check" style="font-size:16px;color:#2F5B45"></i></div><span style="font-size:14px;color:#57534A">{{ t.spec }}</span><span style="font-size:13px;color:#57534A;display:flex;gap:10px"><span><i class="ti ti-star-filled" style="color:#B4613D;font-size:13px"></i> {{ t.rating }} <span style="color:#767166">({{ t.count }})</span></span><span>{{ t.dist }}</span></span><span style="font-size:13px;color:#244736;font-weight:500">أقرب موعد: {{ t.next }}</span></div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:17px;font-weight:600">{{ t.price }}</span><span style="font-size:12px;color:#767166">د.أ</span></div>
+              </a>
+            </sc-for>
+          </div>
+        </div>
+        <a href="#s06" style="position:absolute;bottom:100px;left:50%;transform:translateX(-50%);height:44px;padding:0 18px;border-radius:999px;background:#1C1B18;color:#FFFFFF;font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(28,27,24,.18)"><i class="ti ti-map-2" style="font-size:20px"></i>عرض الخريطة</a>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:84px;background:#FFFFFF;border-top:1px solid #E4DFD5;display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px">
+          <a href="#s04" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-home" style="font-size:24px"></i><span style="font-size:12px">الرئيسية</span></a>
+          <a href="#s05" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#2F5B45;height:52px;justify-content:center"><i class="ti ti-search" style="font-size:24px"></i><span style="font-size:12px;font-weight:600">بحث</span></a>
+          <a href="Khutwa Patient App 2.dc.html#s14" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-calendar-event" style="font-size:24px"></i><span style="font-size:12px">حجوزاتي</span></a>
+          <a href="Khutwa Patient App 2.dc.html#s17" style="display:flex;flex-direction:column;align-items:center;gap:3px;color:#767166;height:52px;justify-content:center"><i class="ti ti-user" style="font-size:24px"></i><span style="font-size:12px">حسابي</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div id="s05b" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">05b · FILTERS SHEET</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#8A867D;overflow:hidden;position:relative;flex:none">
+        <div style="position:absolute;inset:0;background:rgba(28,27,24,.45)"></div>
+        <div style="position:absolute;bottom:0;left:0;right:0;background:#FFFFFF;border-radius:20px 20px 0 0;padding:10px 20px 34px;display:flex;flex-direction:column;gap:20px">
+          <div style="width:36px;height:4px;border-radius:2px;background:#CFC8BB;align-self:center"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:20px;font-weight:600">تصفية النتائج</span><a href="#s05" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-x" style="font-size:22px"></i></a></div>
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font-size:14px;font-weight:500;color:#57534A">التخصص</span>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <sc-for list="{{ specialties }}" as="sp" hint-placeholder-count="6"><span style="height:40px;padding:0 14px;border-radius:8px;font-size:14px;display:inline-flex;align-items:center;gap:6px;background:{{ sp.fbg }};color:{{ sp.ffg }};border:1px solid {{ sp.fbd }}">{{ sp.ar }}</span></sc-for>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font-size:14px;font-weight:500;color:#57534A">جنس المعالج</span>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #CFC8BB;border-radius:10px;padding:3px;gap:3px"><span style="height:40px;display:flex;align-items:center;justify-content:center;font-size:15px">الكل</span><span style="height:40px;display:flex;align-items:center;justify-content:center;font-size:15px">ذكر</span><span style="height:40px;border-radius:7px;background:#1C1B18;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:15px">أنثى</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:14px;font-weight:500;color:#57534A">الترتيب</span>
+            <div style="height:48px;display:flex;align-items:center;justify-content:space-between;font-size:16px;border-bottom:1px solid #EFECE5">الأقرب<i class="ti ti-check" style="font-size:22px;color:#2F5B45"></i></div>
+            <div style="height:48px;display:flex;align-items:center;font-size:16px;border-bottom:1px solid #EFECE5">الأعلى تقييماً</div>
+            <div style="height:48px;display:flex;align-items:center;font-size:16px">السعر: الأقل أولاً</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px"><a href="#s05c" style="height:52px;border-radius:10px;border:1px solid #CFC8BB;color:#1C1B18;font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:center">إعادة ضبط</a><a href="#s05" style="height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">تطبيق · 12 معالجاً</a></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s05c" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">05c · SEARCH — EMPTY / LOADING</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:8px 20px 0;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;gap:8px"><div style="flex:1;height:48px;border:1px solid #CFC8BB;background:#FFFFFF;border-radius:10px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:16px"><i class="ti ti-search" style="font-size:20px;color:#57534A"></i><span style="flex:1">علاج مائي</span></div><span style="width:48px;height:48px;border-radius:10px;border:1px solid #CFC8BB;background:#FFFFFF;display:flex;align-items:center;justify-content:center"><i class="ti ti-adjustments-horizontal" style="font-size:22px"></i></span></div>
+          <div style="padding:40px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">
+            <div style="width:52px;height:52px;border-radius:50%;background:#EFECE5;display:flex;align-items:center;justify-content:center"><i class="ti ti-filter-off" style="font-size:26px;color:#57534A"></i></div>
+            <span style="font-size:18px;font-weight:600">لا يوجد معالجون يطابقون خياراتك</span>
+            <span style="font-size:15px;color:#57534A;line-height:1.6;max-width:280px">جرّب كلمة أخرى، أو أزِل فلتر الجنس لرؤية نتائج أكثر.</span>
+            <a href="#s05" style="height:44px;padding:0 18px;border-radius:10px;border:1px solid #CFC8BB;background:#FFFFFF;color:#1C1B18;font-size:15px;font-weight:500;display:flex;align-items:center;margin-top:6px">إعادة ضبط الفلاتر</a>
+          </div>
+          <div dir="ltr" style="font:500 11px 'JetBrains Mono',monospace;color:#767166;text-align:right;border-top:1px dashed #CFC8BB;padding-top:14px">LOADING — SKELETON</div>
+          <sc-for list="{{ skel }}" as="k" hint-placeholder-count="3">
+            <div style="display:flex;gap:12px;align-items:center;padding:6px 0"><div style="width:52px;height:52px;border-radius:50%;background:#E8E4DC"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="height:14px;width:50%;border-radius:4px;background:#E8E4DC"></div><div style="height:12px;width:78%;border-radius:4px;background:#EFECE5"></div><div style="height:12px;width:36%;border-radius:4px;background:#EFECE5"></div></div><div style="width:28px;height:28px;border-radius:4px;background:#EFECE5"></div></div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <div id="s06" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">06 · MAP VIEW · PIN SELECTED</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:repeating-linear-gradient(135deg,#E9E5DC 0 10px,#E2DDD2 10px 20px);overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:4px 16px;display:flex;gap:8px">
+          <a href="#s05" style="width:48px;height:48px;border-radius:10px;background:#FFFFFF;box-shadow:0 1px 2px rgba(28,27,24,.08),0 4px 12px rgba(28,27,24,.08);display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-list" style="font-size:22px"></i></a>
+          <div style="flex:1;height:48px;border-radius:10px;background:#FFFFFF;box-shadow:0 1px 2px rgba(28,27,24,.08),0 4px 12px rgba(28,27,24,.08);display:flex;align-items:center;gap:10px;padding:0 12px;font-size:15px"><i class="ti ti-search" style="font-size:20px;color:#57534A"></i>ألم الركبة · 12 معالجاً</div>
+        </div>
+        <span dir="ltr" style="position:absolute;top:120px;left:16px;font:500 11px 'JetBrains Mono',monospace;color:#57534A;background:rgba(255,255,255,.85);padding:4px 8px;border-radius:4px">OpenStreetMap tiles</span>
+        <sc-for list="{{ pins }}" as="p" hint-placeholder-count="6"><span style="position:absolute;top:{{ p.y }};left:{{ p.x }};height:30px;padding:0 10px;border-radius:15px;background:{{ p.bg }};color:{{ p.fg }};font-size:13px;font-weight:600;display:flex;align-items:center;box-shadow:0 1px 3px rgba(28,27,24,.25);border:1.5px solid #FFFFFF">{{ p.label }}</span></sc-for>
+        <div style="position:absolute;top:410px;left:180px;width:20px;height:20px;border-radius:50%;background:#2A5A86;border:4px solid #FFFFFF;box-shadow:0 0 0 10px rgba(42,90,134,.15)"></div>
+        <span style="position:absolute;bottom:240px;left:16px;width:48px;height:48px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 2px rgba(28,27,24,.08),0 4px 12px rgba(28,27,24,.08);display:flex;align-items:center;justify-content:center"><i class="ti ti-current-location" style="font-size:22px"></i></span>
+        <div style="position:absolute;bottom:34px;left:16px;right:16px;background:#FFFFFF;border-radius:14px;padding:16px;box-shadow:0 1px 2px rgba(28,27,24,.08),0 8px 24px rgba(28,27,24,.12);display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;gap:12px;align-items:center"><div style="width:52px;height:52px;border-radius:50%;background:#E3EBE5;color:#244736;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;flex:none">رع</div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><div style="display:flex;align-items:center;gap:5px"><span style="font-size:16px;font-weight:600">رامي العبادي</span><i class="ti ti-rosette-discount-check" style="font-size:16px;color:#2F5B45"></i></div><span style="font-size:13px;color:#57534A">عظام ومفاصل · <i class="ti ti-star-filled" style="color:#B4613D;font-size:12px"></i> 4.9 · 2.1 كم</span><span style="font-size:13px;color:#244736;font-weight:500">أقرب موعد: اليوم 4:00 م</span></div><div style="display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:17px;font-weight:600">25</span><span style="font-size:12px;color:#767166">د.أ</span></div></div>
+          <a href="#s07" style="height:48px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">عرض الملف</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="s06b" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">06b · MAP — EMPTY AREA</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:repeating-linear-gradient(135deg,#E9E5DC 0 10px,#E2DDD2 10px 20px);overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:4px 16px;display:flex;gap:8px"><span style="width:48px;height:48px;border-radius:10px;background:#FFFFFF;box-shadow:0 4px 12px rgba(28,27,24,.08);display:flex;align-items:center;justify-content:center"><i class="ti ti-list" style="font-size:22px"></i></span><div style="flex:1;height:48px;border-radius:10px;background:#FFFFFF;box-shadow:0 4px 12px rgba(28,27,24,.08);display:flex;align-items:center;gap:10px;padding:0 12px;font-size:15px"><i class="ti ti-search" style="font-size:20px;color:#57534A"></i>ناعور</div></div>
+        <div style="position:absolute;top:410px;left:180px;width:20px;height:20px;border-radius:50%;background:#2A5A86;border:4px solid #FFFFFF;box-shadow:0 0 0 10px rgba(42,90,134,.15)"></div>
+        <div style="position:absolute;bottom:34px;left:16px;right:16px;background:#FFFFFF;border-radius:14px;padding:20px;box-shadow:0 8px 24px rgba(28,27,24,.12);display:flex;flex-direction:column;gap:8px">
+          <span style="font-size:17px;font-weight:600">لا يوجد معالجون متاحون في هذه المنطقة</span>
+          <span style="font-size:15px;color:#57534A;line-height:1.6">نغطي حالياً معظم مناطق عمّان. جرّب جلسة عبر الإنترنت، أو حرّك الخريطة نحو منطقة قريبة.</span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px"><span style="height:48px;border-radius:10px;border:1px solid #CFC8BB;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center">جلسة عبر الإنترنت</span><span style="height:48px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center">توسيع البحث</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s07" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">07 · THERAPIST PROFILE</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 8px"><a href="#s05" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:24px"></i></a><span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><i class="ti ti-share-2" style="font-size:22px"></i></span></div>
+        <div style="padding:0 20px;display:flex;flex-direction:column;gap:20px">
+          <div style="display:flex;gap:16px;align-items:center">
+            <div style="width:84px;height:84px;border-radius:50%;background:repeating-linear-gradient(135deg,#E9E5DC 0 6px,#E2DDD2 6px 12px);display:flex;align-items:center;justify-content:center;flex:none;font:500 10px 'JetBrains Mono',monospace;color:#57534A">photo</div>
+            <div style="display:flex;flex-direction:column;gap:4px"><div style="display:flex;align-items:center;gap:6px"><span style="font-size:22px;font-weight:600">رامي العبادي</span><i class="ti ti-rosette-discount-check" style="font-size:20px;color:#2F5B45"></i></div><span style="font-size:15px;color:#57534A">أخصائي علاج العظام والمفاصل</span><span style="font-size:13px;color:#244736;font-weight:500">مرخّص من وزارة الصحة · تم التحقق</span></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #E4DFD5;border-bottom:1px solid #E4DFD5">
+            <div style="padding:14px 0;display:flex;flex-direction:column;gap:2px"><span style="font-size:22px;font-weight:600;display:flex;align-items:center;gap:4px">4.9<i class="ti ti-star-filled" style="font-size:16px;color:#B4613D"></i></span><span style="font-size:13px;color:#57534A">128 تقييماً</span></div>
+            <div style="padding:14px 14px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #E4DFD5"><span style="font-size:22px;font-weight:600">9</span><span style="font-size:13px;color:#57534A">سنوات خبرة</span></div>
+            <div style="padding:14px 14px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #E4DFD5"><span style="font-size:22px;font-weight:600">640</span><span style="font-size:13px;color:#57534A">جلسة منزلية</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:17px;font-weight:600">نبذة</span><p style="margin:0;font-size:15px;line-height:1.7;color:#57534A;text-wrap:pretty">أعمل مع مرضى ما بعد العمليات وآلام المفاصل المزمنة. أركّز على تمارين يمكن متابعتها في البيت بين الجلسات.</p></div>
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font-size:17px;font-weight:600">حالات يعالجها</span><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{ conditions }}" as="c" hint-placeholder-count="6"><span style="height:32px;padding:0 12px;border-radius:6px;background:#EFECE5;font-size:14px;display:flex;align-items:center">{{ c }}</span></sc-for></div></div>
+          <div style="display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:17px;font-weight:600">التقييمات</span><span style="font-size:14px;color:#2F5B45;font-weight:500">عرض الكل</span></div>
+            <sc-for list="{{ reviews }}" as="r" hint-placeholder-count="2"><div style="padding:12px 0;border-bottom:1px solid #E4DFD5;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#B4613D;letter-spacing:1px">{{ r.stars }}</span><span style="color:#767166">{{ r.who }} · {{ r.date }}</span></div><span style="font-size:15px;line-height:1.6">{{ r.text }}</span></div></sc-for>
+          </div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;padding:12px 20px 30px;background:#FFFFFF;border-top:1px solid #E4DFD5;display:flex;align-items:center;gap:16px">
+          <div style="display:flex;flex-direction:column"><span style="font-size:13px;color:#57534A">الجلسة · 60 د</span><span style="font-size:18px;font-weight:600">25.00 د.أ</span></div>
+          <a href="#s08" style="flex:1;height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">احجز جلسة</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="row-c" style="padding:32px 72px">
+  <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:24px;border-top:1px solid #CFC8BB;padding-top:24px"><span style="font:500 13px 'JetBrains Mono',monospace;color:#767166">C</span><h2 style="margin:0;font-size:28px;font-weight:600">Book</h2><span style="font-size:14px;color:#57534A">08 → 09 (optional) → 10 → 11</span></div>
+  <div style="display:flex;gap:40px;align-items:flex-start">
+
+    <div id="s08" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">08 · CHOOSE APPOINTMENT · FULL SCROLL</span>
+      <div dir="rtl" style="width:390px;height:1160px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="height:52px;display:flex;align-items:center;gap:4px;padding:0 8px"><a href="#s07" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:24px"></i></a><span style="flex:1;font-size:17px;font-weight:600">حجز موعد مع رامي</span><span style="font-size:13px;color:#767166;padding-left:12px">الخطوة 1 من 2</span></div>
+        <div style="padding:8px 20px 0;display:flex;flex-direction:column;gap:26px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font-size:15px;font-weight:600">نوع الجلسة</span>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div style="border:2px solid #2F5B45;background:#FFFFFF;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px"><span style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600"><i class="ti ti-home" style="font-size:20px;color:#2F5B45"></i>زيارة منزلية</span><span style="font-size:13px;color:#57534A">25 د.أ + مواصلات 3</span></div>
+              <div style="border:1px solid #CFC8BB;background:#FFFFFF;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px"><span style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:500"><i class="ti ti-video" style="font-size:20px"></i>عبر الإنترنت</span><span style="font-size:13px;color:#57534A">20 د.أ</span></div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font-size:15px;font-weight:600">العنوان</span>
+            <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px">
+              <div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid #EFECE5"><span style="width:22px;height:22px;border-radius:50%;border:7px solid #2F5B45;flex:none"></span><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">المنزل</span><span style="font-size:13px;color:#57534A">خلدا، شارع وصفي التل، بناية 14، ط3</span></div></div>
+              <div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid #EFECE5"><span style="width:22px;height:22px;border-radius:50%;border:2px solid #CFC8BB;flex:none"></span><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">بيت أمي</span><span style="font-size:13px;color:#57534A">تلاع العلي، شارع المدينة المنورة، 7</span></div></div>
+              <a href="#s09" style="height:48px;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:15px;font-weight:500"><i class="ti ti-plus" style="font-size:20px"></i>إضافة عنوان جديد</a>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between"><span style="font-size:15px;font-weight:600">اليوم</span><span style="font-size:14px;color:#57534A">أيلول 2026</span></div>
+            <div style="display:flex;gap:8px;overflow:hidden;margin-left:-20px;padding-left:20px">
+              <sc-for list="{{ days }}" as="d" hint-placeholder-count="7"><div style="width:56px;height:72px;flex:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:{{ d.bg }};color:{{ d.fg }};border:1px solid {{ d.bd }}"><span style="font-size:12px">{{ d.w }}</span><span style="font-size:19px;font-weight:600">{{ d.n }}</span></div></sc-for>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between"><span style="font-size:15px;font-weight:600">الوقت · الثلاثاء 29</span><span style="font-size:13px;color:#767166">جلسة 60 دقيقة</span></div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+              <sc-for list="{{ slots }}" as="s" hint-placeholder-count="12"><span style="height:44px;border-radius:8px;font-size:14px;display:flex;align-items:center;justify-content:center;background:{{ s.bg }};color:{{ s.fg }};border:1px solid {{ s.bd }};text-decoration:{{ s.td }}">{{ s.t }}</span></sc-for>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font-size:15px;font-weight:600">الحجز لـ</span>
+            <div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid #CFC8BB;border-radius:10px;padding:3px;gap:3px"><span style="height:42px;display:flex;align-items:center;justify-content:center;font-size:15px">أنا</span><span style="height:42px;border-radius:7px;background:#1C1B18;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:15px">فرد من العائلة</span></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><span style="height:40px;padding:0 14px;border-radius:8px;border:2px solid #2F5B45;background:#FFFFFF;font-size:14px;font-weight:500;display:flex;align-items:center;gap:6px">هدى · الأم، 68</span><span style="height:40px;padding:0 14px;border-radius:8px;border:1px solid #CFC8BB;background:#FFFFFF;font-size:14px;display:flex;align-items:center">يوسف · الابن، 12</span><a href="Khutwa Patient App 2.dc.html#s18b" style="height:40px;padding:0 12px;border-radius:8px;border:1px dashed #CFC8BB;font-size:14px;display:flex;align-items:center;gap:4px"><i class="ti ti-plus" style="font-size:16px"></i>إضافة</a></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font-size:15px;font-weight:600">ملاحظات للمعالج <span style="font-weight:400;color:#767166">(اختياري)</span></span><div style="min-height:88px;border:1px solid #CFC8BB;background:#FFFFFF;border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.6">عملية استبدال ركبة قبل 6 أسابيع. المصعد يعمل أحياناً.</div></div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;padding:12px 20px 30px;background:#FFFFFF;border-top:1px solid #E4DFD5;display:flex;align-items:center;gap:16px">
+          <div style="display:flex;flex-direction:column"><span style="font-size:13px;color:#57534A">الثلاثاء · 4:00 م</span><span style="font-size:15px;font-weight:600">زيارة منزلية</span></div>
+          <a href="#s10" style="flex:1;height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">متابعة</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="s09" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">09 · ADD ADDRESS SHEET</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:repeating-linear-gradient(135deg,#E9E5DC 0 10px,#E2DDD2 10px 20px);overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="position:absolute;top:64px;left:16px;right:16px;height:40px;border-radius:999px;background:#1C1B18;color:#FFFFFF;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px"><i class="ti ti-hand-move" style="font-size:18px"></i>حرّك الخريطة ليكون الدبوس على بنايتك</div>
+        <div style="position:absolute;top:190px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center"><div style="width:36px;height:36px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#2F5B45;display:flex;align-items:center;justify-content:center;border:3px solid #FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,.2)"><span style="width:10px;height:10px;border-radius:50%;background:#FFFFFF"></span></div><span style="width:10px;height:4px;border-radius:50%;background:rgba(28,27,24,.3);margin-top:6px"></span></div>
+        <span style="position:absolute;top:300px;left:16px;height:44px;padding:0 14px;border-radius:999px;background:#FFFFFF;box-shadow:0 4px 12px rgba(28,27,24,.1);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500"><i class="ti ti-current-location" style="font-size:20px;color:#2A5A86"></i>حدّد موقعي</span>
+        <div style="position:absolute;bottom:0;left:0;right:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -8px 24px rgba(28,27,24,.1);padding:10px 20px 34px;display:flex;flex-direction:column;gap:16px">
+          <div style="width:36px;height:4px;border-radius:2px;background:#CFC8BB;align-self:center"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:20px;font-weight:600">عنوان جديد</span><a href="#s08" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-x" style="font-size:22px"></i></a></div>
+          <div style="display:flex;gap:8px"><span style="height:40px;padding:0 14px;border-radius:8px;background:#1C1B18;color:#FFFFFF;font-size:14px;display:flex;align-items:center;gap:6px"><i class="ti ti-home" style="font-size:17px"></i>المنزل</span><span style="height:40px;padding:0 14px;border-radius:8px;border:1px solid #CFC8BB;font-size:14px;display:flex;align-items:center;gap:6px"><i class="ti ti-briefcase" style="font-size:17px"></i>العمل</span><span style="height:40px;padding:0 14px;border-radius:8px;border:1px solid #CFC8BB;font-size:14px;display:flex;align-items:center">آخر</span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <label style="display:flex;flex-direction:column;gap:6px;grid-column:span 2"><span style="font-size:13px;font-weight:500;color:#57534A">المنطقة</span><span style="height:48px;border:1px solid #CFC8BB;border-radius:10px;padding:0 12px;display:flex;align-items:center;font-size:15px">خلدا</span></label>
+            <label style="display:flex;flex-direction:column;gap:6px;grid-column:span 2"><span style="font-size:13px;font-weight:500;color:#57534A">الشارع</span><span style="height:48px;border:1.5px solid #2F5B45;box-shadow:0 0 0 3px #E3EBE5;border-radius:10px;padding:0 12px;display:flex;align-items:center;font-size:15px">شارع وصفي التل</span></label>
+            <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:#57534A">البناية</span><span style="height:48px;border:1px solid #CFC8BB;border-radius:10px;padding:0 12px;display:flex;align-items:center;font-size:15px">14</span></label>
+            <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:#57534A">الطابق</span><span style="height:48px;border:1px solid #CFC8BB;border-radius:10px;padding:0 12px;display:flex;align-items:center;font-size:15px">3</span></label>
+          </div>
+          <a href="#s08" style="height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">حفظ العنوان</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="s10" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">10 · REVIEW &amp; CONFIRM</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="height:52px;display:flex;align-items:center;gap:4px;padding:0 8px"><a href="#s08" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:24px"></i></a><span style="flex:1;font-size:17px;font-weight:600">مراجعة الحجز</span><span style="font-size:13px;color:#767166;padding-left:12px">الخطوة 2 من 2</span></div>
+        <div style="padding:4px 20px;display:flex;flex-direction:column;gap:14px">
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:0 16px">
+            <div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #EFECE5"><div style="width:44px;height:44px;border-radius:50%;background:#E3EBE5;color:#244736;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600">رع</div><div style="display:flex;flex-direction:column"><span style="font-size:16px;font-weight:600">رامي العبادي</span><span style="font-size:14px;color:#57534A">علاج العظام والمفاصل</span></div></div>
+            <div style="display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #EFECE5;font-size:15px"><span style="color:#57534A">الموعد</span><span style="font-weight:500">الثلاثاء 29 أيلول · 4:00 م</span></div>
+            <div style="display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #EFECE5;font-size:15px"><span style="color:#57534A">النوع</span><span style="font-weight:500">زيارة منزلية · 60 دقيقة</span></div>
+            <div style="display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #EFECE5;font-size:15px"><span style="color:#57534A">العنوان</span><span style="font-weight:500;line-height:1.5">المنزل — خلدا، شارع وصفي التل، بناية 14، ط3</span></div>
+            <div style="display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 0;font-size:15px"><span style="color:#57534A">المريض</span><span style="font-weight:500">هدى (الأم)، 68</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column">
+            <span style="font-size:13px;font-weight:500;color:#57534A;padding-bottom:4px">التكلفة</span>
+            <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:15px"><span>رسوم الجلسة</span><span>25.00</span></div>
+            <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:15px"><span>المواصلات</span><span>3.00</span></div>
+            <div style="display:flex;justify-content:space-between;padding:6px 0 2px;font-size:15px"><span>رسوم إلغاء متأخر</span><span>2.00</span></div>
+            <span style="font-size:13px;color:#767166;line-height:1.5;padding-bottom:10px">من الحجز KH-20311 الذي أُلغي متأخراً في 12 أيلول.</span>
+            <div style="display:flex;justify-content:space-between;padding:10px 0 0;border-top:1px solid #CFC8BB;font-size:18px;font-weight:600"><span>المجموع</span><span>30.00 د.أ</span></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:#EFECE5"><i class="ti ti-cash" style="font-size:24px;flex:none"></i><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">الدفع نقداً عند الوصول</span><span style="font-size:14px;color:#57534A;line-height:1.5">تُسلّم المبلغ للمعالج بعد الجلسة. لا حاجة لبطاقة.</span></div></div>
+          <div style="display:flex;gap:8px;font-size:14px;color:#57534A;line-height:1.5"><i class="ti ti-info-circle" style="font-size:18px;flex:none;margin-top:1px"></i><span>الإلغاء مجاني حتى 1:00 م (قبل 3 ساعات). بعدها تُطبّق رسوم 2.00 د.أ.</span></div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;padding:12px 20px 30px;background:#FFFFFF;border-top:1px solid #E4DFD5;display:flex;align-items:center;gap:16px">
+          <div style="display:flex;flex-direction:column"><span style="font-size:13px;color:#57534A">المجموع · نقداً</span><span style="font-size:18px;font-weight:600">30.00 د.أ</span></div>
+          <a href="#s11" style="flex:1;height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">تأكيد الحجز</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="s11" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">11 · REQUEST SENT</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none;display:flex;flex-direction:column">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600;flex:none"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="padding:96px 20px 0;display:flex;flex-direction:column;gap:28px">
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div style="width:64px;height:64px;border-radius:50%;background:#E3EBE5;display:flex;align-items:center;justify-content:center"><i class="ti ti-check" style="font-size:34px;color:#2F5B45"></i></div>
+            <h1 style="margin:0;font-size:28px;line-height:42px;font-weight:600">تم إرسال طلب الحجز</h1>
+            <p style="margin:0;font-size:17px;line-height:28px;color:#57534A;text-wrap:pretty">أبلغنا رامي بطلبك. يصلك التأكيد عادةً خلال 15 دقيقة.</p>
+          </div>
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:0 16px">
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #EFECE5;font-size:15px"><span style="color:#57534A">رقم المرجع</span><span dir="ltr" style="font-weight:600;font-family:'JetBrains Mono',monospace;font-size:15px">KH-20417</span></div>
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #EFECE5;font-size:15px"><span style="color:#57534A">الموعد</span><span style="font-weight:500">الثلاثاء 29 أيلول · 4:00 م</span></div>
+            <div style="display:flex;justify-content:space-between;padding:12px 0;font-size:15px"><span style="color:#57534A">المجموع</span><span style="font-weight:600">30.00 د.أ · نقداً</span></div>
+          </div>
+          <div style="display:flex;gap:10px;font-size:14px;color:#57534A;line-height:1.6"><i class="ti ti-arrows-exchange" style="font-size:20px;flex:none"></i><span>إذا لم يردّ رامي في الوقت المحدد، ننقل طلبك تلقائياً لمعالج مناسب آخر ونُعلمك بذلك.</span></div>
+        </div>
+        <div style="margin-top:auto;padding:0 20px 36px;display:flex;flex-direction:column;gap:10px">
+          <a href="#s12" style="height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">تتبّع الجلسة</a>
+          <a href="#s04" style="height:48px;border-radius:10px;color:#1C1B18;font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:center">العودة للرئيسية</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="row-d" style="padding:32px 72px 96px">
+  <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:24px;border-top:1px solid #CFC8BB;padding-top:24px"><span style="font:500 13px 'JetBrains Mono',monospace;color:#767166">D</span><h2 style="margin:0;font-size:28px;font-weight:600">Track the session</h2><span style="font-size:14px;color:#57534A">12 pending → on the way → cancel dialog → completed → rate (part 2)</span></div>
+  <div style="display:flex;gap:40px;align-items:flex-start">
+
+    <div id="s12a" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">12a · TRACKING — PENDING</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="height:52px;display:flex;align-items:center;gap:4px;padding:0 8px"><a href="#s11" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:24px"></i></a><span style="flex:1;font-size:17px;font-weight:600">KH-20417</span></div>
+        <div style="padding:8px 20px;display:flex;flex-direction:column;gap:22px">
+          <div style="display:flex;flex-direction:column;gap:8px"><span style="display:inline-flex;align-self:flex-start;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:#F5EBD3;color:#7D5300;font-size:13px;font-weight:500"><i class="ti ti-clock" style="font-size:15px"></i>بانتظار القبول</span><h2 style="margin:0;font-size:24px;line-height:36px;font-weight:600">ننتظر ردّ رامي على طلبك</h2><span style="font-size:15px;color:#57534A;line-height:1.6">عادةً خلال 15 دقيقة. سنُعلمك فور القبول.</span></div>
+          <div style="display:flex;flex-direction:column;gap:0">
+            <sc-for list="{{ stagesPending }}" as="st" hint-placeholder-count="5">
+              <div style="display:flex;gap:14px;min-height:52px">
+                <div style="display:flex;flex-direction:column;align-items:center;width:20px;flex:none"><span style="width:20px;height:20px;border-radius:50%;flex:none;background:{{ st.dotBg }};border:{{ st.dotBd }};display:flex;align-items:center;justify-content:center"><i class="ti ti-{{ st.icon }}" style="font-size:12px;color:#FFFFFF"></i></span><span style="flex:1;width:2px;background:{{ st.line }}"></span></div>
+                <div style="display:flex;flex-direction:column;gap:2px;padding-bottom:14px"><span style="font-size:16px;font-weight:{{ st.w }};color:{{ st.fg }}">{{ st.label }}</span><span style="font-size:13px;color:#767166">{{ st.meta }}</span></div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px">
+            <div style="width:48px;height:48px;border-radius:50%;background:#E3EBE5;color:#244736;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600">رع</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:17px;font-weight:600">رامي العبادي</span><span style="font-size:14px;color:#57534A">الثلاثاء · 4:00 م · منزلية</span></div>
+            <a href="Khutwa Patient App 2.dc.html#s13" style="width:44px;height:44px;border-radius:10px;background:#E3EBE5;display:flex;align-items:center;justify-content:center;color:#244736"><i class="ti ti-message-circle" style="font-size:22px"></i></a>
+          </div>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;padding:12px 20px 30px;display:grid;grid-template-columns:1fr 1fr;gap:10px"><span style="height:48px;border-radius:10px;border:1px solid #CFC8BB;background:#FFFFFF;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center">إعادة الجدولة</span><a href="#s12c" style="height:48px;border-radius:10px;border:1px solid #E9C4BF;color:#B0281F;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center">إلغاء الطلب</a></div>
+      </div>
+    </div>
+
+    <div id="s12" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">12b · TRACKING — ON THE WAY (LIVE)</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div style="height:340px;position:relative;background:repeating-linear-gradient(135deg,#E9E5DC 0 10px,#E2DDD2 10px 20px)">
+          <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+          <a href="#s04" style="position:absolute;top:56px;right:16px;width:44px;height:44px;border-radius:50%;background:#FFFFFF;box-shadow:0 4px 12px rgba(28,27,24,.1);display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:22px"></i></a>
+          <span dir="ltr" style="position:absolute;top:66px;left:16px;font:500 11px 'JetBrains Mono',monospace;color:#57534A;background:rgba(255,255,255,.85);padding:4px 8px;border-radius:4px">OpenStreetMap · live</span>
+          <div style="position:absolute;top:150px;left:120px;width:22px;height:22px;border-radius:50%;background:#2A5A86;border:4px solid #FFFFFF;box-shadow:0 0 0 8px rgba(42,90,134,.15)"></div>
+          <div style="position:absolute;top:230px;right:110px;width:30px;height:30px;border-radius:8px;background:#1C1B18;display:flex;align-items:center;justify-content:center"><i class="ti ti-home" style="font-size:18px;color:#FFFFFF"></i></div>
+          <div style="position:absolute;bottom:16px;left:16px;right:16px;background:#FFFFFF;border-radius:12px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 12px rgba(28,27,24,.1)"><div style="display:flex;flex-direction:column"><span style="font-size:13px;color:#57534A">الوصول المتوقع</span><span style="font-size:22px;font-weight:600">3:58 م</span></div><span style="font-size:15px;font-weight:500;color:#2A5A86">12 دقيقة · 4.2 كم</span></div>
+        </div>
+        <div style="padding:20px;display:flex;flex-direction:column;gap:18px">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center">
+              <span style="width:20px;height:20px;border-radius:50%;background:#2F5B45;display:flex;align-items:center;justify-content:center;flex:none"><i class="ti ti-check" style="font-size:13px;color:#FFFFFF"></i></span><span style="flex:1;height:2px;background:#2F5B45"></span>
+              <span style="width:20px;height:20px;border-radius:50%;background:#2F5B45;display:flex;align-items:center;justify-content:center;flex:none"><i class="ti ti-check" style="font-size:13px;color:#FFFFFF"></i></span><span style="flex:1;height:2px;background:#2F5B45"></span>
+              <span style="width:20px;height:20px;border-radius:50%;background:#FFFFFF;border:6px solid #2A5A86;flex:none"></span><span style="flex:1;height:2px;background:#CFC8BB"></span>
+              <span style="width:20px;height:20px;border-radius:50%;background:#FFFFFF;border:2px solid #CFC8BB;flex:none"></span><span style="flex:1;height:2px;background:#CFC8BB"></span>
+              <span style="width:20px;height:20px;border-radius:50%;background:#FFFFFF;border:2px solid #CFC8BB;flex:none"></span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);font-size:12px;color:#57534A;text-align:center;margin:0 -10px"><span>تم الحجز</span><span>مؤكد</span><span style="color:#2A5A86;font-weight:600">في الطريق</span><span>بدأت الجلسة</span><span>مكتملة</span></div>
+          </div>
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px">
+            <div style="width:48px;height:48px;border-radius:50%;background:#E3EBE5;color:#244736;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600">رع</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:17px;font-weight:600">رامي العبادي</span><span style="font-size:14px;color:#57534A">علاج العظام · 4.9</span></div>
+            <span style="width:44px;height:44px;border-radius:10px;border:1px solid #CFC8BB;background:#FFFFFF;display:flex;align-items:center;justify-content:center"><i class="ti ti-phone" style="font-size:22px"></i></span>
+            <a href="Khutwa Patient App 2.dc.html#s13" style="width:44px;height:44px;border-radius:10px;background:#E3EBE5;display:flex;align-items:center;justify-content:center;color:#244736"><i class="ti ti-message-circle" style="font-size:22px"></i></a>
+          </div>
+          <div style="display:flex;flex-direction:column">
+            <div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #E4DFD5;font-size:15px"><span style="color:#57534A">الموعد</span><span style="font-weight:500">اليوم · 4:00 م</span></div>
+            <div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #E4DFD5;font-size:15px"><span style="color:#57534A">الدفع</span><span style="font-weight:500;display:flex;align-items:center;gap:6px"><i class="ti ti-cash" style="font-size:18px;color:#57534A"></i>نقداً · 30.00 د.أ</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:15px"><span style="color:#57534A">المرفقات</span><span style="display:flex;gap:8px;align-items:center"><span style="height:36px;padding:0 10px;border-radius:8px;background:#EFECE5;display:flex;align-items:center;gap:6px;font-size:13px"><i class="ti ti-file-type-pdf" style="font-size:18px"></i>أشعة-الركبة.pdf</span><span style="width:36px;height:36px;border-radius:8px;border:1px dashed #CFC8BB;display:flex;align-items:center;justify-content:center"><i class="ti ti-paperclip" style="font-size:18px"></i></span></span></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><a href="Khutwa Patient App 2.dc.html#s15" style="height:48px;border-radius:10px;background:#FFFFFF;border:1px solid #CFC8BB;color:#1C1B18;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center">إعادة الجدولة</a><a href="#s12c" style="height:48px;border-radius:10px;border:1px solid #E9C4BF;color:#B0281F;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center">إلغاء الحجز</a></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s12c" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">12c · CANCEL DIALOG — LATE FEE</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#8A867D;overflow:hidden;position:relative;flex:none;display:flex;align-items:center;justify-content:center;padding:20px">
+        <div style="position:absolute;inset:0;background:rgba(28,27,24,.45)"></div>
+        <div style="position:relative;background:#FFFFFF;border-radius:16px;padding:24px 20px 20px;display:flex;flex-direction:column;gap:14px;width:100%">
+          <span style="font-size:20px;font-weight:600">إلغاء الحجز؟</span>
+          <span style="font-size:16px;line-height:1.65;color:#57534A">الموعد بعد ساعتين، أي بعد انتهاء فترة الإلغاء المجاني.</span>
+          <div style="display:flex;gap:10px;padding:12px 14px;border-radius:10px;background:#F5EBD3;color:#5E3E00;font-size:15px;line-height:1.55"><i class="ti ti-alert-triangle" style="font-size:20px;flex:none;margin-top:2px"></i><span>ستُضاف رسوم <b style="font-weight:600">2.00 د.أ</b> إلى حجزك القادم وتُدفع نقداً معه.</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px"><a href="#s12" style="height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">الإبقاء على الحجز</a><a href="Khutwa Patient App 2.dc.html#s14" style="height:48px;border-radius:10px;color:#B0281F;font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:center">إلغاء مع الرسوم</a></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s12d" style="display:flex;flex-direction:column;gap:12px">
+      <span style="font:500 12px 'JetBrains Mono',monospace;color:#57534A">12d · AFTER THE SESSION</span>
+      <div dir="rtl" style="width:390px;height:844px;border-radius:44px;border:1px solid #CFC8BB;background:#F6F4EF;overflow:hidden;position:relative;flex:none">
+        <div dir="ltr" style="height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px"><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+        <div style="height:52px;display:flex;align-items:center;gap:4px;padding:0 8px"><a href="#s04" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1C1B18"><i class="ti ti-chevron-right" style="font-size:24px"></i></a><span style="flex:1;font-size:17px;font-weight:600">KH-20417</span></div>
+        <div style="padding:8px 20px;display:flex;flex-direction:column;gap:22px">
+          <div style="display:flex;flex-direction:column;gap:8px"><span style="display:inline-flex;align-self:flex-start;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:#EFECE5;font-size:13px;font-weight:500"><i class="ti ti-circle-check" style="font-size:15px"></i>مكتملة</span><h2 style="margin:0;font-size:24px;line-height:36px;font-weight:600">انتهت الجلسة. سلامتك.</h2></div>
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:0 16px">
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #EFECE5;font-size:15px"><span style="color:#57534A">المدة</span><span style="font-weight:500">58 دقيقة</span></div>
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #EFECE5;font-size:15px"><span style="color:#57534A">مستوى الألم بعد الجلسة</span><span style="font-weight:500">3 من 10 · خفيف</span></div>
+            <div style="display:flex;justify-content:space-between;padding:12px 0;font-size:15px"><span style="color:#57534A">دُفع نقداً</span><span style="font-weight:600">30.00 د.أ</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:#57534A">ملاحظة رامي</span><span style="font-size:16px;line-height:1.7">تحسّن جيد في ثني الركبة (95°). استمري على التمارين يومياً وضعي ثلجاً بعدها 10 دقائق.</span></div>
+          <a href="Khutwa Patient App 2.dc.html#s16" style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;color:#1C1B18"><div style="width:44px;height:44px;border-radius:10px;background:#E3EBE5;display:flex;align-items:center;justify-content:center;flex:none"><i class="ti ti-list-check" style="font-size:22px;color:#2F5B45"></i></div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600">برنامجك المنزلي جاهز</span><span style="font-size:14px;color:#57534A">4 تمارين · يومياً</span></div><i class="ti ti-chevron-left" style="font-size:20px;color:#767166"></i></a>
+        </div>
+        <div style="position:absolute;bottom:0;left:0;right:0;padding:12px 20px 30px;display:flex;flex-direction:column;gap:8px"><a href="Khutwa Patient App 2.dc.html#s14b" style="height:52px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">قيّم الجلسة</a><span style="height:44px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;gap:6px"><i class="ti ti-receipt" style="font-size:18px"></i>الإيصال</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const specialties = [
+      { icon: 'bone', ar: 'عظام', on: true }, { icon: 'brain', ar: 'أعصاب' }, { icon: 'run', ar: 'رياضي' },
+      { icon: 'horse-toy', ar: 'أطفال' }, { icon: 'old', ar: 'كبار السن' }, { icon: 'woman', ar: 'صحة المرأة' }
+    ].map(s => ({ ...s, fbg: s.on ? '#1C1B18' : '#FFFFFF', ffg: s.on ? '#FFFFFF' : '#1C1B18', fbd: s.on ? '#1C1B18' : '#CFC8BB' }));
+    const therapists = [
+      { ini: 'رع', name: 'رامي العبادي', spec: 'علاج العظام والمفاصل', rating: '4.9', count: 128, dist: '2.1 كم', next: 'اليوم 4:00 م', price: 25 },
+      { ini: 'لن', name: 'لينا النمري', spec: 'تأهيل عصبي', rating: '4.9', count: 96, dist: '1.4 كم', next: 'اليوم 5:30 م', price: 28 },
+      { ini: 'عخ', name: 'عمر الخصاونة', spec: 'إصابات رياضية', rating: '4.8', count: 74, dist: '3.0 كم', next: 'غداً 10:00 ص', price: 22 },
+      { ini: 'دم', name: 'دانة المصري', spec: 'صحة المرأة', rating: '4.8', count: 51, dist: '3.6 كم', next: 'اليوم 7:00 م', price: 26 },
+      { ini: 'خب', name: 'خالد بني هاني', spec: 'رعاية كبار السن', rating: '4.7', count: 88, dist: '4.2 كم', next: 'غداً 9:00 ص', price: 20 }
+    ];
+    const pins = [
+      { x: '60px', y: '200px', label: '28' }, { x: '250px', y: '240px', label: '22' }, { x: '120px', y: '330px', label: '25 · رامي', sel: true },
+      { x: '280px', y: '380px', label: '26' }, { x: '50px', y: '470px', label: '20' }, { x: '220px', y: '510px', label: '24' }
+    ].map(p => ({ ...p, bg: p.sel ? '#2F5B45' : '#FFFFFF', fg: p.sel ? '#FFFFFF' : '#1C1B18' }));
+    const wd = ['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+    const days = Array.from({ length: 14 }, (_, i) => {
+      const n = ((26 + i - 1) % 30) + 1, sel = i === 3, off = i === 6 || i === 13;
+      return { w: i === 0 ? 'اليوم' : wd[i % 7], n, bg: sel ? '#1C1B18' : '#FFFFFF', fg: sel ? '#FFFFFF' : (off ? '#A8A399' : '#1C1B18'), bd: sel ? '#1C1B18' : '#E4DFD5' };
+    });
+    const slots = ['9:00 ص','10:00 ص','11:00 ص','12:00 م','1:00 م','2:00 م','3:00 م','4:00 م','5:00 م','6:00 م','7:00 م','8:00 م'].map((t, i) => {
+      const off = [1, 2, 5, 9].includes(i), sel = i === 7;
+      return { t, bg: sel ? '#2F5B45' : (off ? '#EFECE5' : '#FFFFFF'), fg: sel ? '#FFFFFF' : (off ? '#8C887E' : '#1C1B18'), bd: sel ? '#2F5B45' : (off ? '#EFECE5' : '#CFC8BB'), td: off ? 'line-through' : 'none' };
+    });
+    const conditions = ['ما بعد العمليات', 'استبدال المفاصل', 'آلام الظهر', 'خشونة الركبة', 'الكتف المتجمد', 'الكسور'];
+    const reviews = [
+      { stars: '★★★★★', who: 'أم أحمد', date: '14 أيلول', text: 'دقيق بالموعد وصبور جداً مع والدتي. شرح التمارين بطريقة سهلة.' },
+      { stars: '★★★★☆', who: 'سامر', date: '2 أيلول', text: 'جلسة ممتازة، تأخر 10 دقائق لكنه أبلغني مسبقاً.' }
+    ];
+    const mk = (label, meta, state) => ({ label, meta, dotBg: state === 'done' ? '#2F5B45' : (state === 'now' ? '#7D5300' : '#FFFFFF'), dotBd: state === 'todo' ? '2px solid #CFC8BB' : '0', icon: state === 'done' ? 'check' : (state === 'now' ? 'clock' : 'point'), line: state === 'done' ? '#2F5B45' : '#E4DFD5', fg: state === 'todo' ? '#767166' : '#1C1B18', w: state === 'now' ? 600 : 400 });
+    const stagesPending = [
+      mk('تم إرسال الطلب', 'اليوم 11:04 ص', 'done'), mk('بانتظار قبول المعالج', 'ينتهي الطلب خلال 13 دقيقة', 'now'),
+      mk('في الطريق', 'نعرض موقع رامي على الخريطة', 'todo'), mk('بدأت الجلسة', '', 'todo'), mk('مكتملة', '', 'todo')
+    ];
+    return { otp: ['4','8','1','0','9','2'], specialties, therapists, skel: [1,2,3], pins, days, slots, conditions, reviews, stagesPending };
+  }
+}
+</script>
+</body>
+</html>

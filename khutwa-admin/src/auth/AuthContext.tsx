@@ -15,18 +15,15 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AdminUser | null>(null);
-  const [initializing, setInitializing] = useState(true);
+  // Only a stored session needs checking; without one there is nothing to wait for.
+  const [initializing, setInitializing] = useState(() => getAccessToken() !== null);
 
   // On mount, if a token pair is already in localStorage from a previous
   // session, confirm it's still valid (and still an admin) via GET /auth/me
   // instead of dropping the user back to the login screen on every refresh.
   useEffect(() => {
     let cancelled = false;
-    const token = getAccessToken();
-    if (!token) {
-      setInitializing(false);
-      return;
-    }
+    if (!getAccessToken()) return;
     api
       .get<AdminUser>('/api/auth/me')
       .then((me) => {

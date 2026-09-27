@@ -1,13 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
 import '../../l10n/app_localizations.dart';
-import '../../models/bi.dart';
 import '../../models/family_member.dart';
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/k_ui.dart';
 
+/// Relations offered as chips (Arabic, English); "other" is typed.
+const _relations = [
+  ('الأم', 'Mother'),
+  ('الأب', 'Father'),
+  ('الزوج/ة', 'Spouse'),
+  ('الابن', 'Son'),
+  ('الابنة', 'Daughter'),
+];
+
+/// 18b: name, relation chips (or "Other" typed), age, and Save. Returns the
+/// new member's id when one was added.
+Future<String?> showAddFamilySheet(BuildContext context) async {
+  final app = pv.Provider.of<AppState>(context, listen: false);
+  final before = app.familyMembers.map((m) => m.id).toSet();
+  final added = await showKSheet<bool>(context, builder: (_) => const _AddMemberSheet());
+  if (added != true) return null;
+  return app.familyMembers.where((m) => !before.contains(m.id)).firstOrNull?.id;
+}
+
+/// 18 Family: members with name, relation and age, and a tinted "Book for
+/// them" button that starts a booking for that person.
 class FamilyScreen extends StatefulWidget {
   const FamilyScreen({super.key});
 
@@ -26,59 +48,19 @@ class _FamilyScreenState extends State<FamilyScreen> {
     });
   }
 
-  Future<void> _add(BuildContext context, AppState app, bool ar) async {
-    final name = TextEditingController();
-    final relation = TextEditingController();
-    final age = TextEditingController();
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(ar ? 'إضافة فرد' : 'Add a family member', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 14),
-            TextField(controller: name, decoration: InputDecoration(hintText: ar ? 'الاسم' : 'Name')),
-            const SizedBox(height: 10),
-            TextField(controller: relation, decoration: InputDecoration(hintText: ar ? 'صلة القرابة (مثلاً: الوالدة)' : 'Relation (e.g. Mother)')),
-            const SizedBox(height: 10),
-            TextField(controller: age, keyboardType: TextInputType.number, decoration: InputDecoration(hintText: ar ? 'العمر' : 'Age')),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () async {
-                final years = int.tryParse(age.text.trim());
-                if (name.text.trim().isEmpty || relation.text.trim().isEmpty || years == null || years < 0 || years > 120) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(content: Text(ar ? 'أكمل الاسم والصلة والعمر' : 'Fill in name, relation and age')),
-                  );
-                  return;
-                }
-                if (await app.addFamilyMember(name: name.text, relation: relation.text, age: years) && ctx.mounted) {
-                  Navigator.of(ctx).pop();
-                }
-              },
-              child: Text(ar ? 'حفظ' : 'Save'),
-            ),
-          ],
-        ),
-      ),
-    );
-    name.dispose();
-    relation.dispose();
-    age.dispose();
-  }
-
-  Future<void> _remove(BuildContext context, AppState app, FamilyMember f, bool ar) async {
+  Future<void> _remove(AppState app, FamilyMember f) async {
+    final t = AppLocalizations.of(context)!;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(ar ? 'حذف ${f.name.pick(app.lang)}؟' : 'Remove ${f.name.pick(app.lang)}?'),
+        title: Text(t.removeMemberTitle(f.name.pick(app.lang))),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ar ? 'تراجع' : 'Keep')),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(ar ? 'حذف' : 'Remove', style: const TextStyle(color: KColors.error))),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t.keep)),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: ctx.k.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(t.remove),
+          ),
         ],
       ),
     );
@@ -89,154 +71,193 @@ class _FamilyScreenState extends State<FamilyScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
+    final k = context.k;
     final lang = app.lang;
-    final ar = lang == 'ar';
-    final selfName = app.userName ?? '';
-    final members = <FamilyMember>[
-      FamilyMember(
-        id: 'self',
-        initials: selfName.isEmpty ? '?' : selfName.substring(0, 1),
-        name: Bi(selfName, selfName),
-        relation: const Bi('أنا', 'Me'),
-        age: 0,
-        hasActivePlan: false,
-      ),
-      if (app.allowFamilyBookings) ...app.familyMembers,
-    ];
+    final members = app.familyMembers;
 
     return Scaffold(
-      appBar: AppBar(title: Text(t.family)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            ar ? 'احجز لأي فرد من نفس الحساب — كل واحد بملف وخطة مستقلة.' : 'Book for anyone from the same account — each keeps their own file and plan.',
-            style: const TextStyle(fontSize: 13.5, color: KColors.muted, height: 1.7),
-          ),
-          const SizedBox(height: 18),
-          if (!app.allowFamilyBookings)
+      appBar: KTopBar(
+        title: t.family,
+        onBack: () => context.canPop() ? context.pop() : context.go('/me'),
+        actions: [
+          if (app.allowFamilyBookings)
             Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Text(ar ? 'الحجز لأفراد العائلة غير متاح حالياً.' : 'Booking for family members is currently unavailable.',
-                  style: const TextStyle(fontSize: 13, color: KColors.error)),
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(44, 40), padding: const EdgeInsets.symmetric(horizontal: 12)),
+                onPressed: () => showAddFamilySheet(context),
+                icon: const Icon(TablerIcons.plus, size: 18),
+                label: Text(t.addMember),
+              ),
             ),
-          for (final f in members) ...[
-            GestureDetector(
-              onTap: () => app.selectFamilyMember(f.id),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                margin: const EdgeInsets.only(bottom: 11),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: app.selectedFamilyMemberId == f.id ? KColors.teal : KColors.cardBorder,
-                    width: 1.5,
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 26,
-                          backgroundColor: f.id == 'self' ? KColors.orangeTint : KColors.tealTint,
-                          child: Text(f.initials, style: TextStyle(color: f.id == 'self' ? KColors.orange : KColors.teal, fontWeight: FontWeight.w700, fontSize: 14)),
-                        ),
-                        const SizedBox(width: 13),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(KSpace.screen, 8, KSpace.screen, 24),
+        children: [
+          Text(t.familyIntro, style: TextStyle(fontSize: 15, color: k.ink2, height: 1.6)),
+          const SizedBox(height: 16),
+          if (!app.allowFamilyBookings)
+            KErrorBlock(title: t.familyUnavailable, body: t.familyUnavailableBody)
+          else if (members.isEmpty && app.familyLoading)
+            const KSkeleton(height: 140)
+          else if (members.isEmpty)
+            KEmptyState(
+              icon: TablerIcons.users,
+              title: t.noFamilyTitle,
+              body: t.noFamilyBody,
+              actionLabel: t.addMember,
+              onAction: () => showAddFamilySheet(context),
+            )
+          else
+            Container(
+              decoration: BoxDecoration(color: k.surface, borderRadius: BorderRadius.circular(KRadius.lg), border: Border.all(color: k.line)),
+              child: Column(
+                children: [
+                  for (var i = 0; i < members.length; i++)
+                    InkWell(
+                      onLongPress: () => _remove(app, members[i]),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: k.line))),
+                        child: Row(
+                          children: [
+                            KAvatar(initials: members[i].initials, size: 44),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(f.name.pick(lang), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                    decoration: BoxDecoration(color: KColors.bg, borderRadius: BorderRadius.circular(99)),
-                                    child: Text(f.relation.pick(lang), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: KColors.muted)),
+                                  Text(members[i].name.pick(lang), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: k.ink)),
+                                  Text(
+                                    '${members[i].relation.pick(lang)} · ${t.yearsOld(members[i].age)}',
+                                    style: TextStyle(fontSize: 14, color: k.ink2),
                                   ),
                                 ],
                               ),
-                              if (f.id != 'self')
-                              Text(
-                                '${ar ? "العمر" : "Age"} ${localizeNumber(f.age, lang)} ${ar ? "سنة" : "yrs"}',
-                                style: const TextStyle(fontSize: 12, color: KColors.mutedFaint),
+                            ),
+                            IconButton(
+                              tooltip: t.remove,
+                              onPressed: () => _remove(app, members[i]),
+                              icon: Icon(TablerIcons.trash, size: 20, color: k.ink3),
+                            ),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 40),
+                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                backgroundColor: k.accentSoft,
+                                foregroundColor: k.accentStrong,
+                                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                               ),
-                            ],
-                          ),
+                              onPressed: () {
+                                app.selectFamilyMember(members[i].id);
+                                context.go('/search');
+                              },
+                              child: Text(t.bookForThem),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                    const Divider(height: 24),
-                    Row(
-                      children: [
-                        if (f.id != 'self')
-                          TextButton.icon(
-                            onPressed: () => _remove(context, app, f, ar),
-                            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: KColors.mutedFaint),
-                            label: Text(ar ? 'حذف' : 'Remove', style: const TextStyle(color: KColors.mutedFaint)),
-                          ),
-                        const Spacer(),
-                        const SizedBox(width: 9),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 15)),
-                          onPressed: () {
-                            app.selectFamilyMember(f.id);
-                            context.go('/search');
-                          },
-                          child: Text(f.id == 'self' ? (ar ? 'احجز لي' : 'Book for me') : t.bookForThem, style: const TextStyle(fontSize: 13.5)),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                ],
               ),
             ),
-          ],
-          if (app.allowFamilyBookings)
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(17),
-              onTap: () => _add(context, app, ar),
-              child: Container(
-                height: 52,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(17),
-                  border: Border.all(color: KColors.dashedBorder, width: 1.5),
-                ),
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.add_rounded, size: 18, color: KColors.teal),
-                    const SizedBox(width: 8),
-                    Text(t.addFamilyMember, style: const TextStyle(fontWeight: FontWeight.w700, color: KColors.teal, fontSize: 14.5)),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddMemberSheet extends StatefulWidget {
+  const _AddMemberSheet();
+
+  @override
+  State<_AddMemberSheet> createState() => _AddMemberSheetState();
+}
+
+class _AddMemberSheetState extends State<_AddMemberSheet> {
+  final _name = TextEditingController();
+  final _other = TextEditingController();
+  final _age = TextEditingController();
+  int? _relation; // index into _relations, or -1 for "other"
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _other.dispose();
+    _age.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final t = AppLocalizations.of(context)!;
+    final app = pv.Provider.of<AppState>(context, listen: false);
+    final years = int.tryParse(_age.text.trim());
+    final other = _other.text.trim();
+    if (_name.text.trim().length < 2 || _relation == null || (_relation == -1 && other.isEmpty) || years == null || years < 0 || years > 120) {
+      setState(() => _error = t.familyFormError);
+      return;
+    }
+    final (relAr, relEn) = _relation == -1 ? (other, other) : _relations[_relation!];
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final ok = await app.addFamilyMember(name: _name.text, relation: relAr, relationEn: relEn, age: years);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (ok) Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final k = context.k;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    return KSheet(
+      title: t.addFamilyTitle,
+      primary: KPrimaryButton(label: t.save, loading: _saving, onPressed: _save),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KField(label: t.nameLabel, controller: _name, textInputAction: TextInputAction.next),
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(18)),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.info_outline_rounded, size: 17, color: KColors.teal),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    ar ? 'حجزك لفرد عائلة يشاركه التقارير والخطة معك.' : 'Booking for a family member shares their reports and plan with you.',
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF3D5B56), height: 1.7),
-                  ),
+          Text(t.relationLabel, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: k.ink)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < _relations.length; i++)
+                KChoiceChip(
+                  label: ar ? _relations[i].$1 : _relations[i].$2,
+                  selected: _relation == i,
+                  onTap: () => setState(() => _relation = i),
                 ),
+              KChoiceChip(label: t.otherRelation, selected: _relation == -1, onTap: () => setState(() => _relation = -1)),
+            ],
+          ),
+          if (_relation == -1) ...[
+            const SizedBox(height: 10),
+            TextField(controller: _other, decoration: InputDecoration(hintText: t.relationHint)),
+          ],
+          const SizedBox(height: 16),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SizedBox(width: 140, child: KField(label: t.ageLabel, controller: _age, keyboardType: TextInputType.number)),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(TablerIcons.alert_circle, size: 16, color: k.error),
+                const SizedBox(width: 6),
+                Expanded(child: Text(_error!, style: TextStyle(fontSize: 14, color: k.error))),
               ],
             ),
-          ),
+          ],
         ],
       ),
     );

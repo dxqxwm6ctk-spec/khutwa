@@ -7,7 +7,7 @@
  * configuration needed on the backend for local development. In production
  * set VITE_API_URL to the deployed API's origin (e.g. https://api.khutwa.jo).
  */
-const API_BASE = import.meta.env.VITE_API_URL ?? '';
+export const API_BASE = import.meta.env.VITE_API_URL ?? '';
 
 const ACCESS_TOKEN_KEY = 'khutwa_admin_access_token';
 const REFRESH_TOKEN_KEY = 'khutwa_admin_refresh_token';

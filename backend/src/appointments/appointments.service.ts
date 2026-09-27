@@ -88,8 +88,17 @@ export interface SessionUpdateInput {
   elapsedSeconds?: number;
 }
 
+export interface HomePlanDose {
+  exerciseId: string;
+  sets?: number;
+  reps?: number;
+  holdSeconds?: number;
+  timesPerDay?: number;
+}
+
 export interface WrapUpInput {
   homePlanSelected: string[];
+  homePlanDoses?: HomePlanDose[];
   paymentCollection: PaymentCollection;
 }
 
@@ -265,6 +274,7 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
     if (scheduledAt.getTime() < Date.now() - BOOKING_GRACE_MS) {
       throw new BadRequestException('That time has already passed');
     }
+    await this.assertWithinBookingWindow(scheduledAt);
     const mode = input.mode ?? 'HOME';
     const durationMinutes = input.durationMinutes ?? (mode === 'ONLINE' ? 30 : 60);
     if (input.familyMemberId) {
@@ -670,10 +680,15 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
         data: { appointmentId: id, status: AppointmentStatus.DONE },
       });
       for (const exerciseId of input.homePlanSelected) {
+        const d = input.homePlanDoses?.find((x) => x.exerciseId === exerciseId);
+        // Reps and a hold time are alternatives; a hold wins if both came.
+        const dose = d
+          ? { sets: d.sets ?? null, reps: d.holdSeconds ? null : (d.reps ?? null), holdSeconds: d.holdSeconds ?? null, timesPerDay: d.timesPerDay ?? null }
+          : {};
         await tx.appointmentHomePlanItem.upsert({
           where: { appointmentId_exerciseId: { appointmentId: id, exerciseId } },
-          create: { appointmentId: id, exerciseId, selected: true },
-          update: { selected: true },
+          create: { appointmentId: id, exerciseId, selected: true, ...dose },
+          update: { selected: true, ...dose },
         });
       }
       // Late-cancellation fees reserved on this booking were collected with
@@ -707,11 +722,21 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
    *   therapist to accept again (unless they auto-accept).
    * The other party is notified.
    */
+  /** Bookings open [bookingDays] days ahead (a setting); a day of slack
+   * covers the patient's calendar running on local days. */
+  private async assertWithinBookingWindow(start: Date) {
+    const days = await this.settings.bookingDays();
+    if (start.getTime() > Date.now() + (days + 1) * 24 * 60 * 60 * 1000) {
+      throw new BadRequestException(`Bookings open up to ${days} days ahead`);
+    }
+  }
+
   async reschedule(id: string, user: { id: string; role: Role }, newStart: string) {
     const start = new Date(newStart);
     if (Number.isNaN(start.getTime()) || start.getTime() < Date.now() - BOOKING_GRACE_MS) {
       throw new BadRequestException('Pick a time in the future');
     }
+    await this.assertWithinBookingWindow(start);
     const existing = await this.prisma.appointment.findUnique({
       where: { id },
       include: { therapist: { select: { autoAcceptRequests: true } } },

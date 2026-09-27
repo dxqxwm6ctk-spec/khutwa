@@ -73,11 +73,27 @@ class SessionUpdateDto {
   @IsOptional() @IsInt() @Min(0) @Type(() => Number) elapsedSeconds?: number;
 }
 
+/** The therapist's dose for one home-plan exercise. */
+class HomePlanDoseDto {
+  @IsString() @IsNotEmpty() exerciseId!: string;
+  @IsOptional() @IsInt() @Min(1) @Max(10) sets?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(50) reps?: number;
+  @IsOptional() @IsInt() @Min(5) @Max(600) holdSeconds?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(5) timesPerDay?: number;
+}
+
 class WrapUpDto {
   // May be empty: a therapist can close a visit without assigning homework.
   @IsArray()
   @IsString({ each: true })
   homePlanSelected!: string[];
+
+  /** Optional per-exercise doses; exercises without one keep the library default. */
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => HomePlanDoseDto)
+  homePlanDoses?: HomePlanDoseDto[];
 
   @IsIn(ACCEPTED_COLLECTIONS, { message: 'Only cash collection is available for now' })
   paymentCollection!: PaymentCollection;

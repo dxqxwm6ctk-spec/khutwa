@@ -13,12 +13,14 @@ export type InsightsRange = 'week' | 'month' | 'quarter';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RANGE_DAYS: Record<InsightsRange, number> = { week: 7, month: 30, quarter: 90 };
 const SPARK_BUCKETS = 10;
-const CHART_BUCKETS = 12;
+// One bar per day for week/month; 3-day bars for a quarter.
+const CHART_BUCKETS: Record<InsightsRange, number> = { week: 7, month: 30, quarter: 30 };
 // A therapist counts as on time when arrival is recorded within this window
 // after the scheduled start.
 const ON_TIME_GRACE_MS = 10 * 60 * 1000;
-// A PENDING request older than this shows up as an unfilled-request alert.
-const UNFILLED_ALERT_MS = 5 * 60 * 1000;
+// A PENDING request older than this shows up as unfilled (the dashboard's
+// bookings table uses the same 30 minutes).
+const UNFILLED_ALERT_MS = 30 * 60 * 1000;
 
 const FILLED_STATUSES: AppointmentStatus[] = [
   AppointmentStatus.CONFIRMED,
@@ -115,7 +117,8 @@ export class InsightsService {
     const from = new Date(to.getTime() - days * DAY_MS);
     const prevFrom = new Date(from.getTime() - days * DAY_MS);
 
-    const [cur, prev, therapists, reviews, prevReviews] = await Promise.all([
+    const chartBuckets = CHART_BUCKETS[range] ?? CHART_BUCKETS.month;
+    const [cur, prev, therapists, reviews, prevReviews, earned, prevEarned] = await Promise.all([
       this.rows(from, to),
       this.rows(prevFrom, from),
       this.prisma.therapistProfile.findMany({
@@ -147,7 +150,19 @@ export class InsightsService {
         where: { createdAt: { gte: prevFrom, lt: from } },
         _avg: { stars: true },
       }),
+      // Commission recorded for sessions completed in each period, at each
+      // booking's own rate.
+      this.prisma.commission.aggregate({
+        where: { createdAt: { gte: from, lt: to } },
+        _sum: { amount: true, baseAmount: true },
+      }),
+      this.prisma.commission.aggregate({
+        where: { createdAt: { gte: prevFrom, lt: from } },
+        _sum: { amount: true },
+      }),
     ]);
+    const revenue = earned._sum.amount ?? 0;
+    const prevRevenue = prevEarned._sum.amount ?? 0;
     const byId = new Map(therapists.map((t) => [t.userId, t]));
 
     // ---- KPIs with trend and a 10-bucket sparkline ----
@@ -190,6 +205,22 @@ export class InsightsService {
         spark: InsightsService.heights(series(() => 1)),
       },
       {
+        key: 'done',
+        value: done(cur).length,
+        kind: 'count',
+        trendPct: trend(done(cur).length, done(prev).length),
+        foot: 0,
+        spark: InsightsService.heights(series((r) => (r.status === AppointmentStatus.DONE ? 1 : 0))),
+      },
+      {
+        key: 'commission',
+        value: revenue,
+        kind: 'money',
+        trendPct: trend(revenue, prevRevenue),
+        foot: 0,
+        spark: InsightsService.heights(Array(SPARK_BUCKETS).fill(1)),
+      },
+      {
         key: 'therapists',
         value: approved.filter((t) => t.isAvailable).length,
         kind: 'count',
@@ -219,9 +250,9 @@ export class InsightsService {
     ];
 
     // ---- Bookings chart: completed vs cancelled/declined per bucket ----
-    const chartB = this.buckets(from, to, CHART_BUCKETS);
-    const chartDone = Array<number>(CHART_BUCKETS).fill(0);
-    const chartLost = Array<number>(CHART_BUCKETS).fill(0);
+    const chartB = this.buckets(from, to, chartBuckets);
+    const chartDone = Array<number>(chartBuckets).fill(0);
+    const chartLost = Array<number>(chartBuckets).fill(0);
     for (const r of cur) {
       if (r.status === AppointmentStatus.DONE) chartDone[chartB.index(r.createdAt)]++;
       if (r.status === AppointmentStatus.CANCELLED || r.status === AppointmentStatus.DECLINED) {
@@ -250,7 +281,7 @@ export class InsightsService {
     }
     const areas = [...areaMap.values()]
       .sort((a, b) => b.requests - a.requests)
-      .slice(0, 6)
+      .slice(0, 8)
       .map((a) => ({ name: a.name, requests: a.requests, fillPct: pct(a.filled, a.settled) }));
 
     // ---- Things needing action right now ----
@@ -296,11 +327,14 @@ export class InsightsService {
     ].filter(Boolean);
 
     // ---- Top therapists by completed sessions ----
-    const perTherapist = new Map<string, { sessions: number; gmv: number }>();
+    const isOnTime = (r: Row) => !!r.arrivedAt && r.arrivedAt.getTime() <= r.scheduledAt.getTime() + ON_TIME_GRACE_MS;
+    const perTherapist = new Map<string, { sessions: number; gmv: number; arrived: number; onTime: number }>();
     for (const r of done(cur)) {
-      const e = perTherapist.get(r.therapistId) ?? { sessions: 0, gmv: 0 };
+      const e = perTherapist.get(r.therapistId) ?? { sessions: 0, gmv: 0, arrived: 0, onTime: 0 };
       e.sessions++;
       e.gmv += value(r);
+      if (r.arrivedAt) e.arrived++;
+      if (isOnTime(r)) e.onTime++;
       perTherapist.set(r.therapistId, e);
     }
     const leaders = [...perTherapist.entries()]
@@ -308,7 +342,15 @@ export class InsightsService {
       .slice(0, 5)
       .map(([id, e]) => {
         const t = byId.get(id);
-        return { name: t?.user.name ?? '', initials: t?.user.avatarInitials ?? '', rating: t?.rating ?? 0, ...e };
+        return {
+          name: t?.user.name ?? '',
+          initials: t?.user.avatarInitials ?? '',
+          rating: t?.rating ?? 0,
+          sessions: e.sessions,
+          gmv: e.gmv,
+          // null when no arrival was recorded (e.g. online sessions only).
+          onTimePct: e.arrived ? pct(e.onTime, e.arrived) : null,
+        };
       });
 
     // ---- Finance: how completed sessions were paid, and the platform cut ----
@@ -322,17 +364,12 @@ export class InsightsService {
     const paySplit = Object.entries(splitCounts)
       .filter(([, n]) => n > 0 || doneCount === 0)
       .map(([method, n]) => ({ method, count: n, pct: pct(n, doneCount) }));
-    // Commission actually recorded for sessions completed in the period, at
-    // each booking's own rate; plus the current rates from Settings.
-    const earned = await this.prisma.commission.aggregate({
-      where: { createdAt: { gte: from, lt: to } },
-      _sum: { amount: true, baseAmount: true },
-    });
+    // Commission recorded in the period, plus the current rates from Settings.
     const takeRate = {
       homePct: await this.settings.commissionPct('HOME'),
       onlinePct: await this.settings.commissionPct('ONLINE'),
-      revenue: earned._sum.amount ?? 0,
-      effectivePct: pct(earned._sum.amount ?? 0, earned._sum.baseAmount ?? 0),
+      revenue,
+      effectivePct: pct(revenue, earned._sum.baseAmount ?? 0),
     };
 
     // ---- Quality ----
@@ -342,8 +379,10 @@ export class InsightsService {
     });
     const avgRating = reviews.length ? reviews.reduce((s, r) => s + r.stars, 0) / reviews.length : 0;
     const arrived = cur.filter((r) => r.arrivedAt);
-    const onTime = arrived.filter((r) => r.arrivedAt!.getTime() <= r.scheduledAt.getTime() + ON_TIME_GRACE_MS);
+    const onTime = arrived.filter(isOnTime);
+    const prevArrived = prev.filter((r) => r.arrivedAt);
     const cancelled = cur.filter((r) => r.status === AppointmentStatus.CANCELLED);
+    const prevCancelled = prev.filter((r) => r.status === AppointmentStatus.CANCELLED);
     const donePatients = new Set(done(cur).map((r) => r.patientId));
     const repeatCounts = donePatients.size
       ? await this.prisma.appointment.groupBy({
@@ -358,13 +397,15 @@ export class InsightsService {
       avgRatingPrev: Math.round((prevReviews._avg.stars ?? 0) * 10) / 10,
       reviewCount: reviews.length,
       onTimePct: pct(onTime.length, arrived.length),
+      onTimePctPrev: prevArrived.length ? pct(prevArrived.filter(isOnTime).length, prevArrived.length) : null,
       arrivedCount: arrived.length,
       cancelPct: pct(cancelled.length, cur.length),
+      cancelPctPrev: prev.length ? pct(prevCancelled.length, prev.length) : null,
       repeatPct: pct(repeat, donePatients.size),
       ratingDist,
       lowReviews: reviews
         .filter((r) => r.stars <= 3)
-        .slice(0, 6)
+        .slice(0, 20)
         .map((r) => ({
           stars: r.stars,
           textAr: r.textAr,

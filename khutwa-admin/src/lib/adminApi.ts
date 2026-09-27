@@ -1,19 +1,15 @@
-import { api } from './api';
+import { API_BASE, api } from './api';
 import type {
   ApiAppointment,
   ApiAppointmentStatus,
   ApiFinance,
   ApiInsights,
-  ApiOverview,
   ApiSettings,
   ApiTeamMember,
+  ApiWhatsappStatus,
   ApiZone,
   ApiVerificationQueueItem,
 } from '../types';
-
-export function fetchOverview() {
-  return api.get<ApiOverview>('/api/admin/overview');
-}
 
 export function fetchAppointments(status?: ApiAppointmentStatus) {
   const qs = status ? `?status=${encodeURIComponent(status)}` : '';
@@ -30,8 +26,15 @@ export function updateVerificationStage(therapistId: string, stage: Verification
   return api.patch<ApiVerificationQueueItem>(`/api/admin/verification-queue/${therapistId}`, { stage });
 }
 
-export function fetchFinance() {
-  return api.get<ApiFinance>('/api/admin/finance');
+/** [month] is "YYYY-MM"; balances are always what is outstanding now. */
+/** A 10-minute URL that opens a therapist's document without a login. */
+export async function documentLink(documentId: string) {
+  const { url } = await api.post<{ url: string }>(`/api/admin/documents/${documentId}/link`, {});
+  return { url: `${API_BASE}${url}` };
+}
+
+export function fetchFinance(month?: string) {
+  return api.get<ApiFinance>(`/api/admin/finance${month ? `?month=${month}` : ''}`);
 }
 
 export function fetchSettings() {
@@ -51,6 +54,15 @@ export function settleCommissions(therapistId: string) {
   return api.post<{ settledCount: number; settledAmount: number }>(`/api/admin/commissions/${therapistId}/settle`, {});
 }
 
+/** Records one session's commission as received. */
+export function settleCommission(commissionId: string) {
+  return api.post<unknown>(`/api/admin/commissions/entry/${commissionId}/settle`, {});
+}
+
+export function fetchWhatsapp() {
+  return api.get<ApiWhatsappStatus>('/api/admin/whatsapp');
+}
+
 export function fetchZones() {
   return api.get<ApiZone[]>('/api/admin/zones');
 }
@@ -67,8 +79,8 @@ export function fetchTeam() {
   return api.get<ApiTeamMember[]>('/api/admin/team');
 }
 
-export function inviteTeamMember(name: string, phone: string) {
-  return api.post<ApiTeamMember>('/api/admin/team', { name, phone });
+export function inviteTeamMember(name: string, nameEn: string, phone: string) {
+  return api.post<ApiTeamMember>('/api/admin/team', { name, nameEn: nameEn || undefined, phone });
 }
 
 export function removeTeamMember(id: string) {

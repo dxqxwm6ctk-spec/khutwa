@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { BOOKING_DAYS, SLOT_TIMES } from '../appointments/slots';
+import { SLOT_TIMES } from '../appointments/slots';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Keys written by the admin dashboard's Settings page (PlatformSetting is a
@@ -17,6 +17,14 @@ const DEFAULTS = {
   require_home_plan: 'true',
   // Re-route requests the therapist declines or lets expire.
   auto_assign_requests: 'false',
+  // The number patients and therapists reach for help (WhatsApp).
+  support_whatsapp: '962770600234',
+  // Copy booking notifications to WhatsApp (needs the OpenWA gateway).
+  whatsapp_notifications: 'true',
+  // How many days ahead patients can book.
+  booking_window_days: '7',
+  // Days a therapist has to pay a session's commission before it is overdue.
+  commission_due_days: '14',
 } as const;
 
 /** How close to the start a cancellation counts as late. */
@@ -55,13 +63,25 @@ export class SettingsService {
     return Math.min(100, Math.max(0, Math.round(n)));
   }
 
+  /** Days ahead patients can book, 1–60. */
+  async bookingDays(): Promise<number> {
+    return Math.min(60, Math.max(1, Math.round(await this.number('booking_window_days'))));
+  }
+
+  /** Days after a session its commission falls due, 1–90. */
+  async commissionDueDays(): Promise<number> {
+    return Math.min(90, Math.max(1, Math.round(await this.number('commission_due_days'))));
+  }
+
   /** The subset of platform settings the apps need before booking. */
   async publicConfig() {
-    const [transportFee, allowFamilyBookings, lateCancelFee, requireHomePlan] = await Promise.all([
+    const [transportFee, allowFamilyBookings, lateCancelFee, requireHomePlan, bookingDays, commissionDueDays] = await Promise.all([
       this.number('travel_allowance_jod'),
       this.flag('allow_family_bookings'),
       this.number('late_cancel_fee_jod'),
       this.flag('require_home_plan'),
+      this.bookingDays(),
+      this.commissionDueDays(),
     ]);
     return {
       transportFee: Math.round(transportFee),
@@ -70,7 +90,10 @@ export class SettingsService {
       lateCancelWindowHours: LATE_CANCEL_WINDOW_HOURS,
       requireHomePlan,
       slotTimes: SLOT_TIMES,
-      bookingDays: BOOKING_DAYS,
+      bookingDays,
+      commissionDueDays,
+      // Digits only, international format (e.g. 962770600234), for wa.me links.
+      supportWhatsapp: (await this.raw('support_whatsapp')).replace(/\D/g, ''),
     };
   }
 }

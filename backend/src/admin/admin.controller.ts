@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AppointmentStatus, Role, VerificationStage } from '@prisma/client';
-import { IsBoolean, IsEnum, IsNotEmpty, IsString, Length } from 'class-validator';
+import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
 import { CurrentUser, JwtAuthGuard, Roles, type AuthUser } from '../auth/jwt-auth.guard';
 import { AdminService } from './admin.service';
 import { InsightsService, type InsightsRange } from './insights.service';
@@ -16,7 +16,9 @@ class ZoneActiveDto {
 
 class InviteDto {
   @IsString() @IsNotEmpty() phone!: string;
+  /** Arabic name. */
   @IsString() @Length(2, 60) name!: string;
+  @IsOptional() @IsString() @Length(2, 60) nameEn?: string;
 }
 
 class UpdateVerificationStageDto {
@@ -48,6 +50,11 @@ export class AdminController {
     return this.admin.settleCommissions(therapistId);
   }
 
+  @Post('commissions/entry/:id/settle')
+  settleCommission(@Param('id') id: string) {
+    return this.admin.settleCommission(id);
+  }
+
   @Get('appointments')
   opsBoard(@Query('status') status?: AppointmentStatus) {
     return this.admin.opsBoard({ status });
@@ -67,8 +74,13 @@ export class AdminController {
   }
 
   @Get('finance')
-  finance() {
-    return this.admin.finance();
+  finance(@Query('month') month?: string) {
+    return this.admin.finance(month || undefined);
+  }
+
+  @Get('whatsapp')
+  whatsapp() {
+    return this.admin.whatsappStatus();
   }
 
   @Get('zones')
@@ -93,7 +105,7 @@ export class AdminController {
 
   @Post('team')
   invite(@Body() dto: InviteDto) {
-    return this.admin.inviteTeamMember(dto.phone, dto.name);
+    return this.admin.inviteTeamMember(dto.phone, dto.name, dto.nameEn);
   }
 
   @Delete('team/:id')

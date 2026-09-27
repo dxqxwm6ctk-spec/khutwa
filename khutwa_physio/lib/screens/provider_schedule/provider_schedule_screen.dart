@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
+import '../../core/format.dart';
 import '../../l10n/app_localizations.dart';
-import '../../models/agenda_entry.dart';
 import '../../models/visit.dart';
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/k_ui.dart';
 
-/// The provider (therapist) "schedule" tab: a horizontal week strip and the
-/// day's agenda (visits, open slots, blocked time). Ported from
-/// khutwa_provider's screens/schedule_screen.dart. The strip covers the next
-/// seven days starting today; the agenda lists that day's booked visits.
+/// The grid shows 8 am to 8 pm at 28 px per hour.
+const _firstHour = 8;
+const _lastHour = 20;
+const _hourHeight = 28.0;
+
+/// 24 Schedule: a week navigator, a 7-column time grid (home visits filled,
+/// online outlined, blocked time hatched), a legend, and the selected day's
+/// list with "Block time". 24b: the block-time sheet and blocked days.
 class ProviderScheduleScreen extends StatefulWidget {
   const ProviderScheduleScreen({super.key});
 
@@ -19,8 +26,10 @@ class ProviderScheduleScreen extends StatefulWidget {
 }
 
 class _ProviderScheduleScreenState extends State<ProviderScheduleScreen> {
-  static const _dowAr = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+  static const _dowAr = ['إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد'];
   static const _dowEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const _dowLongAr = ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+  static const _dowLongEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
   @override
   void initState() {
@@ -30,288 +39,527 @@ class _ProviderScheduleScreenState extends State<ProviderScheduleScreen> {
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Future<void> _confirmUnblock(AppState app, String id) async {
     final t = AppLocalizations.of(context)!;
-    final app = pv.Provider.of<AppState>(context);
-    final arabic = app.isArabic;
-    final start = app.weekStart;
-    final days = [
-      for (var i = 0; i < AppState.weekLength; i++) DateTime(start.year, start.month, start.day + i),
-    ];
-    final dayVisits = app.weekVisits[app.selectedDay] ?? const <Visit>[];
-    final dayBlocks = app.weekBlocks[app.selectedDay] ?? const <(String, DateTime, DateTime)>[];
-    // Visits and blocked periods, in time order; blocks carry their id so
-    // they can be removed by tapping.
-    final entries = <(DateTime, AgendaEntry, String?)>[
-      for (final v in dayVisits) (v.scheduledAt ?? DateTime(0), _entryFor(v), null),
-      for (final b in dayBlocks) (b.$2, _blockEntry(b.$2, b.$3, arabic), b.$1),
-    ]..sort((x, y) => x.$1.compareTo(y.$1));
-    return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: app.loadWeekAgenda,
-        color: KColors.teal,
-        child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 26),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(t.providerSchedule, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600)),
-                  TextButton(
-                    onPressed: () => _blockTime(context, app, days[app.selectedDay]),
-                    child: Text(t.providerBlockTime, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: KColors.teal)),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: 80,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 22),
-                itemCount: days.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, i) {
-                  final d = days[i];
-                  final hasVisit = app.weekVisits[i]?.isNotEmpty ?? false;
-                  final selected = app.selectedDay == i;
-                  return InkWell(
-                    onTap: () => app.setDay(i),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      width: 60,
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      decoration: BoxDecoration(
-                        color: selected ? KColors.tealTint : Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: selected ? KColors.teal : KColors.cardBorder, width: 1.5),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(arabic ? _dowAr[d.weekday - 1] : _dowEn[d.weekday - 1],
-                              style: TextStyle(fontSize: 11, color: selected ? const Color(0xFF3D5B56) : KColors.mutedFaint)),
-                          const SizedBox(height: 5),
-                          Text('${d.day}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: selected ? KColors.teal : KColors.ink)),
-                          const SizedBox(height: 5),
-                          Container(
-                            width: 5,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              color: selected ? KColors.teal : (hasVisit ? const Color(0xFFDDD4C6) : Colors.transparent),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              child: Column(
-                children: [
-                  if (entries.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 28),
-                      child: app.weekLoading && app.weekVisits.isEmpty
-                          ? const CircularProgressIndicator(color: KColors.teal)
-                          : Text(t.providerNoVisitsDay,
-                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w300, color: KColors.muted)),
-                    ),
-                  for (final (_, a, blockId) in entries)
-                    GestureDetector(
-                      onTap: blockId == null ? null : () => _confirmUnblock(context, app, blockId),
-                      child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 52,
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 14),
-                            child: Text(arabic ? a.timeAr : a.timeEn, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: KColors.mutedFaint)),
-                          ),
-                        ),
-                        const SizedBox(width: 13),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Container(
-                              constraints: BoxConstraints(minHeight: a.isVisit ? 62 : 44),
-                              padding: EdgeInsets.all(a.isVisit ? 13 : 12),
-                              decoration: BoxDecoration(
-                                color: a.isVisit ? Colors.white : (a.isBlocked ? const Color(0xFFF1EDE5) : Colors.transparent),
-                                borderRadius: BorderRadius.circular(18),
-                                border: a.isVisit
-                                    ? Border.all(color: KColors.cardBorder)
-                                    : (a.isBlocked
-                                        ? Border.all(color: const Color(0xFFE5DDD0))
-                                        : Border.all(color: KColors.trackOff, width: 1.5, style: BorderStyle.solid)),
-                              ),
-                              child: Row(
-                                children: [
-                                  if (a.isVisit) ...[
-                                    Container(
-                                      width: 36,
-                                      height: 36,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(color: KColors.tealTint, borderRadius: BorderRadius.circular(12)),
-                                      child: Text(arabic ? a.initialsAr : a.initialsEn,
-                                          style: const TextStyle(color: KColors.teal, fontSize: 12, fontWeight: FontWeight.w600)),
-                                    ),
-                                    const SizedBox(width: 11),
-                                  ],
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          arabic ? a.titleAr : a.titleEn,
-                                          style: TextStyle(
-                                            fontSize: 13.5,
-                                            fontWeight: a.isVisit ? FontWeight.w600 : FontWeight.w500,
-                                            color: a.isVisit ? KColors.ink : (a.isBlocked ? KColors.mutedFaint : KColors.muted),
-                                          ),
-                                        ),
-                                        if (a.isVisit) ...[
-                                          const SizedBox(height: 3),
-                                          Text(arabic ? a.metaAr : a.metaEn, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      ),
-    );
-  }
-
-  static String _hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
-  AgendaEntry _blockEntry(DateTime start, DateTime end, bool arabic) => AgendaEntry(
-        timeAr: _hm(start),
-        timeEn: _hm(start),
-        isVisit: false,
-        isBlocked: true,
-        titleAr: 'وقت محجوب ${_hm(start)}–${_hm(end)} (اضغط للإلغاء)',
-        titleEn: 'Blocked ${_hm(start)}–${_hm(end)} (tap to remove)',
-      );
-
-  Future<void> _confirmUnblock(BuildContext context, AppState app, String id) async {
-    final ar = app.isArabic;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(ar ? 'إلغاء حجب هذا الوقت؟' : 'Remove this blocked time?'),
+        title: Text(t.removeBlockTitle),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ar ? 'تراجع' : 'Keep')),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(ar ? 'إلغاء الحجب' : 'Remove')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t.keep)),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: ctx.k.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(t.remove),
+          ),
         ],
       ),
     );
     if (ok == true) await app.removeBlock(id);
   }
 
-  /// Picks a period on [day] (whole day or from/to hours) and blocks it.
-  Future<void> _blockTime(BuildContext context, AppState app, DateTime day) async {
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final app = pv.Provider.of<AppState>(context);
+    final k = context.k;
     final ar = app.isArabic;
-    var from = 9;
-    var to = 12;
-    var wholeDay = false;
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  '${ar ? "حجب وقت" : "Block time"} — ${day.day}/${day.month}',
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 6),
-                Text(ar ? 'لن يتمكن المرضى من الحجز في هذا الوقت' : "Patients won't be able to book this time",
-                    style: const TextStyle(fontSize: 12.5, color: KColors.muted)),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: wholeDay,
-                  onChanged: (v) => setSheet(() => wholeDay = v),
-                  title: Text(ar ? 'اليوم كاملاً' : 'Whole day'),
-                ),
-                if (!wholeDay)
-                  Row(
-                    children: [
-                      Text(ar ? 'من' : 'From'),
-                      const SizedBox(width: 10),
-                      DropdownButton<int>(
-                        value: from,
-                        items: [for (var h = 6; h < 23; h++) DropdownMenuItem(value: h, child: Text('$h:00'))],
-                        onChanged: (v) => setSheet(() {
-                          from = v!;
-                          if (to <= from) to = from + 1;
-                        }),
+    final start = app.weekStart;
+    final days = [for (var i = 0; i < AppState.weekLength; i++) DateTime(start.year, start.month, start.day + i)];
+    final today = DateTime.now();
+    final sel = app.selectedDay.clamp(0, 6);
+    final day = days[sel];
+    final dayVisits = [...?app.weekVisits[sel]]..sort((a, b) => (a.scheduledAt ?? DateTime(0)).compareTo(b.scheduledAt ?? DateTime(0)));
+    final dayBlocks = app.weekBlocks[sel] ?? const <(String, DateTime, DateTime)>[];
+    final dayStart = DateTime(day.year, day.month, day.day);
+    final wholeDayBlock = dayBlocks.where((b) => !b.$2.isAfter(dayStart) && !b.$3.isBefore(dayStart.add(const Duration(days: 1)))).firstOrNull;
+    final nextIndex = dayVisits.indexWhere((v) => v.rawStatus == 'CONFIRMED' && (v.scheduledAt?.isAfter(today) ?? false));
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: app.loadWeekAgenda,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(KSpace.screen, 12, KSpace.screen, 24),
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text(t.scheduleTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 28))),
+                  IconButton(tooltip: t.prevWeek, onPressed: () => app.shiftWeek(-1), icon: Icon(kBackIcon(context), size: 22)),
+                  Text('${dayMonth(days.first, ar)} – ${dayMonth(days.last, ar)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: k.ink)),
+                  IconButton(tooltip: t.nextWeek, onPressed: () => app.shiftWeek(1), icon: Icon(kForwardIcon(context), size: 22)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              // Day headers, aligned with the grid's columns.
+              Row(
+                children: [
+                  const SizedBox(width: 28),
+                  for (var i = 0; i < 7; i++)
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        selected: i == sel,
+                        child: GestureDetector(
+                          onTap: () => app.setDay(i),
+                          behavior: HitTestBehavior.opaque,
+                          child: AnimatedContainer(
+                            duration: KMotion.state,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            decoration: BoxDecoration(color: i == sel ? k.ink : Colors.transparent, borderRadius: BorderRadius.circular(8)),
+                            child: Column(
+                              children: [
+                                Text(
+                                  (ar ? _dowAr : _dowEn)[days[i].weekday - 1],
+                                  style: TextStyle(fontSize: 12, color: i == sel ? k.bg : k.ink2),
+                                ),
+                                Text(
+                                  '${days[i].day}',
+                                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: i == sel ? k.bg : k.ink),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: 20),
-                      Text(ar ? 'إلى' : 'To'),
-                      const SizedBox(width: 10),
-                      DropdownButton<int>(
-                        value: to,
-                        items: [for (var h = from + 1; h <= 24; h++) DropdownMenuItem(value: h, child: Text('$h:00'))],
-                        onChanged: (v) => setSheet(() => to = v!),
-                      ),
-                    ],
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _WeekGrid(days: days, visits: app.weekVisits, blocks: app.weekBlocks, onDay: app.setDay),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 16,
+                runSpacing: 6,
+                children: [
+                  _Legend(color: k.accent, label: t.legendVisit),
+                  _Legend(color: k.surface, border: k.accent, label: t.legendOnline),
+                  _Legend(hatched: true, label: t.legendBlocked),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Divider(color: k.line),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      t.dayVisits('${(ar ? _dowLongAr : _dowLongEn)[day.weekday - 1]} ${day.day}', dayVisits.length),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink),
+                    ),
                   ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                  child: Text(ar ? 'حجب' : 'Block'),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(44, 40), padding: const EdgeInsets.symmetric(horizontal: 12)),
+                    onPressed: () => showBlockTimeSheet(context, day: day, visits: dayVisits),
+                    icon: const Icon(TablerIcons.ban, size: 18),
+                    label: Text(t.blockTime),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              for (final b in dayBlocks)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
+                  child: CustomPaint(
+                    painter: HatchPainter(color: k.lineStrong, background: k.surfaceSunken),
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              b == wholeDayBlock ? t.blockedWholeDay : t.blockedRange(clockTime(b.$2, ar), clockTime(b.$3, ar)),
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: k.ink),
+                            ),
+                          ),
+                          TextButton.icon(
+                            style: TextButton.styleFrom(foregroundColor: k.error),
+                            onPressed: () => _confirmUnblock(app, b.$1),
+                            icon: const Icon(TablerIcons.trash, size: 16),
+                            label: Text(t.remove),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ],
-            ),
+              if (dayVisits.isEmpty)
+                app.weekLoading && app.weekVisits.isEmpty
+                    ? const KSkeleton(height: 56)
+                    : KEmptyState(
+                        icon: TablerIcons.calendar_off,
+                        title: t.noVisitsThisDay,
+                        body: wholeDayBlock != null ? t.patientsSeeNothing : t.patientsCanBook,
+                      )
+              else
+                for (var i = 0; i < dayVisits.length; i++)
+                  _DayRow(
+                    visit: dayVisits[i],
+                    next: i == nextIndex,
+                    onTap: () {
+                      final idx = app.todayVisits.indexWhere((v) => v.appointmentId == dayVisits[i].appointmentId);
+                      if (idx >= 0) {
+                        app.openVisit(idx);
+                        context.push('/provider/visit');
+                      }
+                    },
+                  ),
+            ],
           ),
         ),
       ),
     );
-    if (ok != true) return;
-    final start = wholeDay ? DateTime(day.year, day.month, day.day) : DateTime(day.year, day.month, day.day, from);
-    final end = wholeDay ? DateTime(day.year, day.month, day.day + 1) : DateTime(day.year, day.month, day.day, to);
-    if (await app.addBlock(start, end)) app.showToast(ar ? 'تم حجب الوقت' : 'Time blocked');
+  }
+}
+
+class _WeekGrid extends StatelessWidget {
+  const _WeekGrid({required this.days, required this.visits, required this.blocks, required this.onDay});
+
+  final List<DateTime> days;
+  final Map<int, List<Visit>> visits;
+  final Map<int, List<(String, DateTime, DateTime)>> blocks;
+  final ValueChanged<int> onDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    const hours = _lastHour - _firstHour;
+    const height = hours * _hourHeight;
+
+    double top(DateTime at) => ((at.hour + at.minute / 60) - _firstHour).clamp(0, hours) * _hourHeight;
+
+    return SizedBox(
+      height: height,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 28,
+            child: Stack(
+              children: [
+                for (var h = _firstHour; h < _lastHour; h++)
+                  Positioned(
+                    top: (h - _firstHour) * _hourHeight - 1,
+                    left: 0,
+                    right: 0,
+                    child: Text('${h % 12 == 0 ? 12 : h % 12}', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: k.ink3)),
+                  ),
+              ],
+            ),
+          ),
+          for (var d = 0; d < 7; d++)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => onDay(d),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(border: Border(top: BorderSide(color: k.line))),
+                  child: Stack(
+                    children: [
+                      for (var h = 1; h < hours; h++)
+                        Positioned(top: h * _hourHeight, left: 0, right: 0, child: Container(height: 1, color: k.line.withValues(alpha: .6))),
+                      for (final b in blocks[d] ?? const <(String, DateTime, DateTime)>[])
+                        Builder(builder: (context) {
+                          final dayStart = DateTime(days[d].year, days[d].month, days[d].day);
+                          final from = b.$2.isBefore(dayStart) ? dayStart : b.$2;
+                          final dayEnd = dayStart.add(const Duration(days: 1));
+                          final to = b.$3.isAfter(dayEnd) ? DateTime(dayStart.year, dayStart.month, dayStart.day, _lastHour) : b.$3;
+                          final y = top(from), h = (top(to) - y).clamp(8.0, height);
+                          return Positioned(
+                            top: y,
+                            left: 0,
+                            right: 0,
+                            height: h,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: CustomPaint(painter: HatchPainter(color: k.lineStrong, background: k.surfaceSunken)),
+                            ),
+                          );
+                        }),
+                      for (final v in visits[d] ?? const <Visit>[])
+                        if (v.scheduledAt != null)
+                          Positioned(
+                            top: top(v.scheduledAt!),
+                            left: 0,
+                            right: 0,
+                            height: (v.durationMinutes / 60 * _hourHeight).clamp(20.0, height),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 2),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: v.online ? k.surface : k.accent,
+                                borderRadius: BorderRadius.circular(4),
+                                border: v.online ? Border.all(color: k.accent) : null,
+                              ),
+                              child: Text(
+                                firstNameOf(Localizations.localeOf(context).languageCode == 'ar' ? v.nameAr : v.nameEn),
+                                maxLines: 1,
+                                overflow: TextOverflow.clip,
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: v.online ? k.accentStrong : k.onAccent),
+                              ),
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Diagonal hatching for blocked time.
+class HatchPainter extends CustomPainter {
+  HatchPainter({required this.color, required this.background});
+
+  final Color color;
+  final Color background;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = background);
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5;
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    for (var x = -size.height; x < size.width; x += 7) {
+      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), paint);
+    }
+    canvas.restore();
   }
 
-  AgendaEntry _entryFor(Visit v) => AgendaEntry(
-        timeAr: v.timeAr,
-        timeEn: v.timeEn,
-        isVisit: true,
-        titleAr: v.nameAr,
-        titleEn: v.nameEn,
-        metaAr: [v.conditionAr, v.areaAr, v.durAr].where((x) => x.isNotEmpty).join(' — '),
-        metaEn: [v.conditionEn, v.areaEn, v.durEn].where((x) => x.isNotEmpty).join(' — '),
-        initialsAr: v.initialsAr,
-        initialsEn: v.initialsEn,
-      );
+  @override
+  bool shouldRepaint(HatchPainter old) => old.color != color || old.background != background;
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({required this.label, this.color, this.border, this.hatched = false});
+
+  final String label;
+  final Color? color;
+  final Color? border;
+  final bool hatched;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: SizedBox.square(
+            dimension: 14,
+            child: hatched
+                ? CustomPaint(painter: HatchPainter(color: k.lineStrong, background: k.surfaceSunken))
+                : DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(3),
+                      border: border == null ? null : Border.all(color: border!),
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: TextStyle(fontSize: 13, color: k.ink2)),
+      ],
+    );
+  }
+}
+
+class _DayRow extends StatelessWidget {
+  const _DayRow({required this.visit, required this.next, required this.onTap});
+
+  final Visit visit;
+  final bool next;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final k = context.k;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final v = visit;
+    final done = v.rawStatus == 'DONE';
+    final at = v.scheduledAt;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: k.line))),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 56,
+              child: Text(at == null ? '' : clockTime(at, ar).split(' ').first, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: done ? k.ink3 : k.ink)),
+            ),
+            Expanded(
+              child: Text(
+                [ar ? v.nameAr : v.nameEn, ar ? v.areaAr : v.areaEn].where((x) => x.isNotEmpty).join(' · '),
+                style: TextStyle(fontSize: 15, fontWeight: next ? FontWeight.w600 : FontWeight.w400, color: done ? k.ink2 : k.ink),
+              ),
+            ),
+            if (done)
+              Text(t.stDone, style: TextStyle(fontSize: 13, color: k.ink3))
+            else if (next)
+              Text(t.stNext, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: k.accentStrong)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 24b: block time
+
+/// Blocks the whole of [day] or a from/to range on it, warning when the range
+/// overlaps a confirmed visit (which isn't cancelled).
+Future<void> showBlockTimeSheet(BuildContext context, {required DateTime day, required List<Visit> visits}) async {
+  final app = pv.Provider.of<AppState>(context, listen: false);
+  final t = AppLocalizations.of(context)!;
+  final ok = await showKSheet<bool>(context, builder: (_) => _BlockSheet(day: day, visits: visits));
+  if (ok == true) app.showToast(t.timeBlocked);
+}
+
+class _BlockSheet extends StatefulWidget {
+  const _BlockSheet({required this.day, required this.visits});
+
+  final DateTime day;
+  final List<Visit> visits;
+
+  @override
+  State<_BlockSheet> createState() => _BlockSheetState();
+}
+
+class _BlockSheetState extends State<_BlockSheet> {
+  bool _wholeDay = false;
+  TimeOfDay _from = const TimeOfDay(hour: 17, minute: 0);
+  TimeOfDay _to = const TimeOfDay(hour: 20, minute: 0);
+  bool _saving = false;
+
+  DateTime _at(TimeOfDay t) => DateTime(widget.day.year, widget.day.month, widget.day.day, t.hour, t.minute);
+  DateTime get _start => _wholeDay ? DateTime(widget.day.year, widget.day.month, widget.day.day) : _at(_from);
+  DateTime get _end => _wholeDay ? DateTime(widget.day.year, widget.day.month, widget.day.day + 1) : _at(_to);
+
+  Future<void> _pick(bool from) async {
+    final picked = await showTimePicker(context: context, initialTime: from ? _from : _to);
+    if (picked == null) return;
+    setState(() => from ? _from = picked : _to = picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final app = pv.Provider.of<AppState>(context, listen: false);
+    final k = context.k;
+    final ar = app.isArabic;
+    final valid = _end.isAfter(_start);
+    final conflict = widget.visits.where((v) {
+      final at = v.scheduledAt;
+      if (at == null || v.rawStatus == 'DONE') return false;
+      final end = at.add(Duration(minutes: v.durationMinutes));
+      return at.isBefore(_end) && end.isAfter(_start);
+    }).firstOrNull;
+
+    Widget timeField(String label, TimeOfDay value, bool from) => Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: k.ink)),
+              const SizedBox(height: 6),
+              Material(
+                color: k.surface,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(KRadius.md), side: BorderSide(color: k.lineStrong)),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(KRadius.md),
+                  onTap: () => _pick(from),
+                  child: SizedBox(
+                    height: 52,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(clockTime(_at(value), ar), style: TextStyle(fontSize: 17, color: k.ink))),
+                          Icon(TablerIcons.clock, size: 20, color: k.ink2),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return KSheet(
+      title: t.blockTime,
+      primary: KPrimaryButton(
+        label: _wholeDay ? t.blockDay : t.blockRange(clockTime(_start, ar).split(' ').first, clockTime(_end, ar)),
+        loading: _saving,
+        onPressed: !valid
+            ? null
+            : () async {
+                setState(() => _saving = true);
+                final ok = await app.addBlock(_start, _end);
+                if (!context.mounted) return;
+                setState(() => _saving = false);
+                if (ok) Navigator.of(context).pop(true);
+              },
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(dayMonth(widget.day, ar), style: TextStyle(fontSize: 14, color: k.ink2)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: Text(t.wholeDay, style: TextStyle(fontSize: 16, color: k.ink))),
+              Switch(value: _wholeDay, onChanged: (v) => setState(() => _wholeDay = v)),
+            ],
+          ),
+          if (!_wholeDay) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                timeField(t.fromLabel, _from, true),
+                const SizedBox(width: 10),
+                timeField(t.toLabel, _to, false),
+              ],
+            ),
+            if (!valid) ...[
+              const SizedBox(height: 8),
+              Text(t.endAfterStart, style: TextStyle(fontSize: 14, color: k.error)),
+            ],
+          ],
+          if (conflict != null && conflict.scheduledAt != null) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: k.warningSoft, borderRadius: BorderRadius.circular(KRadius.md)),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(TablerIcons.alert_triangle, size: 20, color: k.warningInk),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(t.blockConflict(clockTime(conflict.scheduledAt!, ar)), style: TextStyle(fontSize: 14, color: k.warningInk, height: 1.5)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

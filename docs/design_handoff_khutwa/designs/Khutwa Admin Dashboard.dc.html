@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>body{margin:0;min-width:1600px;background:#E4E0D8;color:#1C1B18;font-family:'Readex Pro',system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#2F5B45;text-decoration:none}a:hover{color:#244736}*{box-sizing:border-box}</style>
+</helmet>
+
+<section id="top" style="padding:56px 80px 24px;display:flex;justify-content:space-between;align-items:flex-end;gap:48px">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div style="font:500 12px 'JetBrains Mono',monospace;color:#767166;letter-spacing:.04em">KHUTWA · ADMIN DASHBOARD · PHASE 4</div>
+    <h1 style="margin:0;font-size:48px;font-weight:600;letter-spacing:-0.02em">Admin dashboard — pages A–G</h1>
+    <p style="margin:0;font-size:16px;color:#57534A;max-width:880px;line-height:1.6">Desktop at 1440px, in Arabic (RTL). Sidebar links jump between pages. The layout collapses to an icon rail at ≤1100px (tablet); tables keep reference, status and amount and move the other columns into an expandable row.</p>
+  </div>
+  <div style="display:flex;gap:8px;font:500 13px 'JetBrains Mono',monospace">
+    <a href="Khutwa Design System.dc.html" style="padding:8px 12px;border:1px solid #CFC8BB;border-radius:8px;color:#1C1B18">Design system ↗</a>
+    <a href="Khutwa Therapist App.dc.html" style="padding:8px 12px;border-radius:8px;background:#1C1B18;color:#FFFFFF">Therapist app ↗</a>
+  </div>
+</section>
+
+<section id="pA" style="padding:32px 80px">
+  <span style="display:block;font:500 12px 'JetBrains Mono',monospace;color:#57534A;margin-bottom:12px">A · OWNER SIGN-IN</span>
+  <div dir="rtl" style="width:1440px;height:760px;background:#F6F4EF;border:1px solid #CFC8BB;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:40px;position:relative">
+    <div style="position:absolute;top:28px;right:32px;display:flex;align-items:center;gap:10px"><div style="width:28px;height:28px;position:relative"><div style="position:absolute;left:10%;top:56%;width:38%;height:34%;background:#2F5B45;border-radius:2px 0 0 2px"></div><div style="position:absolute;left:48%;top:24%;width:42%;height:66%;background:#2F5B45;border-radius:0 2px 2px 0"></div><div style="position:absolute;left:16%;top:18%;width:22%;height:22%;background:#B4613D;border-radius:50%"></div></div><span style="font-size:18px;font-weight:600">خِطوة</span><span style="font-size:14px;color:#57534A;border-right:1px solid #CFC8BB;padding-right:10px">لوحة الإدارة</span></div>
+    <span style="position:absolute;top:28px;left:32px;height:36px;padding:0 12px;border:1px solid #CFC8BB;border-radius:8px;display:flex;align-items:center;font-size:14px">English</span>
+    <div style="width:420px;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:36px;display:flex;flex-direction:column;gap:24px">
+      <div style="display:flex;flex-direction:column;gap:6px"><span style="font:500 11px 'JetBrains Mono',monospace;color:#767166">1 / 2</span><span style="font-size:24px;font-weight:600">تسجيل الدخول</span><span style="font-size:15px;color:#57534A">للمالك وفريق العمليات فقط.</span></div>
+      <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500">رقم الهاتف</span><div dir="ltr" style="height:48px;border:1.5px solid #2F5B45;border-radius:10px;display:flex;align-items:center;box-shadow:0 0 0 3px #E3EBE5"><span style="padding:0 12px;font-size:16px;color:#57534A;border-right:1px solid #E4DFD5;height:100%;display:flex;align-items:center">+962</span><span style="padding:0 12px;font-size:16px;letter-spacing:.04em">79 100 2244</span></div></label>
+      <span style="height:48px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center">إرسال رمز التحقق</span>
+    </div>
+    <i class="ti ti-arrow-left" style="font-size:24px;color:#767166"></i>
+    <div style="width:420px;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:36px;display:flex;flex-direction:column;gap:24px">
+      <div style="display:flex;flex-direction:column;gap:6px"><span style="font:500 11px 'JetBrains Mono',monospace;color:#767166">2 / 2</span><span style="font-size:24px;font-weight:600">أدخل الرمز</span><span style="font-size:15px;color:#57534A">أُرسل إلى <span dir="ltr" style="color:#1C1B18">+962 79 100 2244</span></span></div>
+      <div dir="ltr" style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px"><sc-for list="{{ otp }}" as="d" hint-placeholder-count="6"><span style="height:52px;border:1px solid #CFC8BB;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:500">{{ d }}</span></sc-for></div>
+      <span style="font-size:14px;color:#57534A">إعادة الإرسال بعد 0:38</span>
+      <a href="#pB" style="height:48px;border-radius:10px;background:#2F5B45;color:#FFFFFF;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center">دخول</a>
+    </div>
+  </div>
+</section>
+
+<section id="pB" style="padding:32px 80px">
+  <span style="display:block;font:500 12px 'JetBrains Mono',monospace;color:#57534A;margin-bottom:12px">B · OVERVIEW</span>
+  <div dir="rtl" style="width:1440px;height:1000px;background:#F6F4EF;border:1px solid #CFC8BB;border-radius:12px;overflow:hidden;display:flex">
+    <aside style="width:248px;flex:none;background:#FFFFFF;border-left:1px solid #E4DFD5;display:flex;flex-direction:column;padding:20px 12px">
+      <div style="display:flex;align-items:center;gap:10px;padding:0 8px 20px"><div style="width:28px;height:28px;position:relative"><div style="position:absolute;left:10%;top:56%;width:38%;height:34%;background:#2F5B45;border-radius:2px 0 0 2px"></div><div style="position:absolute;left:48%;top:24%;width:42%;height:66%;background:#2F5B45;border-radius:0 2px 2px 0"></div><div style="position:absolute;left:16%;top:18%;width:22%;height:22%;background:#B4613D;border-radius:50%"></div></div><span style="font-size:18px;font-weight:600">خِطوة</span><span style="font-size:12px;color:#767166;margin-right:auto">إدارة</span></div>
+      <sc-for list="{{ nav.B }}" as="n" hint-placeholder-count="6"><a href="{{ n.href }}" style="height:40px;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:14px;background:{{ n.bg }};color:{{ n.fg }};font-weight:{{ n.fw }}"><i class="ti ti-{{ n.icon }}" style="font-size:19px"></i><span style="flex:1">{{ n.label }}</span><span style="font-size:12px;color:{{ n.bc }}">{{ n.badge }}</span></a></sc-for>
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:12px;padding:0 4px">
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;padding:8px 10px;border-radius:8px;background:#E3EBE5;color:#244736"><span style="width:8px;height:8px;border-radius:50%;background:#2F5B45"></span>المنصة تعمل</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid #CFC8BB;border-radius:8px;padding:2px;gap:2px;font-size:13px"><span style="height:30px;border-radius:6px;background:#1C1B18;color:#FFFFFF;display:flex;align-items:center;justify-content:center">عربي</span><span style="height:30px;display:flex;align-items:center;justify-content:center">English</span></div>
+        <div style="display:flex;align-items:center;gap:10px;border-top:1px solid #E4DFD5;padding-top:12px"><div style="width:34px;height:34px;border-radius:50%;background:#EFECE5;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">نخ</div><div style="display:flex;flex-direction:column"><span style="font-size:14px;font-weight:500">نور الخطيب</span><span style="font-size:12px;color:#767166">المالكة</span></div></div>
+      </div>
+    </aside>
+    <main style="flex:1;padding:28px 32px;display:flex;flex-direction:column;gap:24px;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:26px;font-weight:600">نظرة عامة</span><span style="font-size:14px;color:#57534A">آخر 30 يوماً · مقارنة بالـ30 يوماً السابقة</span></div>
+        <div style="display:flex;gap:10px"><div style="display:grid;grid-template-columns:repeat(3,auto);border:1px solid #CFC8BB;border-radius:8px;padding:2px;gap:2px;background:#FFFFFF;font-size:14px;white-space:nowrap"><span style="height:34px;padding:0 14px;display:flex;align-items:center">7 أيام</span><span style="height:34px;padding:0 14px;border-radius:6px;background:#1C1B18;color:#FFFFFF;display:flex;align-items:center">30 يوماً</span><span style="height:34px;padding:0 14px;display:flex;align-items:center">90 يوماً</span></div><span style="height:40px;padding:0 14px;border:1px solid #CFC8BB;border-radius:8px;background:#FFFFFF;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:500;white-space:nowrap;flex:none"><i class="ti ti-download" style="font-size:18px"></i>تصدير CSV</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px">
+        <sc-for list="{{ kpisB }}" as="k" hint-placeholder-count="4"><div style="padding:18px 20px;display:flex;flex-direction:column;gap:6px;border-left:1px solid #EFECE5"><span style="font-size:13px;color:#57534A">{{ k.label }}</span><span style="font-size:28px;font-weight:600;letter-spacing:-0.01em">{{ k.v }}<span style="font-size:14px;font-weight:400;color:#57534A"> {{ k.unit }}</span></span><span style="font-size:13px;color:{{ k.dc }};font-weight:500;display:flex;align-items:center;gap:4px"><i class="ti ti-{{ k.di }}" style="font-size:15px"></i>{{ k.d }} <span style="color:#767166;font-weight:400">عن الفترة السابقة</span></span></div></sc-for>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px">
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:600">الحجوزات اليومية</span><div style="display:flex;gap:14px;font-size:13px;color:#57534A"><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#2F5B45"></span>مكتملة</span><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#E0A79A"></span>ملغاة</span></div></div>
+          <div style="display:flex;gap:10px;height:220px">
+            <div style="display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:#767166;padding-bottom:20px"><span>60</span><span>40</span><span>20</span><span>0</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+              <div style="flex:1;display:flex;align-items:flex-end;gap:5px;border-bottom:1px solid #CFC8BB;background:repeating-linear-gradient(to top,transparent 0 66px,#EFECE5 66px 67px)">
+                <sc-for list="{{ daily }}" as="d" hint-placeholder-count="30"><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:1px;height:100%"><span style="height:{{ d.c }};background:#E0A79A;border-radius:2px 2px 0 0"></span><span style="height:{{ d.k }};background:#2F5B45"></span></div></sc-for>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:#767166"><span>28 آب</span><span>7 أيلول</span><span>17 أيلول</span><span>26 أيلول</span></div>
+            </div>
+          </div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:600">تغطية المناطق</span><span style="font-size:12px;color:#767166">نسبة الطلبات المُلبّاة</span></div>
+          <sc-for list="{{ coverage }}" as="c" hint-placeholder-count="8"><div style="display:grid;grid-template-columns:80px 1fr 38px;align-items:center;gap:10px;font-size:13px"><span style="font-weight:{{ c.fw }}">{{ c.name }}</span><span style="height:8px;background:#EFECE5;border-radius:4px;overflow:hidden;display:flex"><span style="width:{{ c.w }};background:{{ c.col }}"></span></span><span style="font-weight:600;color:{{ c.tc }}">{{ c.p }}%</span></div></sc-for>
+          <div style="display:flex;gap:8px;padding:10px 12px;border-radius:8px;background:#F5EBD3;color:#5E3E00;font-size:13px;line-height:1.5"><i class="ti ti-user-plus" style="font-size:18px;flex:none"></i><span>ماركا والهاشمي وطبربور تحتاج معالجين إضافيين (أقل من 60%).</span></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px">
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column">
+          <span style="font-size:16px;font-weight:600;padding-bottom:6px">يحتاج إجراء</span>
+          <sc-for list="{{ actions }}" as="a" hint-placeholder-count="3"><a href="{{ a.href }}" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #EFECE5;color:#1C1B18"><span style="width:36px;height:36px;border-radius:8px;background:{{ a.bg }};display:flex;align-items:center;justify-content:center;flex:none"><i class="ti ti-{{ a.icon }}" style="font-size:19px;color:{{ a.ic }}"></i></span><div style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:14px;font-weight:600">{{ a.title }}</span><span style="font-size:13px;color:#57534A">{{ a.sub }}</span></div><span style="font-size:20px;font-weight:600">{{ a.n }}</span><i class="ti ti-chevron-left" style="font-size:18px;color:#767166"></i></a></sc-for>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column">
+          <span style="font-size:16px;font-weight:600;padding-bottom:6px">الأفضل أداءً</span>
+          <div style="display:grid;grid-template-columns:1fr 70px 70px 60px;gap:10px;font-size:12px;color:#767166;padding:6px 0;border-bottom:1px solid #E4DFD5"><span>المعالج</span><span>جلسات</span><span>التقييم</span><span>في الوقت</span></div>
+          <sc-for list="{{ top }}" as="t" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:1fr 70px 70px 60px;gap:10px;font-size:14px;padding:9px 0;border-bottom:1px solid #EFECE5;align-items:center"><span style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;background:#EFECE5;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600">{{ t.ini }}</span>{{ t.name }}</span><span>{{ t.s }}</span><span><i class="ti ti-star-filled" style="color:#B4613D;font-size:12px"></i> {{ t.r }}</span><span>{{ t.o }}</span></div></sc-for>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section id="pC" style="padding:32px 80px">
+  <span style="display:block;font:500 12px 'JetBrains Mono',monospace;color:#57534A;margin-bottom:12px">C · BOOKINGS &amp; OPERATIONS</span>
+  <div dir="rtl" style="width:1440px;height:900px;background:#F6F4EF;border:1px solid #CFC8BB;border-radius:12px;overflow:hidden;display:flex">
+    <aside style="width:248px;flex:none;background:#FFFFFF;border-left:1px solid #E4DFD5;display:flex;flex-direction:column;padding:20px 12px">
+      <div style="display:flex;align-items:center;gap:10px;padding:0 8px 20px"><div style="width:28px;height:28px;position:relative"><div style="position:absolute;left:10%;top:56%;width:38%;height:34%;background:#2F5B45;border-radius:2px 0 0 2px"></div><div style="position:absolute;left:48%;top:24%;width:42%;height:66%;background:#2F5B45;border-radius:0 2px 2px 0"></div><div style="position:absolute;left:16%;top:18%;width:22%;height:22%;background:#B4613D;border-radius:50%"></div></div><span style="font-size:18px;font-weight:600">خِطوة</span><span style="font-size:12px;color:#767166;margin-right:auto">إدارة</span></div>
+      <sc-for list="{{ nav.C }}" as="n" hint-placeholder-count="6"><a href="{{ n.href }}" style="height:40px;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:14px;background:{{ n.bg }};color:{{ n.fg }};font-weight:{{ n.fw }}"><i class="ti ti-{{ n.icon }}" style="font-size:19px"></i><span style="flex:1">{{ n.label }}</span><span style="font-size:12px;color:{{ n.bc }}">{{ n.badge }}</span></a></sc-for>
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:12px;padding:0 4px">
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;padding:8px 10px;border-radius:8px;background:#F8E2DF;color:#B0281F"><span style="width:8px;height:8px;border-radius:50%;background:#B0281F"></span>لا يوجد اتصال · إعادة المحاولة</div>
+        <div style="display:flex;align-items:center;gap:10px;border-top:1px solid #E4DFD5;padding-top:12px"><div style="width:34px;height:34px;border-radius:50%;background:#EFECE5;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">عق</div><div style="display:flex;flex-direction:column"><span style="font-size:14px;font-weight:500">علي القيسي</span><span style="font-size:12px;color:#767166">فريق العمليات</span></div></div>
+      </div>
+    </aside>
+    <main style="flex:1;padding:28px 32px;display:flex;flex-direction:column;gap:18px;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:26px;font-weight:600">الحجوزات والعمليات</span><span style="font-size:13px;color:#767166">محدّث قبل 20 ثانية</span></div>
+      <div style="display:flex;gap:4px;border-bottom:1px solid #E4DFD5">
+        <sc-for list="{{ bTabs }}" as="t" hint-placeholder-count="5"><span style="height:42px;padding:0 14px;white-space:nowrap;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:{{ t.fw }};border-bottom:2px solid {{ t.bd }};margin-bottom:-1px;color:{{ t.fg }}">{{ t.label }}<span style="font-size:12px;padding:1px 7px;border-radius:999px;background:{{ t.cbg }};color:{{ t.cfg }}">{{ t.n }}</span></span></sc-for>
+      </div>
+      <div style="display:flex;gap:10px"><div style="width:380px;height:40px;border:1px solid #CFC8BB;background:#FFFFFF;border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:14px;color:#767166"><i class="ti ti-search" style="font-size:18px"></i>ابحث برقم المرجع أو المريض أو المعالج</div><span style="height:40px;padding:0 12px;border:1px solid #CFC8BB;background:#FFFFFF;border-radius:8px;display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;flex:none">المنطقة: الكل<i class="ti ti-chevron-down" style="font-size:16px"></i></span><span style="height:40px;padding:0 12px;border:1px solid #CFC8BB;background:#FFFFFF;border-radius:8px;display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;flex:none">النوع: الكل<i class="ti ti-chevron-down" style="font-size:16px"></i></span></div>
+      <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;overflow:hidden">
+        <div style="display:grid;grid-template-columns:110px 1.2fr 1.2fr 1.3fr 90px 180px 40px;gap:12px;padding:10px 16px;background:#FBFAF7;border-bottom:1px solid #E4DFD5;font-size:12px;color:#57534A;font-weight:500"><span>المرجع</span><span>المريض</span><span>المعالج</span><span>الوقت والدفع</span><span>المبلغ</span><span>الحالة</span><span></span></div>
+        <sc-for list="{{ rows }}" as="r" hint-placeholder-count="10"><div style="display:grid;grid-template-columns:110px 1.2fr 1.2fr 1.3fr 90px 180px 40px;gap:12px;padding:11px 16px;border-bottom:1px solid #EFECE5;font-size:14px;align-items:center;background:{{ r.rowBg }}"><span dir="ltr" style="font:500 13px 'JetBrains Mono',monospace;text-align:right">{{ r.ref }}</span><span style="display:flex;flex-direction:column"><span>{{ r.patient }}</span><span style="font-size:12px;color:#767166">{{ r.area }}</span></span><span style="color:{{ r.thc }}">{{ r.therapist }}</span><span style="display:flex;flex-direction:column"><span>{{ r.time }}</span><span style="font-size:12px;color:#767166">{{ r.type }} · نقداً</span></span><span style="font-weight:600">{{ r.amount }}</span><span><span style="display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;white-space:nowrap;border-radius:999px;background:{{ r.cb }};color:{{ r.cf }};border:1px solid {{ r.cbd }};font-size:12px;font-weight:500"><i class="ti ti-{{ r.ci }}" style="font-size:14px"></i>{{ r.status }}</span></span><i class="ti ti-dots" style="font-size:18px;color:#767166"></i></div></sc-for>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:13px;color:#57534A"><span>1–10 من 1,284</span><div style="display:flex;gap:6px"><span style="width:32px;height:32px;border:1px solid #CFC8BB;border-radius:6px;display:flex;align-items:center;justify-content:center"><i class="ti ti-chevron-right" style="font-size:16px"></i></span><span style="width:32px;height:32px;border:1px solid #CFC8BB;border-radius:6px;display:flex;align-items:center;justify-content:center"><i class="ti ti-chevron-left" style="font-size:16px"></i></span></div></div>
+      </div>
+    </main>
+  </div>
+  <div dir="rtl" style="width:1440px;margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div style="background:#FFFFFF;border:1px solid #CFC8BB;border-radius:12px;padding:40px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px"><span style="font:500 11px 'JetBrains Mono',monospace;color:#767166;align-self:flex-start" dir="ltr">C · EMPTY FILTER</span><div style="width:48px;height:48px;border-radius:50%;background:#EFECE5;display:flex;align-items:center;justify-content:center"><i class="ti ti-search-off" style="font-size:24px;color:#57534A"></i></div><span style="font-size:17px;font-weight:600">لا نتائج لـ “KH-2099”</span><span style="font-size:14px;color:#57534A">تحقّق من رقم المرجع، أو ابحث في كل التبويبات.</span><span style="height:40px;padding:0 14px;border:1px solid #CFC8BB;border-radius:8px;display:flex;align-items:center;font-size:14px;font-weight:500;margin-top:4px">مسح البحث</span></div>
+    <div style="background:#FFFFFF;border:1px solid #CFC8BB;border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:12px"><span style="font:500 11px 'JetBrains Mono',monospace;color:#767166" dir="ltr">C · LOADING — SKELETON ROWS</span><sc-for list="{{ skel }}" as="k" hint-placeholder-count="5"><div style="display:grid;grid-template-columns:110px 1.2fr 1.2fr 1.3fr 90px 150px;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid #EFECE5"><span style="height:12px;border-radius:4px;background:#EFECE5"></span><span style="height:12px;border-radius:4px;background:#EFECE5;width:70%"></span><span style="height:12px;border-radius:4px;background:#EFECE5;width:60%"></span><span style="height:12px;border-radius:4px;background:#EFECE5;width:80%"></span><span style="height:12px;border-radius:4px;background:#EFECE5"></span><span style="height:22px;border-radius:999px;background:#EFECE5;width:90px"></span></div></sc-for></div>
+  </div>
+</section>
+
+<section id="pD" style="padding:32px 80px">
+  <span style="display:block;font:500 12px 'JetBrains Mono',monospace;color:#57534A;margin-bottom:12px">D · THERAPIST VERIFICATION</span>
+  <div dir="rtl" style="width:1440px;height:900px;background:#F6F4EF;border:1px solid #CFC8BB;border-radius:12px;overflow:hidden;display:flex">
+    <aside style="width:248px;flex:none;background:#FFFFFF;border-left:1px solid #E4DFD5;display:flex;flex-direction:column;padding:20px 12px">
+      <div style="display:flex;align-items:center;gap:10px;padding:0 8px 20px"><div style="width:28px;height:28px;position:relative"><div style="position:absolute;left:10%;top:56%;width:38%;height:34%;background:#2F5B45;border-radius:2px 0 0 2px"></div><div style="position:absolute;left:48%;top:24%;width:42%;height:66%;background:#2F5B45;border-radius:0 2px 2px 0"></div><div style="position:absolute;left:16%;top:18%;width:22%;height:22%;background:#B4613D;border-radius:50%"></div></div><span style="font-size:18px;font-weight:600">خِطوة</span><span style="font-size:12px;color:#767166;margin-right:auto">إدارة</span></div>
+      <sc-for list="{{ nav.D }}" as="n" hint-placeholder-count="6"><a href="{{ n.href }}" style="height:40px;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:14px;background:{{ n.bg }};color:{{ n.fg }};font-weight:{{ n.fw }}"><i class="ti ti-{{ n.icon }}" style="font-size:19px"></i><span style="flex:1">{{ n.label }}</span><span style="font-size:12px;color:{{ n.bc }}">{{ n.badge }}</span></a></sc-for>
+    </aside>
+    <div style="width:360px;flex:none;border-left:1px solid #E4DFD5;display:flex;flex-direction:column;background:#FBFAF7">
+      <div style="padding:24px 20px 12px;display:flex;flex-direction:column;gap:12px"><span style="font-size:22px;font-weight:600">طلبات التحقق</span><div style="display:flex;gap:6px;font-size:13px;flex-wrap:wrap"><span style="height:32px;padding:0 10px;border-radius:6px;background:#1C1B18;color:#FFFFFF;display:flex;align-items:center;white-space:nowrap">جديد · 4</span><span style="height:32px;padding:0 10px;border-radius:6px;border:1px solid #CFC8BB;display:flex;align-items:center;white-space:nowrap">مراجعة · 2</span><span style="height:32px;padding:0 10px;border-radius:6px;border:1px solid #CFC8BB;display:flex;align-items:center;white-space:nowrap">ناقصة · 1</span></div></div>
+      <sc-for list="{{ apps }}" as="a" hint-placeholder-count="5"><div style="display:flex;gap:12px;padding:14px 20px;border-top:1px solid #EFECE5;background:{{ a.bg }};border-right:3px solid {{ a.sel }}"><div style="width:40px;height:40px;border-radius:50%;background:#EFECE5;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex:none">{{ a.ini }}</div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">{{ a.name }}</span><span style="font-size:13px;color:#57534A">{{ a.spec }} · {{ a.area }}</span><span style="font-size:12px;color:#767166">{{ a.when }}</span></div><span style="font-size:12px;font-weight:500;color:{{ a.sc }}">{{ a.st }}</span></div></sc-for>
+    </div>
+    <main style="flex:1;padding:24px 32px;display:flex;flex-direction:column;gap:20px;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;gap:14px;align-items:center"><div style="width:56px;height:56px;border-radius:50%;background:repeating-linear-gradient(135deg,#E9E5DC 0 6px,#E2DDD2 6px 12px);display:flex;align-items:center;justify-content:center;font:500 9px 'JetBrains Mono',monospace;color:#57534A">photo</div><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:22px;font-weight:600">ميس الروسان</span><span style="font-size:14px;color:#57534A">تقدّمت 24 أيلول · قيد المراجعة</span></div></div><div style="display:flex;gap:10px"><span style="height:44px;padding:0 16px;border-radius:10px;border:1px solid #E9C4BF;color:#B0281F;font-size:15px;font-weight:500;display:flex;align-items:center">رفض</span><span style="height:44px;padding:0 18px;border-radius:10px;background:#EFECE5;color:#8C887E;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px"><i class="ti ti-lock" style="font-size:18px"></i>قبول وتفعيل</span></div></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px">
+        <sc-for list="{{ appInfo }}" as="i" hint-placeholder-count="6"><div style="padding:14px 18px;display:flex;flex-direction:column;gap:4px;border-left:1px solid #EFECE5;border-bottom:1px solid #EFECE5"><span style="font-size:12px;color:#57534A">{{ i.k }}</span><span style="font-size:15px;font-weight:500">{{ i.v }}</span></div></sc-for>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px">
+        <div style="display:flex;flex-direction:column;gap:10px"><span style="font-size:16px;font-weight:600">المستندات</span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><sc-for list="{{ docs }}" as="d" hint-placeholder-count="4"><div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:10px;overflow:hidden"><div style="height:110px;background:repeating-linear-gradient(135deg,#EFECE5 0 8px,#E8E4DC 8px 16px);display:flex;align-items:flex-end;padding:8px"><span dir="ltr" style="font:500 10px 'JetBrains Mono',monospace;color:#57534A;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:3px">{{ d.file }}</span></div><div style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:14px;font-weight:500">{{ d.name }}</span><span style="font-size:12px;color:#767166">{{ d.size }}</span></div></div></sc-for></div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;align-self:start">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px"><span style="font-size:16px;font-weight:600">قائمة التحقق</span><span style="font-size:13px;font-weight:600">4 / 6</span></div>
+          <div style="height:6px;border-radius:3px;background:#EFECE5;overflow:hidden;margin-bottom:6px"><div style="height:6px;width:66%;background:#2F5B45"></div></div>
+          <sc-for list="{{ checklist }}" as="c" hint-placeholder-count="6"><div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #EFECE5"><span style="width:22px;height:22px;border-radius:6px;background:{{ c.bg }};border:{{ c.bd }};display:flex;align-items:center;justify-content:center;flex:none"><i class="ti ti-check" style="font-size:15px;color:#FFFFFF"></i></span><span style="flex:1;font-size:14px">{{ c.t }}</span><span style="font-size:12px;color:{{ c.sc }};font-weight:500">{{ c.s }}</span></div></sc-for>
+          <span style="font-size:13px;color:#57534A;padding-top:10px;line-height:1.5">يتفعّل زر القبول بعد إكمال كل البنود.</span>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section id="pE" style="padding:32px 80px">
+  <span style="display:block;font:500 12px 'JetBrains Mono',monospace;color:#57534A;margin-bottom:12px">E · FINANCE &amp; COMMISSIONS</span>
+  <div dir="rtl" style="width:1440px;height:960px;background:#F6F4EF;border:1px solid #CFC8BB;border-radius:12px;overflow:hidden;display:flex">
+    <aside style="width:248px;flex:none;background:#FFFFFF;border-left:1px solid #E4DFD5;display:flex;flex-direction:column;padding:20px 12px">
+      <div style="display:flex;align-items:center;gap:10px;padding:0 8px 20px"><div style="width:28px;height:28px;position:relative"><div style="position:absolute;left:10%;top:56%;width:38%;height:34%;background:#2F5B45;border-radius:2px 0 0 2px"></div><div style="position:absolute;left:48%;top:24%;width:42%;height:66%;background:#2F5B45;border-radius:0 2px 2px 0"></div><div style="position:absolute;left:16%;top:18%;width:22%;height:22%;background:#B4613D;border-radius:50%"></div></div><span style="font-size:18px;font-weight:600">خِطوة</span><span style="font-size:12px;color:#767166;margin-right:auto">إدارة</span></div>
+      <sc-for list="{{ nav.E }}" as="n" hint-placeholder-count="6"><a href="{{ n.href }}" style="height:40px;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:14px;background:{{ n.bg }};color:{{ n.fg }};font-weight:{{ n.fw }}"><i class="ti ti-{{ n.icon }}" style="font-size:19px"></i><span style="flex:1">{{ n.label }}</span><span style="font-size:12px;color:{{ n.bc }}">{{ n.badge }}</span></a></sc-for>
+    </aside>
+    <main style="flex:1;padding:28px 32px;display:flex;flex-direction:column;gap:20px;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:26px;font-weight:600">المالية والعمولات</span><span style="height:40px;padding:0 14px;border:1px solid #CFC8BB;border-radius:8px;background:#FFFFFF;display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;flex:none">أيلول 2026<i class="ti ti-chevron-down" style="font-size:16px"></i></span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr) 1.1fr;gap:0;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px">
+        <sc-for list="{{ kpisE }}" as="k" hint-placeholder-count="3"><div style="padding:18px 20px;display:flex;flex-direction:column;gap:6px;border-left:1px solid #EFECE5"><span style="font-size:13px;color:#57534A">{{ k.label }}</span><span style="font-size:28px;font-weight:600;color:{{ k.c }}">{{ k.v }}<span style="font-size:14px;font-weight:400;color:#57534A"> د.أ</span></span><span style="font-size:13px;color:#767166">{{ k.sub }}</span></div></sc-for>
+        <div style="padding:18px 20px;display:flex;flex-direction:column;gap:8px;background:#FBFAF7;border-radius:12px 0 0 12px"><span style="font-size:13px;color:#57534A">نسب العمولة الحالية</span><div style="display:flex;gap:18px"><span style="display:flex;flex-direction:column"><span style="font-size:22px;font-weight:600">22%</span><span style="font-size:12px;color:#767166">زيارة منزلية</span></span><span style="display:flex;flex-direction:column"><span style="font-size:22px;font-weight:600">15%</span><span style="font-size:12px;color:#767166">عبر الإنترنت</span></span></div><a href="#pG" style="font-size:13px;font-weight:500;display:flex;align-items:center;gap:4px">تغيير من الإعدادات<i class="ti ti-arrow-left" style="font-size:14px"></i></a></div>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:20px;min-height:0">
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;align-self:start">
+          <span style="font-size:16px;font-weight:600;padding-bottom:8px">الرصيد حسب المعالج</span>
+          <sc-for list="{{ balances }}" as="b" hint-placeholder-count="6"><div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #EFECE5;font-size:14px"><span style="flex:1">{{ b.name }}</span><span style="font-size:12px;color:{{ b.dc }}">{{ b.due }}</span><span style="font-weight:600;width:64px;text-align:left">{{ b.v }}</span></div></sc-for>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;overflow:hidden;align-self:start">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px"><span style="font-size:16px;font-weight:600">سجل الجلسات المكتملة</span><span style="font-size:13px;color:#57534A">آخر 8</span></div>
+          <div style="display:grid;grid-template-columns:68px minmax(0,1.2fr) minmax(0,1fr) 56px 56px 56px 76px 124px;gap:10px;padding:9px 18px;background:#FBFAF7;border-top:1px solid #E4DFD5;border-bottom:1px solid #E4DFD5;font-size:12px;color:#57534A;font-weight:500"><span>التاريخ</span><span>المعالج</span><span>المريض</span><span>الرسوم</span><span>العمولة</span><span>متأخر</span><span>الحالة</span><span></span></div>
+          <sc-for list="{{ ledger }}" as="l" hint-placeholder-count="8"><div style="display:grid;grid-template-columns:68px minmax(0,1.2fr) minmax(0,1fr) 56px 56px 56px 76px 124px;gap:10px;padding:9px 18px;border-bottom:1px solid #EFECE5;font-size:14px;align-items:center"><span style="color:#57534A">{{ l.date }}</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ l.th }}</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ l.pt }}</span><span>{{ l.fee }}</span><span style="font-weight:600">{{ l.com }}</span><span style="font-size:12px;color:#57534A">{{ l.late }}</span><span><span style="display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:999px;white-space:nowrap;font-size:12px;font-weight:500;background:{{ l.cb }};color:{{ l.cf }}">{{ l.st }}</span></span><span style="height:32px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap;padding:0 8px;display:{{ l.btn }};align-items:center;justify-content:center;border:1px solid #CFC8BB">تحديد كمستلم</span></div></sc-for>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section id="pF" style="padding:32px 80px">
+  <span style="display:block;font:500 12px 'JetBrains Mono',monospace;color:#57534A;margin-bottom:12px">F · QUALITY</span>
+  <div dir="rtl" style="width:1440px;height:820px;background:#F6F4EF;border:1px solid #CFC8BB;border-radius:12px;overflow:hidden;display:flex">
+    <aside style="width:248px;flex:none;background:#FFFFFF;border-left:1px solid #E4DFD5;display:flex;flex-direction:column;padding:20px 12px">
+      <div style="display:flex;align-items:center;gap:10px;padding:0 8px 20px"><div style="width:28px;height:28px;position:relative"><div style="position:absolute;left:10%;top:56%;width:38%;height:34%;background:#2F5B45;border-radius:2px 0 0 2px"></div><div style="position:absolute;left:48%;top:24%;width:42%;height:66%;background:#2F5B45;border-radius:0 2px 2px 0"></div><div style="position:absolute;left:16%;top:18%;width:22%;height:22%;background:#B4613D;border-radius:50%"></div></div><span style="font-size:18px;font-weight:600">خِطوة</span><span style="font-size:12px;color:#767166;margin-right:auto">إدارة</span></div>
+      <sc-for list="{{ nav.F }}" as="n" hint-placeholder-count="6"><a href="{{ n.href }}" style="height:40px;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:14px;background:{{ n.bg }};color:{{ n.fg }};font-weight:{{ n.fw }}"><i class="ti ti-{{ n.icon }}" style="font-size:19px"></i><span style="flex:1">{{ n.label }}</span><span style="font-size:12px;color:{{ n.bc }}">{{ n.badge }}</span></a></sc-for>
+    </aside>
+    <main style="flex:1;padding:28px 32px;display:flex;flex-direction:column;gap:20px;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:26px;font-weight:600">الجودة</span><span style="font-size:14px;color:#57534A">آخر 30 يوماً</span></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px">
+        <sc-for list="{{ kpisF }}" as="k" hint-placeholder-count="4"><div style="padding:18px 20px;display:flex;flex-direction:column;gap:6px;border-left:1px solid #EFECE5"><span style="font-size:13px;color:#57534A">{{ k.label }}</span><span style="font-size:28px;font-weight:600">{{ k.v }}</span><span style="font-size:13px;color:{{ k.dc }};font-weight:500;display:flex;align-items:center;gap:4px"><i class="ti ti-{{ k.di }}" style="font-size:15px"></i>{{ k.d }}</span></div></sc-for>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px">
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;align-self:start">
+          <span style="font-size:16px;font-weight:600">توزيع التقييمات</span>
+          <sc-for list="{{ dist }}" as="d" hint-placeholder-count="5"><div style="display:grid;grid-template-columns:36px 1fr 52px;align-items:center;gap:10px;font-size:13px"><span style="display:flex;align-items:center;gap:3px">{{ d.s }}<i class="ti ti-star-filled" style="font-size:12px;color:#B4613D"></i></span><span style="height:10px;background:#EFECE5;border-radius:3px;overflow:hidden;display:flex"><span style="width:{{ d.w }};background:{{ d.c }}"></span></span><span style="color:#57534A">{{ d.n }}</span></div></sc-for>
+          <span style="font-size:13px;color:#57534A;border-top:1px solid #EFECE5;padding-top:10px">812 تقييماً · 81% من الجلسات المكتملة</span>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px"><span style="font-size:16px;font-weight:600">تقييمات للمتابعة <span style="font-weight:400;color:#57534A;font-size:14px">(3 نجوم أو أقل)</span></span><span style="font-size:13px;color:#57534A">3 مفتوحة</span></div>
+          <sc-for list="{{ follow }}" as="f" hint-placeholder-count="3"><div style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid #EFECE5;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px;flex:1"><div style="display:flex;gap:10px;align-items:center;font-size:13px"><span style="color:#B4613D;letter-spacing:1px">{{ f.stars }}</span><span style="font-weight:600;font-size:14px">{{ f.pt }}</span><span style="color:#767166">عن {{ f.th }} · {{ f.date }}</span><span dir="ltr" style="font:400 12px 'JetBrains Mono',monospace;color:#767166">{{ f.ref }}</span></div><span style="font-size:14px;line-height:1.6">{{ f.text }}</span></div><div style="display:flex;gap:8px;flex:none"><span style="height:36px;padding:0 12px;border:1px solid #CFC8BB;border-radius:8px;font-size:13px;font-weight:500;display:flex;align-items:center;white-space:nowrap">تصعيد</span><span style="height:36px;padding:0 12px;border-radius:8px;background:#2F5B45;color:#FFFFFF;font-size:13px;font-weight:600;display:flex;align-items:center;white-space:nowrap">تمت المعالجة</span></div></div></sc-for>
+          <div style="margin-top:14px;padding:14px;border:1px dashed #CFC8BB;border-radius:10px;display:flex;align-items:center;gap:10px;font-size:14px;color:#57534A"><span dir="ltr" style="font:500 10px 'JetBrains Mono',monospace;color:#767166">EMPTY →</span><i class="ti ti-mood-check" style="font-size:20px"></i>لا تقييمات منخفضة تحتاج متابعة. نعلمك عند وصول أي تقييم 3 نجوم أو أقل.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section id="pG" style="padding:32px 80px 96px">
+  <span style="display:block;font:500 12px 'JetBrains Mono',monospace;color:#57534A;margin-bottom:12px">G · PLATFORM SETTINGS</span>
+  <div dir="rtl" style="width:1440px;height:1000px;background:#F6F4EF;border:1px solid #CFC8BB;border-radius:12px;overflow:hidden;display:flex;position:relative">
+    <aside style="width:248px;flex:none;background:#FFFFFF;border-left:1px solid #E4DFD5;display:flex;flex-direction:column;padding:20px 12px">
+      <div style="display:flex;align-items:center;gap:10px;padding:0 8px 20px"><div style="width:28px;height:28px;position:relative"><div style="position:absolute;left:10%;top:56%;width:38%;height:34%;background:#2F5B45;border-radius:2px 0 0 2px"></div><div style="position:absolute;left:48%;top:24%;width:42%;height:66%;background:#2F5B45;border-radius:0 2px 2px 0"></div><div style="position:absolute;left:16%;top:18%;width:22%;height:22%;background:#B4613D;border-radius:50%"></div></div><span style="font-size:18px;font-weight:600">خِطوة</span><span style="font-size:12px;color:#767166;margin-right:auto">إدارة</span></div>
+      <sc-for list="{{ nav.G }}" as="n" hint-placeholder-count="6"><a href="{{ n.href }}" style="height:40px;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:14px;background:{{ n.bg }};color:{{ n.fg }};font-weight:{{ n.fw }}"><i class="ti ti-{{ n.icon }}" style="font-size:19px"></i><span style="flex:1">{{ n.label }}</span><span style="font-size:12px;color:{{ n.bc }}">{{ n.badge }}</span></a></sc-for>
+    </aside>
+    <main style="flex:1;padding:28px 32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-content:start;min-width:0">
+      <span style="font-size:26px;font-weight:600;grid-column:span 2">إعدادات المنصة</span>
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px">
+          <span style="font-size:16px;font-weight:600">التسعير والعمولة</span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <sc-for list="{{ pricing }}" as="p" hint-placeholder-count="4"><label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500;color:#57534A">{{ p.k }}</span><span style="height:44px;border:1px solid #CFC8BB;border-radius:8px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;font-size:15px"><span style="font-weight:500">{{ p.v }}</span><span style="color:#767166;font-size:13px">{{ p.u }}</span></span></label></sc-for>
+          </div>
+          <div style="display:flex;gap:8px;font-size:13px;color:#57534A;align-items:center"><i class="ti ti-info-circle" style="font-size:16px"></i>تُطبّق على الحجوزات الجديدة فقط.</div>
+          <span style="align-self:flex-start;height:40px;padding:0 16px;border-radius:8px;background:#2F5B45;color:#FFFFFF;font-size:14px;font-weight:600;display:flex;align-items:center">حفظ التغييرات</span>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column">
+          <span style="font-size:16px;font-weight:600;padding-bottom:6px">سياسات التشغيل</span>
+          <sc-for list="{{ policies }}" as="p" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #EFECE5"><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:500">{{ p.t }}</span><span style="font-size:13px;color:#57534A">{{ p.d }}</span></div><span style="width:44px;height:26px;border-radius:999px;background:{{ p.bg }};padding:2px;display:flex;justify-content:{{ p.j }};flex:none"><span style="width:22px;height:22px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></span></div></sc-for>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px"><span style="font-size:16px;font-weight:600">تغطية الخدمة</span><span style="font-size:13px;color:#57534A">7 من 8 مناطق مفعّلة</span></div>
+          <span style="font-size:13px;color:#57534A;line-height:1.5;padding-bottom:6px">إيقاف منطقة يخفي معالجيها ويوقف الحجوزات الجديدة فيها فوراً.</span>
+          <sc-for list="{{ districts }}" as="d" hint-placeholder-count="8"><div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #EFECE5"><span style="flex:1;font-size:14px;color:{{ d.fg }}">{{ d.name }}</span><span style="font-size:12px;color:#767166">{{ d.n }} معالجين</span><span style="width:44px;height:26px;border-radius:999px;background:{{ d.bg }};padding:2px;display:flex;justify-content:{{ d.j }};flex:none"><span style="width:22px;height:22px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></span></div></sc-for>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:10px">
+          <span style="font-size:16px;font-weight:600">فريق العمليات</span>
+          <sc-for list="{{ team }}" as="t" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #EFECE5"><div style="width:32px;height:32px;border-radius:50%;background:#EFECE5;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">{{ t.ini }}</div><span style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:500">{{ t.ar }}</span><span style="font-size:12px;color:#767166">{{ t.en }}</span></span><span dir="ltr" style="font-size:13px;color:#57534A">{{ t.ph }}</span><span style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:#B0281F"><i class="ti ti-trash" style="font-size:17px"></i></span></div></sc-for>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;padding-top:6px;align-items:end">
+            <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#57534A">الاسم بالعربية</span><span style="height:40px;border:1px solid #CFC8BB;border-radius:8px;padding:0 10px;display:flex;align-items:center;font-size:14px;color:#767166">مثال: سارة</span></label>
+            <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#57534A">الاسم بالإنجليزية</span><span dir="ltr" style="height:40px;border:1px solid #CFC8BB;border-radius:8px;padding:0 10px;display:flex;align-items:center;font-size:14px;color:#767166">Sara</span></label>
+            <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#57534A">الهاتف</span><span dir="ltr" style="height:40px;border:1px solid #CFC8BB;border-radius:8px;padding:0 10px;display:flex;align-items:center;font-size:14px;color:#767166">07XXXXXXXX</span></label>
+            <span style="height:40px;padding:0 14px;border-radius:8px;background:#1C1B18;color:#FFFFFF;font-size:14px;font-weight:500;display:flex;align-items:center;gap:4px"><i class="ti ti-plus" style="font-size:16px"></i>إضافة</span>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div style="position:absolute;bottom:24px;left:32px;height:48px;border-radius:10px;background:#FFFFFF;border:1px solid #E4DFD5;box-shadow:0 1px 2px rgba(28,27,24,.06),0 4px 12px rgba(28,27,24,.1);display:flex;align-items:center;gap:10px;padding:0 14px;font-size:14px;white-space:nowrap"><span style="width:22px;height:22px;border-radius:50%;background:#2F5B45;display:flex;align-items:center;justify-content:center"><i class="ti ti-check" style="font-size:14px;color:#FFFFFF"></i></span>أُوقفت منطقة ماركا · الحجوزات القائمة لم تتأثر<span style="color:#2F5B45;font-weight:500;margin-right:8px">تراجع</span></div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const navItems = [
+      { k: 'B', icon: 'layout-dashboard', label: 'نظرة عامة', href: '#pB' },
+      { k: 'C', icon: 'calendar-event', label: 'الحجوزات', href: '#pC', badge: '3' },
+      { k: 'D', icon: 'rosette-discount-check', label: 'التحقق', href: '#pD', badge: '7' },
+      { k: 'E', icon: 'receipt', label: 'المالية', href: '#pE' },
+      { k: 'F', icon: 'star', label: 'الجودة', href: '#pF', badge: '3' },
+      { k: 'G', icon: 'settings', label: 'الإعدادات', href: '#pG' }
+    ];
+    const nav = {};
+    ['B','C','D','E','F','G'].forEach(p => { nav[p] = navItems.map(n => ({ ...n, badge: n.badge || '', bg: n.k === p ? '#E3EBE5' : 'transparent', fg: n.k === p ? '#244736' : '#1C1B18', fw: n.k === p ? 600 : 400, bc: n.k === p ? '#244736' : '#767166' })); });
+    const up = (d) => ({ d, dc: '#244736', di: 'arrow-up-right' });
+    const kpisB = [
+      { label: 'الحجوزات', v: '1,284', unit: '', ...up('+12%') },
+      { label: 'جلسات مكتملة', v: '1,096', unit: '', ...up('+9%') },
+      { label: 'قيمة الجلسات', v: '31,420', unit: 'د.أ', ...up('+11%') },
+      { label: 'العمولة', v: '6,540', unit: 'د.أ', ...up('+10%') }
+    ];
+    const daily = Array.from({ length: 30 }, (_, i) => { const k = 28 + Math.round(10 * Math.sin(i / 3) + (i % 7 === 5 ? -10 : 0) + i * 0.3); const c = 2 + ((i * 7) % 5); return { k: (k / 60 * 190) + 'px', c: (c / 60 * 190) + 'px' }; });
+    const coverage = [['خلدا',96],['عبدون',93],['الصويفية',90],['تلاع العلي',87],['الجبيهة',74],['طبربور',58],['الهاشمي',47],['ماركا',41]].map(([name, p]) => ({ name, p, w: p + '%', col: p < 60 ? '#B98A2E' : '#2F5B45', tc: p < 60 ? '#7D5300' : '#1C1B18', fw: p < 60 ? 600 : 400 }));
+    const actions = [
+      { icon: 'user-question', bg: '#F8E2DF', ic: '#B0281F', title: 'طلبات لم تُلبَّ', sub: 'أكثر من 30 دقيقة دون معالج', n: 3, href: '#pC' },
+      { icon: 'id-badge-2', bg: '#F5EBD3', ic: '#7D5300', title: 'تحقق بانتظار المراجعة', sub: 'أقدمها منذ 3 أيام', n: 7, href: '#pD' },
+      { icon: 'clock-dollar', bg: '#F5EBD3', ic: '#7D5300', title: 'عمولات متأخرة', sub: '4 معالجين · 312.60 د.أ', n: 4, href: '#pE' }
+    ];
+    const top = [['رع','رامي العبادي',64,'4.9','98%'],['لن','لينا النمري',58,'4.9','96%'],['عخ','عمر الخصاونة',51,'4.8','95%'],['دم','دانة المصري',47,'4.8','97%']].map(([ini,name,s,r,o]) => ({ ini, name, s, r, o }));
+    const bTabs = [['الكل','1,284',1],['مباشر الآن','6'],['القادمة','42'],['المكتملة','1,096'],['مشاكل','3']].map(([label,n,a]) => ({ label, n, fw: a ? 600 : 400, bd: a ? '#1C1B18' : 'transparent', fg: a ? '#1C1B18' : '#57534A', cbg: label === 'مشاكل' ? '#F8E2DF' : '#EFECE5', cfg: label === 'مشاكل' ? '#B0281F' : '#57534A' }));
+    const S = {
+      pending: ['#F5EBD3','#7D5300','#F5EBD3','clock','بانتظار القبول'], confirmed: ['#E3EBE5','#244736','#E3EBE5','check','مؤكد'],
+      way: ['#E2EAF3','#2A5A86','#E2EAF3','car','في الطريق'], arrived: ['#E2EAF3','#2A5A86','#E2EAF3','map-pin','وصل'],
+      session: ['#2F5B45','#FFFFFF','#2F5B45','player-play','الجلسة جارية'], done: ['#EFECE5','#1C1B18','#EFECE5','circle-check','مكتملة'],
+      cancelled: ['#F8E2DF','#B0281F','#F8E2DF','x','ملغاة'], unfilled: ['#FFFFFF','#B0281F','#E9C4BF','alert-triangle','لم يُلبَّ'], expired: ['#FFFFFF','#57534A','#CFC8BB','hourglass-off','منتهي']
+    };
+    const row = (ref, patient, area, therapist, time, type, amount, st) => { const s = S[st]; return { ref, patient, area, therapist, time, type, amount, cb: s[0], cf: s[1], cbd: s[2], ci: s[3], status: s[4], rowBg: st === 'unfilled' ? '#FDF7F6' : '#FFFFFF', thc: therapist === '—' ? '#767166' : '#1C1B18' }; };
+    const rows = [
+      row('KH-20431','عبير سمارة','ماركا','—','اليوم 5:00 م','منزلية','23.00','unfilled'),
+      row('KH-20417','هدى الحدّاد','خلدا','رامي العبادي','اليوم 1:00 م','منزلية','30.00','session'),
+      row('KH-20429','فادي حجازي','الجبيهة','عمر الخصاونة','اليوم 1:30 م','منزلية','25.00','way'),
+      row('KH-20426','رنا صبّاغ','عبدون','دانة المصري','اليوم 1:00 م','منزلية','29.00','arrived'),
+      row('KH-20430','محمود الزعبي','—','رامي العبادي','اليوم 3:30 م','أونلاين','20.00','confirmed'),
+      row('KH-20432','ليلى عودة','الصويفية','لينا النمري','اليوم 6:00 م','منزلية','31.00','pending'),
+      row('KH-20412','سامر حدّاد','عبدون','رامي العبادي','اليوم 10:00 ص','منزلية','28.00','done'),
+      row('KH-20408','جود الفايز','تلاع العلي','خالد بني هاني','اليوم 9:00 ص','منزلية','23.00','done'),
+      row('KH-20405','عمر نصّار','طبربور','لينا النمري','أمس 3:00 م','منزلية','2.00','cancelled'),
+      row('KH-20401','ديما قطيشات','الهاشمي','—','أمس 11:00 ص','منزلية','—','expired')
+    ];
+    const apps = [
+      ['مر','ميس الروسان','أعصاب','الجبيهة','منذ يومين','قيد المراجعة','#2A5A86',1],
+      ['يش','يزن الشوبكي','رياضي','ماركا','منذ 3 أيام','جديد','#7D5300'],
+      ['سع','سهى العمري','صحة المرأة','طبربور','منذ 3 أيام','جديد','#7D5300'],
+      ['بط','باسل الطراونة','عظام','الهاشمي','منذ 5 أيام','مستندات ناقصة','#B0281F'],
+      ['رج','ريم الجعفري','أطفال','خلدا','منذ أسبوع','جديد','#7D5300']
+    ].map(([ini,name,spec,area,when,st,sc,sel]) => ({ ini, name, spec, area, when, st, sc, bg: sel ? '#FFFFFF' : 'transparent', sel: sel ? '#2F5B45' : 'transparent' }));
+    const appInfo = [['رقم الترخيص','PT-JO-2017-4481'],['سنوات الخبرة','7 سنوات'],['التخصص','تأهيل عصبي · جلطات'],['منطقة الخدمة','الجبيهة، صويلح، أبو نصير'],['السعر المطلوب','26 د.أ / جلسة'],['الهاتف','+962 78 441 2290']].map(([k,v]) => ({ k, v }));
+    const docs = [['رخصة مزاولة المهنة','license.pdf','1.2 MB'],['الهوية الشخصية','id-front.jpg','0.8 MB'],['شهادة البكالوريوس','bsc.pdf','2.4 MB'],['شهادة عدم محكومية','clearance.pdf','0.5 MB']].map(([name,file,size]) => ({ name, file, size }));
+    const checklist = [['الترخيص ساري المفعول',1,'تم'],['الهوية مطابقة للاسم',1,'تم'],['الشهادات الأكاديمية',1,'تم'],['عدم المحكومية',1,'تم'],['مقابلة هاتفية',0,'موعد 30 أيلول'],['الحساب البنكي',0,'بانتظار المعالجة']].map(([t,on,s]) => ({ t, s, bg: on ? '#2F5B45' : '#FFFFFF', bd: on ? '0' : '2px solid #CFC8BB', sc: on ? '#244736' : '#7D5300' }));
+    const kpisE = [
+      { label: 'قيمة الجلسات المحصّلة نقداً', v: '27,860', sub: '962 جلسة مكتملة', c: '#1C1B18' },
+      { label: 'عمولة مستحقة على المعالجين', v: '1,214', sub: '18 معالجاً · 4 متأخرين', c: '#7D5300' },
+      { label: 'عمولة مستلمة', v: '4,512', sub: 'آخر تحويل: اليوم 11:20 ص', c: '#1C1B18' }
+    ];
+    const balances = [['رامي العبادي','86.40','تستحق 5 ت1',0],['عمر الخصاونة','112.20','متأخرة 6 أيام',1],['لينا النمري','74.80','تستحق 5 ت1',0],['خالد بني هاني','98.10','متأخرة 2 يوم',1],['دانة المصري','61.60','تستحق 5 ت1',0],['حلا الزعبي','0.00','لا مستحقات',0]].map(([name,v,due,late]) => ({ name, v, due, dc: late ? '#B0281F' : '#767166' }));
+    const ledger = [
+      ['29 أيلول','رامي العبادي','سامر حدّاد','28.00','6.16','—',0],['29 أيلول','خالد بني هاني','جود الفايز','23.00','5.06','—',0],
+      ['28 أيلول','رامي العبادي','محمود الزعبي','20.00','3.00','—',0],['28 أيلول','دانة المصري','رنا صبّاغ','31.00','6.82','2.00',0],
+      ['27 أيلول','لينا النمري','ليلى عودة','28.00','6.16','—',1],['27 أيلول','عمر الخصاونة','فادي حجازي','25.00','5.50','—',0],
+      ['26 أيلول','رامي العبادي','رنا صبّاغ','30.00','6.60','2.00',1],['26 أيلول','خالد بني هاني','هيا خليل','23.00','5.06','—',1]
+    ].map(([date,th,pt,fee,com,late,rcv]) => ({ date, th, pt, fee, com, late, st: rcv ? 'مستلمة' : 'مستحقة', cb: rcv ? '#E3EBE5' : '#F5EBD3', cf: rcv ? '#244736' : '#7D5300', btn: rcv ? 'none' : 'flex' }));
+    const kpisF = [
+      { label: 'متوسط التقييم', v: '4.82', d: '+0.04 عن الفترة السابقة', dc: '#244736', di: 'arrow-up-right' },
+      { label: 'الوصول في الوقت', v: '94%', d: 'خلال 10 دقائق · +2 نقطة', dc: '#244736', di: 'arrow-up-right' },
+      { label: 'مرضى عائدون', v: '61%', d: 'حجزوا أكثر من جلسة', dc: '#57534A', di: 'minus' },
+      { label: 'نسبة الإلغاء', v: '6.8%', d: '+0.9 نقطة', dc: '#B0281F', di: 'arrow-up-right' }
+    ];
+    const dn = [[5,642],[4,118],[3,31],[2,13],[1,8]];
+    const dist = dn.map(([s,n]) => ({ s, n, w: Math.round(n / 642 * 100) + '%', c: s <= 3 ? '#B98A2E' : '#2F5B45' }));
+    const follow = [
+      { stars: '★★☆☆☆', pt: 'عمر نصّار', th: 'لينا النمري', date: '28 أيلول', ref: 'KH-20388', text: 'تأخرت المعالجة 25 دقيقة دون إبلاغ، والجلسة كانت مستعجلة.' },
+      { stars: '★★★☆☆', pt: 'هيا خليل', th: 'خالد بني هاني', date: '27 أيلول', ref: 'KH-20371', text: 'الجلسة جيدة لكن لم يصلني البرنامج المنزلي إلا في اليوم التالي.' },
+      { stars: '★☆☆☆☆', pt: 'ديما ق.', th: '—', date: '26 أيلول', ref: 'KH-20401', text: 'لم يقبل أي معالج طلبي في الهاشمي وانتهى الطلب.' }
+    ];
+    const pricing = [['عمولة الزيارة المنزلية','22','%'],['عمولة الجلسة عبر الإنترنت','15','%'],['رسوم المواصلات','3.00','د.أ'],['رسوم الإلغاء المتأخر','2.00','د.أ']].map(([k,v,u]) => ({ k, v, u }));
+    const sw = (on) => ({ bg: on ? '#2F5B45' : '#CFC8BB', j: on ? 'flex-start' : 'flex-end' });
+    const policies = [['السماح بالحجز لأفراد العائلة','يستطيع المريض الحجز لأم أو أب أو ابن',1],['اشتراط البرنامج المنزلي لإغلاق الزيارة','تمرين واحد على الأقل',1],['إعادة توجيه الطلبات تلقائياً','بعد 15 دقيقة دون ردّ من المعالج',1]].map(([t,d,on]) => ({ t, d, ...sw(on) }));
+    const districts = [['خلدا',14,1],['عبدون',11,1],['الصويفية',9,1],['تلاع العلي',8,1],['الجبيهة',6,1],['طبربور',3,1],['الهاشمي',2,1],['ماركا',2,0]].map(([name,n,on]) => ({ name, n, ...sw(on), fg: on ? '#1C1B18' : '#767166' }));
+    const team = [['نخ','نور الخطيب','Nour Al-Khatib','0791002244'],['عق','علي القيسي','Ali Al-Qaisi','0785513320'],['هم','هبة المومني','Hiba Al-Momani','0772209981']].map(([ini,ar,en,ph]) => ({ ini, ar, en, ph }));
+    return { otp: ['3','0','7','','',''], nav, kpisB, daily, coverage, actions, top, bTabs, rows, skel: [1,2,3,4,5], apps, appInfo, docs, checklist, kpisE, balances, ledger, kpisF, dist, follow, pricing, policies, districts, team };
+  }
+}
+</script>
+</body>
+</html>

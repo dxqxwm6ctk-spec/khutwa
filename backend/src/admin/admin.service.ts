@@ -1,6 +1,10 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AppointmentStatus, PayoutStatus, Prisma, Role, VerificationStage } from '@prisma/client';
 import { normalizeJordanPhone } from '../auth/auth.service';
+import { monthRange } from '../config/month';
+import { WhatsappService } from '../auth/whatsapp.service';
+import { SettingsService } from '../config/settings.service';
+import { DOCUMENT_META_SELECT } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const ADMIN_APPOINTMENT_INCLUDE = {
@@ -12,7 +16,24 @@ const ADMIN_APPOINTMENT_INCLUDE = {
 
 @Injectable()
 export class AdminService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private settings: SettingsService,
+    private whatsapp: WhatsappService,
+  ) {}
+
+  /** The OpenWA gateway as the dashboard sees it: whether it is set up, the
+   * admin switch, the linked session's state, and the last day's traffic. */
+  async whatsappStatus() {
+    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const [enabled, session, sent, failed] = await Promise.all([
+      this.settings.flag('whatsapp_notifications'),
+      this.whatsapp.sessionStatus(),
+      this.prisma.notification.count({ where: { whatsappSentAt: { gte: dayAgo } } }),
+      this.prisma.notification.count({ where: { whatsappSentAt: null, whatsappAttempts: { gte: 3 }, createdAt: { gte: dayAgo } } }),
+    ]);
+    return { configured: this.whatsapp.isRealProvider, enabled, session, sentLastDay: sent, failedLastDay: failed };
+  }
 
   async overview() {
     const startOfMonth = new Date();
@@ -52,7 +73,7 @@ export class AdminService {
       where: filters.status ? { status: filters.status } : undefined,
       include: ADMIN_APPOINTMENT_INCLUDE,
       orderBy: { scheduledAt: 'desc' },
-      take: 100,
+      take: 300,
     });
   }
 
@@ -63,7 +84,10 @@ export class AdminService {
           in: [VerificationStage.NEW, VerificationStage.REVIEW, VerificationStage.DOCS_MISSING],
         },
       },
-      include: { user: { select: { id: true, name: true, phone: true, createdAt: true } } },
+      include: {
+        user: { select: { id: true, name: true, phone: true, createdAt: true } },
+        documents: { select: DOCUMENT_META_SELECT, orderBy: { createdAt: 'asc' } },
+      },
       orderBy: { userId: 'asc' },
     });
   }
@@ -79,17 +103,26 @@ export class AdminService {
    * Commission ledger. Patients pay therapists in cash, so each completed
    * session leaves the therapist owing Khutwa its commission until an admin
    * records it as received.
+   *
+   * With [month] ("2026-09", Amman time) the ledger and the period figures
+   * cover that month; balances and totals are always what is outstanding now.
    */
-  async finance() {
-    const [byTherapist, recent, owedAgg, receivedAgg] = await Promise.all([
+  async finance(month?: string) {
+    const range = month ? monthRange(month) : null;
+    // A session's commission falls due [dueDays] after it (a setting).
+    const dueDays = await this.settings.commissionDueDays();
+    const overdueBefore = new Date(Date.now() - dueDays * 24 * 60 * 60 * 1000);
+    const [byTherapist, recent, owedAgg, receivedAgg, period, overdueBy] = await Promise.all([
       this.prisma.commission.groupBy({
         by: ['therapistId', 'status'],
         _sum: { amount: true },
         _count: { id: true },
+        _min: { createdAt: true },
       }),
       this.prisma.commission.findMany({
+        where: range ? { createdAt: { gte: range.from, lt: range.to } } : undefined,
         orderBy: { createdAt: 'desc' },
-        take: 100,
+        take: range ? 1000 : 100,
         select: {
           id: true,
           amount: true,
@@ -113,7 +146,15 @@ export class AdminService {
         _sum: { amount: true },
         _count: { id: true },
       }),
+      range ? this.financePeriod(range) : null,
+      this.prisma.commission.groupBy({
+        by: ['therapistId'],
+        where: { status: PayoutStatus.PENDING, createdAt: { lt: overdueBefore } },
+        _sum: { amount: true },
+        _count: { id: true },
+      }),
     ]);
+    const overdueMap = new Map(overdueBy.map((g) => [g.therapistId, { amount: g._sum.amount ?? 0, count: g._count.id }]));
 
     const names = new Map(
       (
@@ -123,7 +164,22 @@ export class AdminService {
         })
       ).map((u) => [u.id, u]),
     );
-    const therapists = new Map<string, { therapistId: string; name: string; phone: string; owed: number; owedCount: number; received: number }>();
+    const therapists = new Map<
+      string,
+      {
+        therapistId: string;
+        name: string;
+        phone: string;
+        owed: number;
+        owedCount: number;
+        oldestOwedAt: Date | null;
+        /** When the oldest unpaid commission falls due. */
+        nextDueAt: Date | null;
+        overdue: number;
+        overdueCount: number;
+        received: number;
+      }
+    >();
     for (const g of byTherapist) {
       const row = therapists.get(g.therapistId) ?? {
         therapistId: g.therapistId,
@@ -131,11 +187,17 @@ export class AdminService {
         phone: names.get(g.therapistId)?.phone ?? '',
         owed: 0,
         owedCount: 0,
+        oldestOwedAt: null,
+        nextDueAt: null,
+        overdue: overdueMap.get(g.therapistId)?.amount ?? 0,
+        overdueCount: overdueMap.get(g.therapistId)?.count ?? 0,
         received: 0,
       };
       if (g.status === PayoutStatus.PENDING) {
         row.owed += g._sum.amount ?? 0;
         row.owedCount += g._count.id;
+        row.oldestOwedAt = g._min.createdAt;
+        row.nextDueAt = g._min.createdAt && new Date(g._min.createdAt.getTime() + dueDays * 24 * 60 * 60 * 1000);
       } else {
         row.received += g._sum.amount ?? 0;
       }
@@ -150,7 +212,33 @@ export class AdminService {
         owedCount: owedAgg._count.id,
         receivedAmount: receivedAgg._sum.amount ?? 0,
         receivedCount: receivedAgg._count.id,
+        overdueAmount: overdueBy.reduce((s, g) => s + (g._sum.amount ?? 0), 0),
+        overdueCount: overdueBy.reduce((s, g) => s + g._count.id, 0),
       },
+      dueDays,
+      period: period && { month, ...period },
+    };
+  }
+
+  /** Sessions completed in [range]: cash the therapists collected (fee,
+   * transport and late fees, as on their earnings screen), the commission
+   * they generated, and commission recorded as received in the range. */
+  private async financePeriod(range: { from: Date; to: Date }) {
+    const [rows, received] = await Promise.all([
+      this.prisma.commission.findMany({
+        where: { createdAt: { gte: range.from, lt: range.to } },
+        select: { amount: true, lateFees: true, appointment: { select: { fee: true, transportFee: true } } },
+      }),
+      this.prisma.commission.aggregate({
+        where: { settledAt: { gte: range.from, lt: range.to } },
+        _sum: { amount: true },
+      }),
+    ]);
+    return {
+      sessions: rows.length,
+      collected: rows.reduce((s, r) => s + r.appointment.fee + r.appointment.transportFee + r.lateFees, 0),
+      commission: rows.reduce((s, r) => s + r.amount, 0),
+      received: received._sum.amount ?? 0,
     };
   }
 
@@ -179,10 +267,43 @@ export class AdminService {
     return { settledCount: count, settledAmount };
   }
 
+  /** Records one session's commission as received. */
+  async settleCommission(id: string) {
+    const row = await this.prisma.commission.findUnique({ where: { id } });
+    if (!row) throw new NotFoundException('Commission not found');
+    if (row.status === PayoutStatus.SETTLED) return row;
+    const settled = await this.prisma.commission.update({
+      where: { id },
+      data: { status: PayoutStatus.SETTLED, settledAt: new Date() },
+    });
+    await this.prisma.notification.create({
+      data: {
+        userId: row.therapistId,
+        kind: 'PAYOUT',
+        titleAr: 'تم استلام العمولة',
+        titleEn: 'Commission received',
+        bodyAr: `سجّلت خطوة استلام ${row.amount} د.أ منك — شكراً`,
+        bodyEn: `Khutwa recorded ${row.amount} JOD received from you — thank you`,
+      },
+    });
+    return settled;
+  }
+
   // ----- service zones -----
 
-  listZones() {
-    return this.prisma.serviceZone.findMany({ orderBy: [{ sortOrder: 'asc' }, { nameEn: 'asc' }] });
+  /** Zones with how many approved therapists are based in each (matched by
+   * Arabic area name, the same rule search uses). */
+  async listZones() {
+    const [zones, counts] = await Promise.all([
+      this.prisma.serviceZone.findMany({ orderBy: [{ sortOrder: 'asc' }, { nameEn: 'asc' }] }),
+      this.prisma.therapistProfile.groupBy({
+        by: ['areaAr'],
+        where: { verificationStage: VerificationStage.APPROVED },
+        _count: { userId: true },
+      }),
+    ]);
+    const byArea = new Map(counts.map((c) => [c.areaAr, c._count.userId]));
+    return zones.map((z) => ({ ...z, therapistCount: byArea.get(z.nameAr) ?? 0 }));
   }
 
   async setZoneActive(id: string, active: boolean) {
@@ -210,7 +331,7 @@ export class AdminService {
   listTeam() {
     return this.prisma.user.findMany({
       where: { role: Role.ADMIN },
-      select: { id: true, name: true, phone: true, createdAt: true },
+      select: { id: true, name: true, nameEn: true, phone: true, createdAt: true },
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -218,7 +339,7 @@ export class AdminService {
   /** Creates an admin account for a phone number that isn't registered yet;
    * they sign in to the dashboard with the normal OTP flow. Existing patient
    * or therapist accounts are never promoted. */
-  async inviteTeamMember(rawPhone: string, name: string) {
+  async inviteTeamMember(rawPhone: string, name: string, nameEn?: string) {
     const phone = normalizeJordanPhone(rawPhone);
     const existing = await this.prisma.user.findUnique({ where: { phone } });
     if (existing) {
@@ -232,10 +353,11 @@ export class AdminService {
       data: {
         phone,
         name: clean,
+        nameEn: nameEn?.trim() || null,
         role: Role.ADMIN,
         avatarInitials: (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : clean.slice(0, 2)).toUpperCase(),
       },
-      select: { id: true, name: true, phone: true, createdAt: true },
+      select: { id: true, name: true, nameEn: true, phone: true, createdAt: true },
     });
   }
 

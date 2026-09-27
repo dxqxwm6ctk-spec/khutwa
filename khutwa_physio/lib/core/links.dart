@@ -16,3 +16,18 @@ Future<bool> callPhone(String phone) async {
   if (phone.trim().isEmpty) return false;
   return launchUrl(Uri(scheme: 'tel', path: phone.trim()));
 }
+
+/// Opens a WhatsApp chat with [phone] (international digits, e.g.
+/// 962770600234), optionally with [text] typed in.
+Future<bool> openWhatsapp(String phone, {String text = ''}) {
+  final digits = phone.replaceAll(RegExp(r'\D'), '');
+  if (digits.isEmpty) return Future.value(false);
+  final uri = Uri.https('wa.me', '/$digits', {if (text.isNotEmpty) 'text': text});
+  return launchUrl(uri, mode: LaunchMode.externalApplication);
+}
+
+/// Opens Waze navigation to the point (the app if installed, else the web).
+Future<bool> openWaze({required double lat, required double lng}) {
+  final uri = Uri.https('waze.com', '/ul', {'ll': '$lat,$lng', 'navigate': 'yes'});
+  return launchUrl(uri, mode: LaunchMode.externalApplication);
+}

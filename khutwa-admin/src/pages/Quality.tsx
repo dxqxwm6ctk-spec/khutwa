@@ -1,144 +1,196 @@
+import { useState } from 'react';
+import { IconMoodCheck, IconStarFilled } from '@tabler/icons-react';
 import { useLang } from '../i18n/LangContext';
-import { PageHeader } from '../components/PageHeader';
-import { severityCardColor, severityTagColor } from '../lib/statusColors';
-import { useRange } from '../lib/useRange';
+import { useToast } from '../components/ToastContext';
+import { useRange, type Range } from '../lib/useRange';
 import { useApi } from '../lib/useApi';
-import { fetchInsights } from '../lib/adminApi';
-import type { Severity } from '../types';
+import { fetchInsights, fetchSettings, updateSettings } from '../lib/adminApi';
+import { bookingRef, dayMonth, int } from '../lib/format';
+import { followUpKey, followUpState, openFollowUps, type FollowUpState } from '../lib/followUps';
+import { Button, Card, Delta, ErrorBanner, Kpi, KpiStrip, Page, PageHeader, Pill, Segmented, Skeleton } from '../components/ui';
+import type { ApiSettings } from '../types';
 
-const severityLabelKey = { high: 'sevHigh', med: 'sevMed', low: 'sevLow' } as const;
-const severityFor = (stars: number): Severity => (stars <= 1 ? 'high' : stars === 2 ? 'med' : 'low');
+const rangeDays: Record<Range, number> = { week: 7, month: 30, quarter: 90 };
 
+/** "+0.4" / "−1.2", with a proper minus sign. */
+const signed = (n: number, digits = 1) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(digits)}`;
+
+/**
+ * F · Quality: rating, punctuality, returning patients and cancellations;
+ * the rating distribution; and ratings of 3 stars or fewer to follow up
+ * ("Escalate" / "Handled", shared via the settings store).
+ */
 export function Quality() {
-  const { t, pick, num, pct, lang } = useLang();
+  const { pick, isAr } = useLang();
+  const { showToast } = useToast();
   const { range, setRange } = useRange();
-  const { data: insights, loading, error } = useApi(() => fetchInsights(range), [range]);
-  const q = insights?.quality;
-  const ratingDist = q?.ratingDist ?? [];
-  const lowReviews = q?.lowReviews ?? [];
+  const { data: insights, loading, error, reload } = useApi(() => fetchInsights(range), [range]);
+  const { data: saved } = useApi(fetchSettings);
+  // Changes made here, shown at once on top of what the server returned.
+  const [edits, setEdits] = useState<ApiSettings>({});
+  const settings: ApiSettings = { ...saved, ...edits };
 
-  const qualityKpis = q
-    ? [
-        {
-          label: pick(['متوسط التقييم', 'Average rating']),
-          value: q.reviewCount ? num(q.avgRating.toFixed(1)) : '—',
-          meta: pick([`من ${num(q.reviewCount)} تقييم${q.avgRatingPrev ? ` — الفترة السابقة ${num(q.avgRatingPrev.toFixed(1))}` : ''}`, `from ${q.reviewCount} reviews${q.avgRatingPrev ? ` — previous period ${q.avgRatingPrev.toFixed(1)}` : ''}`]),
-          colorful: true,
-        },
-        {
-          label: pick(['الوصول في الموعد', 'On-time arrival']),
-          value: q.arrivedCount ? pct(q.onTimePct) : '—',
-          meta: pick([`خلال ١٠ دقائق من الموعد — ${num(q.arrivedCount)} زيارة`, `within 10 min of the slot — ${q.arrivedCount} visits`]),
-          colorful: false,
-        },
-        {
-          label: pick(['مرضى عائدون', 'Returning patients']),
-          value: pct(q.repeatPct),
-          meta: pick(['أكثر من جلسة مكتملة', 'more than one completed session']),
-          colorful: true,
-        },
-        {
-          label: pick(['نسبة الإلغاء', 'Cancellation rate']),
-          value: pct(q.cancelPct),
-          meta: pick(['ألغاها المريض', 'cancelled by the patient']),
-          colorful: false,
-        },
-      ]
-    : [];
+  const q = insights?.quality;
+  const done = insights?.kpis.find((k) => k.key === 'done')?.value ?? 0;
+  const open = q ? openFollowUps(q.lowReviews, settings) : [];
+  const maxCount = Math.max(1, ...(q?.ratingDist ?? []).map((d) => d.count));
+
+  const mark = async (appointmentId: string, state: FollowUpState | '') => {
+    const key = followUpKey(appointmentId);
+    const prev = settings[key] ?? '';
+    setEdits((s) => ({ ...s, [key]: state }));
+    try {
+      await updateSettings({ [key]: state });
+      if (state === 'resolved') {
+        showToast(pick(['أُغلقت المتابعة', 'Follow-up closed']), { action: { label: pick(['تراجع', 'Undo']), onClick: () => void mark(appointmentId, prev as FollowUpState | '') } });
+      } else if (state === 'escalated') {
+        showToast(pick(['صُعّد التقييم للمراجعة', 'Rating escalated for review']));
+      }
+    } catch {
+      setEdits((s) => ({ ...s, [key]: prev }));
+      showToast(pick(['تعذّر الحفظ — تحقّق من الاتصال', 'Could not save — check your connection']), { tone: 'error' });
+    }
+  };
+
+  const pts = (cur: number, prev: number | null) => (prev === null ? null : Math.round((cur - prev) * 10) / 10);
+  const onTimeDelta = q ? pts(q.onTimePct, q.onTimePctPrev) : null;
+  const cancelDelta = q ? pts(q.cancelPct, q.cancelPctPrev) : null;
+  const ratingDelta = q && q.avgRatingPrev ? Math.round((q.avgRating - q.avgRatingPrev) * 100) / 100 : null;
+  const dir = (n: number | null) => (!n ? 'flat' : n > 0 ? 'up' : 'down') as 'up' | 'down' | 'flat';
+  const sk = <Skeleton className="mt-2 h-7 w-20" />;
 
   return (
-    <div className="animate-scIn flex flex-1 min-h-0 flex-col">
-      <PageHeader title={t('titleQuality')} subtitle={t('subQuality')} range={range} onRangeChange={setRange} />
-      <div className="flex-1 min-h-0 overflow-y-auto px-[30px] pt-[26px] pb-10">
-        <div className="flex flex-col gap-[18px]">
-          {loading ? <div className="text-sm text-[#6B807C]">Loading…</div> : null}
-          {error ? <div className="rounded-xl bg-[#FBEEEC] px-3 py-2 text-[12.5px] text-[#B3392F]">{error}</div> : null}
-          <div className="grid grid-cols-4 gap-4">
-            {qualityKpis.map((k) => (
-              <div key={k.label} className="flex flex-col gap-[9px] rounded-[20px] border border-[#E8E0D5] bg-white p-[19px]">
-                <div className="text-[12.5px] text-[#6B807C]">{k.label}</div>
-                <div
-                  className="text-[27px] font-semibold leading-none tracking-[-.7px]"
-                  style={{ color: k.colorful ? '#0E5F55' : '#14312C' }}
-                >
-                  {k.value}
-                </div>
-                <div className="text-[11.5px] font-light leading-[1.55] text-[#93A29F]">{k.meta}</div>
-              </div>
-            ))}
-          </div>
+    <Page gap="gap-5">
+      <PageHeader title={pick(['الجودة', 'Quality'])} subtitle={pick([`آخر ${rangeDays[range]} يوماً`, `Last ${rangeDays[range]} days`])}>
+        <Segmented
+          value={range}
+          onChange={setRange}
+          options={[
+            { value: 'week', label: pick(['7 أيام', '7 days']) },
+            { value: 'month', label: pick(['30 يوماً', '30 days']) },
+            { value: 'quarter', label: pick(['90 يوماً', '90 days']) },
+          ]}
+        />
+      </PageHeader>
+      {error ? <ErrorBanner message={error} onRetry={reload} /> : null}
 
-          <div className="grid items-start gap-[18px] grid-cols-2">
-            <div className="flex flex-col gap-[17px] rounded-[22px] border border-[#E8E0D5] bg-white p-[21px]">
-              <div className="text-[16.5px] font-semibold">{t('ratingDist')}</div>
-              <div className="flex flex-col gap-[11px]">
-                {ratingDist.map((rd) => {
-                  const color = rd.stars >= 4 ? '#0E5F55' : rd.stars === 3 ? '#9A7B1F' : '#C7622F';
-                  return (
-                    <div key={rd.stars} className="flex items-center gap-3">
-                      <div className="flex w-[38px] shrink-0 items-center gap-1 text-[#C9A227]">
-                        <span className="text-[12.5px] font-semibold">{num(rd.stars)}</span>
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />
-                        </svg>
-                      </div>
-                      <div className="h-[9px] flex-1 overflow-hidden rounded-full bg-[#F1EBE1]">
-                        <div className="h-full rounded-full" style={{ width: `${rd.pct}%`, background: color }} />
-                      </div>
-                      <div className="w-[46px] shrink-0 text-end text-xs font-medium text-[#6B807C]">{num(rd.count)}</div>
-                    </div>
-                  );
-                })}
-              </div>
+      <KpiStrip>
+        <Kpi
+          label={pick(['متوسط التقييم', 'Average rating'])}
+          value={q ? (q.reviewCount ? q.avgRating.toFixed(1) : '—') : sk}
+          foot={
+            q ? (
+              <Delta dir={dir(ratingDelta)} good={(ratingDelta ?? 0) >= 0} text={ratingDelta === null ? pick(['لا مقارنة', 'No comparison']) : signed(ratingDelta, 2)} suffix={ratingDelta === null ? undefined : pick(['عن الفترة السابقة', 'vs previous period'])} />
+            ) : null
+          }
+        />
+        <Kpi
+          label={pick(['الوصول في الوقت', 'On-time arrival'])}
+          value={q ? (q.arrivedCount ? `${Math.round(q.onTimePct)}%` : '—') : sk}
+          foot={
+            q ? (
+              <Delta
+                dir={dir(onTimeDelta)}
+                good={(onTimeDelta ?? 0) >= 0}
+                text={pick(['خلال 10 دقائق', 'Within 10 min'])}
+                suffix={onTimeDelta === null ? undefined : pick([`· ${signed(onTimeDelta)} نقطة`, `· ${signed(onTimeDelta)} pts`])}
+              />
+            ) : null
+          }
+        />
+        <Kpi
+          label={pick(['مرضى عائدون', 'Returning patients'])}
+          value={q ? `${Math.round(q.repeatPct)}%` : sk}
+          foot={q ? <Delta dir="flat" text={pick(['حجزوا أكثر من جلسة', 'Booked more than one session'])} /> : null}
+        />
+        <Kpi
+          label={pick(['نسبة الإلغاء', 'Cancellation rate'])}
+          value={q ? `${q.cancelPct}%` : sk}
+          foot={
+            q ? (
+              <Delta
+                dir={dir(cancelDelta)}
+                good={(cancelDelta ?? 0) <= 0}
+                text={cancelDelta === null ? pick(['لا مقارنة', 'No comparison']) : pick([`${signed(cancelDelta)} نقطة`, `${signed(cancelDelta)} pts`])}
+              />
+            ) : null
+          }
+        />
+      </KpiStrip>
+
+      <div className="grid items-start gap-5 wide:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Card className="flex flex-col gap-3 px-5 py-[18px]">
+          <span className="text-base font-semibold">{pick(['توزيع التقييمات', 'Rating distribution'])}</span>
+          {loading && !q ? Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-3 w-full" />) : null}
+          {(q?.ratingDist ?? []).map((d) => (
+            <div key={d.stars} className="grid grid-cols-[36px_1fr_52px] items-center gap-2.5 text-[13px]">
+              <span className="flex items-center gap-[3px]">
+                {d.stars}
+                <IconStarFilled size={12} className="text-clay" />
+              </span>
+              <span className="flex h-2.5 overflow-hidden rounded-[3px] bg-surface-sunken">
+                <span className={d.stars <= 3 ? 'bg-warning-bar' : 'bg-accent'} style={{ width: `${(d.count / maxCount) * 100}%` }} />
+              </span>
+              <span className="text-ink-2">{int(d.count)}</span>
             </div>
+          ))}
+          {q ? (
+            <span className="border-t border-surface-sunken pt-2.5 text-[13px] text-ink-2">
+              {pick([
+                `${int(q.reviewCount)} تقييماً${done ? ` · ${Math.round((q.reviewCount / done) * 100)}% من الجلسات المكتملة` : ''}`,
+                `${int(q.reviewCount)} ratings${done ? ` · ${Math.round((q.reviewCount / done) * 100)}% of completed sessions` : ''}`,
+              ])}
+            </span>
+          ) : null}
+        </Card>
 
-            <div className="flex flex-col gap-4 rounded-[22px] border border-[#E8E0D5] bg-white p-[21px]">
-              <div className="flex items-center justify-between gap-3">
-                <div className="text-[16.5px] font-semibold">{t('complaints')}</div>
-                <div className="rounded-full bg-[#F8E7DB] px-[10px] py-1 text-[11.5px] font-semibold text-[#C7622F]">
-                  {num(lowReviews.length)}
-                </div>
-              </div>
-              <div className="flex flex-col gap-[10px]">
-                {lowReviews.map((r) => {
-                  const severity = severityFor(r.stars);
-                  const card = severityCardColor(severity);
-                  const tag = severityTagColor(severity);
-                  return (
-                    <div key={r.appointmentId} className="flex flex-col gap-[9px] rounded-[18px] border p-[15px]" style={{ background: card.bg, borderColor: card.bd }}>
-                      <div className="flex items-start gap-[11px]">
-                        <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                          <div className="text-[13.5px] font-semibold">
-                            {r.therapist} — {num(r.stars)}★
-                          </div>
-                          <div className="text-[11.5px] font-light text-[#93A29F]">
-                            {r.patient} · {new Date(r.createdAt).toLocaleDateString(lang === 'ar' ? 'ar-JO' : 'en-GB')} · #{r.appointmentId.slice(0, 8).toUpperCase()}
-                          </div>
-                        </div>
-                        <div className="shrink-0 rounded-full px-[10px] py-[5px] text-[11px] font-semibold" style={{ background: tag.bg, color: tag.fg }}>
-                          {t(severityLabelKey[severity])}
-                        </div>
-                      </div>
-                      <div className="text-[12.5px] font-light leading-[1.7] text-[#4F6663]">{pick([r.textAr, r.textEn])}</div>
-                    </div>
-                  );
-                })}
-                {lowReviews.length === 0 ? (
-                  <div className="animate-fadeIn flex flex-col items-center gap-[10px] px-5 py-12 text-center">
-                    <div className="flex h-[52px] w-[52px] items-center justify-center rounded-[17px] bg-[#E3EDE9] text-[#0E5F55]">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M20 6L9 17l-5-5" />
-                      </svg>
-                    </div>
-                    <div className="text-[14.5px] font-semibold">{t('noComplaints')}</div>
-                    <div className="max-w-[250px] text-[12.5px] font-light leading-[1.6] text-[#6B807C]">{t('noComplaintsBody')}</div>
+        <Card className="flex flex-col px-5 py-[18px]">
+          <div className="flex items-center justify-between gap-3 pb-1.5">
+            <span className="text-base font-semibold">
+              {pick(['تقييمات للمتابعة', 'Ratings to follow up'])} <span className="text-sm font-normal text-ink-2">{pick(['(3 نجوم أو أقل)', '(3 stars or fewer)'])}</span>
+            </span>
+            {q ? <span className="text-[13px] text-ink-2">{pick([`${open.length} مفتوحة`, `${open.length} open`])}</span> : null}
+          </div>
+          {loading && !q ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="my-4 h-10 w-full" />) : null}
+          {open.map((r) => {
+            const escalated = followUpState(settings, r.appointmentId) === 'escalated';
+            return (
+              <div key={r.appointmentId} className="flex flex-col gap-3 border-b border-surface-sunken py-3.5 last:border-0 wide:flex-row wide:items-start wide:gap-3.5">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px]">
+                    <span className="tracking-[1px] text-clay" dir="ltr" aria-label={pick([`${r.stars} من 5`, `${r.stars} of 5`])}>
+                      {'★'.repeat(r.stars) + '☆'.repeat(5 - r.stars)}
+                    </span>
+                    <span className="text-sm font-semibold">{r.patient}</span>
+                    <span className="text-ink-3">
+                      {pick(['عن', 'about'])} {r.therapist} · {dayMonth(r.createdAt, isAr)}
+                    </span>
+                    <span dir="ltr" className="font-mono text-xs text-ink-3">
+                      {bookingRef(r.appointmentId)}
+                    </span>
+                    {escalated ? <Pill tone="error">{pick(['مُصعّد', 'Escalated'])}</Pill> : null}
                   </div>
-                ) : null}
+                  <span className="text-sm leading-relaxed">{(isAr ? r.textAr : r.textEn) || r.textAr || r.textEn || pick(['بدون تعليق', 'No comment'])}</span>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <Button size={36} disabled={escalated} onClick={() => void mark(r.appointmentId, 'escalated')}>
+                    {pick(['تصعيد', 'Escalate'])}
+                  </Button>
+                  <Button size={36} variant="primary" onClick={() => void mark(r.appointmentId, 'resolved')}>
+                    {pick(['تمت المعالجة', 'Handled'])}
+                  </Button>
+                </div>
               </div>
+            );
+          })}
+          {q && open.length === 0 ? (
+            <div className="mt-1 flex items-center gap-2.5 rounded-[10px] border border-dashed border-line-strong p-3.5 text-sm text-ink-2">
+              <IconMoodCheck size={20} stroke={1.8} className="shrink-0" />
+              {pick(['لا تقييمات منخفضة تحتاج متابعة. نعلمك عند وصول أي تقييم 3 نجوم أو أقل.', 'No low ratings to follow up. Any rating of 3 stars or fewer will show up here.'])}
             </div>
-          </div>
-        </div>
+          ) : null}
+        </Card>
       </div>
-    </div>
+    </Page>
   );
 }

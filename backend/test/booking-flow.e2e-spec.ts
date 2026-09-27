@@ -23,11 +23,16 @@ describe('Booking lifecycle (e2e)', () => {
   beforeAll(async () => {
     assertTestDatabase();
     await resetBookings(prisma);
+    // These tests book up to a few weeks out; the window test sets its own.
+    await prisma.platformSetting.create({ data: { key: 'booking_window_days', value: '30' } });
     app = await createApp();
     patient = await login(app, PHONES.patient, 'PATIENT');
     therapist = await login(app, PHONES.therapist, 'THERAPIST');
     admin = await login(app, PHONES.admin);
-    planId = (await http().get('/api/exercises?kind=HOME_PLAN').set(therapist.auth).expect(200)).body[0].id;
+    const library = (await http().get('/api/exercises?kind=HOME_PLAN').set(therapist.auth).expect(200)).body;
+    planId = library[0].id;
+    // The library is grouped by body area for the picker.
+    expect(new Set(library.map((e: { category: string }) => e.category))).toEqual(new Set(['KNEE', 'BACK', 'SHOULDER', 'NECK', 'BALANCE', 'GENERAL']));
   });
 
   /** Accepts, arrives, starts and closes [id] as the therapist. */
@@ -85,9 +90,17 @@ describe('Booking lifecycle (e2e)', () => {
     const done = await http()
       .patch(`/api/appointments/${id}/wrap-up`)
       .set(therapist.auth)
-      .send({ homePlanSelected: [planId], paymentCollection: 'CASH' })
+      .send({
+        homePlanSelected: [planId],
+        homePlanDoses: [{ exerciseId: planId, sets: 4, reps: 12, holdSeconds: 20, timesPerDay: 2 }],
+        paymentCollection: 'CASH',
+      })
       .expect(200);
     expect(done.body.status).toBe('DONE');
+    // The therapist's dose is kept with the plan (a hold time replaces reps).
+    expect(done.body.homePlanItems).toEqual([
+      expect.objectContaining({ exerciseId: planId, sets: 4, reps: null, holdSeconds: 20, timesPerDay: 2 }),
+    ]);
 
     // Cash went to the therapist, who now owes Khutwa the commission.
     const fee = created.body.fee as number;
@@ -105,6 +118,12 @@ describe('Booking lifecycle (e2e)', () => {
       commissionThisMonth: Math.round((fee * 22) / 100),
       netThisMonth: fee + 3 - Math.round((fee * 22) / 100),
     });
+    // A past month has none of it, but the owed balance is still current.
+    const past = await http().get('/api/earnings/summary?month=2020-01').set(therapist.auth).expect(200);
+    expect(past.body).toMatchObject({ month: '2020-01', sessionsThisMonth: 0, owedToPlatform: summary.body.owedToPlatform });
+    expect((await http().get('/api/earnings?month=2020-01').set(therapist.auth).expect(200)).body).toHaveLength(0);
+    expect((await http().get(`/api/earnings?month=${summary.body.month}`).set(therapist.auth).expect(200)).body).toHaveLength(1);
+    await http().get('/api/earnings/summary?month=soon').set(therapist.auth).expect(400);
 
     await http().post(`/api/appointments/${id}/review`).set(patient.auth).send({ stars: 5, textAr: 'ممتاز', textEn: 'Great' }).expect(201);
     await http().post(`/api/appointments/${id}/review`).set(patient.auth).send({ stars: 5, textAr: 'x', textEn: 'x' }).expect(400);
@@ -227,10 +246,100 @@ describe('Booking lifecycle (e2e)', () => {
     await http().post('/api/admin/zones').set(admin.auth).send({ nameAr: own.areaAr, nameEn: 'dup' }).expect(409);
   });
 
+  it('lets a therapist upload verification documents that only admins can open', async () => {
+    const applicant = await login(app, PHONES.unapprovedTherapist, 'THERAPIST');
+    await prisma.therapistProfile.update({ where: { userId: applicant.userId }, data: { verificationStage: 'DOCS_MISSING' } });
+    const pdf = Buffer.from('%PDF-1.4\n%licence\n');
+
+    const doc = await http()
+      .post('/api/therapists/me/documents')
+      .set(applicant.auth)
+      .field('kind', 'LICENSE')
+      .attach('file', pdf, { filename: 'رخصة.pdf', contentType: 'application/pdf' })
+      .expect(201);
+    expect(doc.body).toMatchObject({ kind: 'LICENSE', name: 'رخصة.pdf', sizeBytes: pdf.length });
+    expect(doc.body).not.toHaveProperty('data');
+    await http().post('/api/therapists/me/documents').set(applicant.auth).field('kind', 'PASSPORT')
+      .attach('file', pdf, { filename: 'x.pdf', contentType: 'application/pdf' }).expect(400);
+    await http().post('/api/therapists/me/documents').set(patient.auth).field('kind', 'ID')
+      .attach('file', pdf, { filename: 'x.pdf', contentType: 'application/pdf' }).expect(403);
+
+    // Uploading moves a "documents missing" application back to review.
+    const queue = await http().get('/api/admin/verification-queue').set(admin.auth).expect(200);
+    const app1 = queue.body.find((a: { userId: string }) => a.userId === applicant.userId);
+    expect(app1.verificationStage).toBe('REVIEW');
+    expect(app1.documents).toEqual([expect.objectContaining({ id: doc.body.id, kind: 'LICENSE' })]);
+
+    const link = await http().post(`/api/admin/documents/${doc.body.id}/link`).set(admin.auth).expect(201);
+    const file = await http().get(link.body.url).expect(200);
+    expect(Buffer.compare(file.body as Buffer, pdf)).toBe(0);
+    await http().post(`/api/admin/documents/${doc.body.id}/link`).set(applicant.auth).expect(403);
+    await http().post(`/api/therapists/me/documents/${doc.body.id}/link`).set(therapist.auth).expect(404);
+    await http().post(`/api/therapists/me/documents/${doc.body.id}/link`).set(applicant.auth).expect(201);
+
+    expect((await http().get('/api/therapists/me/documents').set(applicant.auth).expect(200)).body).toHaveLength(1);
+    await http().delete(`/api/therapists/me/documents/${doc.body.id}`).set(therapist.auth).expect(404);
+    await http().delete(`/api/therapists/me/documents/${doc.body.id}`).set(applicant.auth).expect(200);
+    await prisma.therapistProfile.update({ where: { userId: applicant.userId }, data: { verificationStage: 'NEW' } });
+  });
+
+  it('lets admins set how far ahead patients can book', async () => {
+    await setSetting({ booking_window_days: '7' });
+    expect((await http().get('/api/config').expect(200)).body.bookingDays).toBe(7);
+    // The support line defaults to Khutwa's number, as digits for wa.me.
+    expect((await http().get('/api/config').expect(200)).body.supportWhatsapp).toBe('962770600234');
+    await book(at(12, 9)).expect(400);
+
+    await setSetting({ booking_window_days: '14' });
+    expect((await http().get('/api/config').expect(200)).body.bookingDays).toBe(14);
+    const far = await book(at(12, 9)).expect(201);
+    await http().patch(`/api/appointments/${far.body.id}/reschedule`).set(patient.auth).send({ scheduledAt: at(20, 9) }).expect(400);
+
+    await setSetting({ booking_window_days: '30' });
+    await http().patch(`/api/appointments/${far.body.id}/cancel`).set(patient.auth).send({}).expect(200);
+  });
+
+  it('lets admins set when commission falls due, and flags what is overdue', async () => {
+    const { body } = await book(at(11, 9)).expect(201);
+    expect((await completeVisit(body.id)).status).toBe(200);
+    const commission = await prisma.commission.findUniqueOrThrow({ where: { appointmentId: body.id } });
+
+    await setSetting({ commission_due_days: '5' });
+    let finance = (await http().get('/api/admin/finance').set(admin.auth).expect(200)).body;
+    expect(finance.dueDays).toBe(5);
+    let row = finance.therapists.find((t: { therapistId: string }) => t.therapistId === therapist.userId);
+    expect(row.overdue).toBe(0);
+
+    // Ten days later it is past a 5-day deadline.
+    await prisma.commission.update({ where: { id: commission.id }, data: { createdAt: new Date(Date.now() - 10 * 86400000) } });
+    finance = (await http().get('/api/admin/finance').set(admin.auth).expect(200)).body;
+    row = finance.therapists.find((t: { therapistId: string }) => t.therapistId === therapist.userId);
+    expect(row.overdue).toBeGreaterThanOrEqual(commission.amount);
+    expect(finance.totals.overdueAmount).toBeGreaterThanOrEqual(commission.amount);
+    const summary = (await http().get('/api/earnings/summary').set(therapist.auth).expect(200)).body;
+    expect(summary).toMatchObject({ dueDays: 5 });
+    expect(summary.overdueAmount).toBeGreaterThanOrEqual(commission.amount);
+    expect(new Date(summary.nextDueAt).getTime()).toBeLessThan(Date.now());
+
+    // A longer deadline makes it current again.
+    await setSetting({ commission_due_days: '30' });
+    row = (await http().get('/api/admin/finance').set(admin.auth).expect(200)).body.therapists.find(
+      (t: { therapistId: string }) => t.therapistId === therapist.userId,
+    );
+    expect(row.overdue).toBe(0);
+    await http().post(`/api/admin/commissions/entry/${commission.id}/settle`).set(admin.auth).expect(201);
+    await setSetting({ commission_due_days: '14' });
+  });
+
   it('manages the dashboard team and revokes access at once', async () => {
     const phone = '+962791112233';
     await prisma.user.deleteMany({ where: { phone } });
-    await http().post('/api/admin/team').set(admin.auth).send({ name: 'Ops Person', phone: '0791112233' }).expect(201);
+    const added = await http()
+      .post('/api/admin/team')
+      .set(admin.auth)
+      .send({ name: 'موظف العمليات', nameEn: 'Ops Person', phone: '0791112233' })
+      .expect(201);
+    expect(added.body.nameEn).toBe('Ops Person');
     await http().post('/api/admin/team').set(admin.auth).send({ name: 'Patient', phone: PHONES.patient }).expect(409);
 
     const member = await login(app, phone);
@@ -279,7 +388,7 @@ describe('Booking lifecycle (e2e)', () => {
     expect(uploaded.body).toMatchObject({ titleEn: 'X-ray', kind: 'IMAGE', sizeBytes: png.length });
     expect(uploaded.body).not.toHaveProperty('data');
 
-    // Wrong type, too big, and the therapist can't upload.
+    // Wrong type, too big, and the therapist can't upload before accepting.
     await http().post(`/api/appointments/${body.id}/files`).set(patient.auth)
       .attach('file', Buffer.from('<svg/>'), { filename: 'x.svg', contentType: 'image/svg+xml' }).expect(400);
     await http().post(`/api/appointments/${body.id}/files`).set(patient.auth)
@@ -303,6 +412,18 @@ describe('Booking lifecycle (e2e)', () => {
 
     await http().delete(`/api/appointments/${body.id}/files/${uploaded.body.id}`).set(therapist.auth).expect(404);
     await http().delete(`/api/appointments/${body.id}/files/${uploaded.body.id}`).set(patient.auth).expect(200);
+
+    // Once accepted, the therapist can attach a report the patient can open.
+    await http().patch(`/api/appointments/${body.id}/accept`).set(therapist.auth).expect(200);
+    const report = await http()
+      .post(`/api/appointments/${body.id}/files`)
+      .set(therapist.auth)
+      .attach('file', Buffer.from('%PDF-1.4\n'), { filename: 'report.pdf', contentType: 'application/pdf' })
+      .expect(201);
+    expect(report.body).toMatchObject({ kind: 'PDF', uploadedById: therapist.userId });
+    await http().post(`/api/appointments/${body.id}/files/${report.body.id}/link`).set(patient.auth).expect(201);
+    await http().delete(`/api/appointments/${body.id}/files/${report.body.id}`).set(patient.auth).expect(404);
+    await http().delete(`/api/appointments/${body.id}/files/${report.body.id}`).set(therapist.auth).expect(200);
   });
 
   it('never double-books a slot, even under concurrent requests', async () => {
@@ -428,18 +549,46 @@ describe('Booking lifecycle (e2e)', () => {
     const insights = await http().get('/api/admin/insights?range=month').set(admin.auth).expect(200);
     const gmv = insights.body.kpis.find((k: { key: string }) => k.key === 'gmv');
     expect(gmv.value).toBeGreaterThan(0);
-    expect(insights.body.chart).toHaveLength(12);
+    // One bar per day for the month.
+    expect(insights.body.chart).toHaveLength(30);
     expect(insights.body.quality.reviewCount).toBeGreaterThanOrEqual(1);
+    const done = insights.body.kpis.find((k: { key: string }) => k.key === 'done');
+    expect(done.value).toBeGreaterThan(0);
+    const commission = insights.body.kpis.find((k: { key: string }) => k.key === 'commission');
+    expect(commission.value).toBe(insights.body.takeRate.revenue);
 
     expect(insights.body.takeRate.revenue).toBeGreaterThan(0);
 
     const finance = await http().get('/api/admin/finance').set(admin.auth).expect(200);
     const owedBefore = finance.body.therapists.find((t: { therapistId: string }) => t.therapistId === therapist.userId);
     expect(owedBefore.owed).toBeGreaterThan(0);
+    expect(owedBefore.oldestOwedAt).toBeTruthy();
+
+    // Month view: the ledger and period figures cover that month only.
+    const now = new Date(Date.now() + 3 * 3600_000); // Amman
+    const month = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+    const monthly = await http().get(`/api/admin/finance?month=${month}`).set(admin.auth).expect(200);
+    expect(monthly.body.period.sessions).toBeGreaterThan(0);
+    expect(monthly.body.period.commission).toBeGreaterThan(0);
+    expect(monthly.body.period.collected).toBeGreaterThan(monthly.body.period.commission);
+    const empty = await http().get('/api/admin/finance?month=2020-01').set(admin.auth).expect(200);
+    expect(empty.body.recent).toHaveLength(0);
+    expect(empty.body.period.sessions).toBe(0);
+    await http().get('/api/admin/finance?month=2026-13').set(admin.auth).expect(400);
+
+    // A single session can be marked received on its own.
+    const one = finance.body.recent.find((c: { status: string; therapist: { userId: string } }) => c.status === 'PENDING' && c.therapist.userId === therapist.userId);
+    await http().post(`/api/admin/commissions/entry/${one.id}/settle`).set(therapist.auth).expect(403);
+    const single = await http().post(`/api/admin/commissions/entry/${one.id}/settle`).set(admin.auth).expect(201);
+    expect(single.body.status).toBe('SETTLED');
+    const afterOne = (await http().get('/api/admin/finance').set(admin.auth).expect(200)).body.therapists.find(
+      (t: { therapistId: string }) => t.therapistId === therapist.userId,
+    );
+    expect(afterOne.owed).toBe(owedBefore.owed - one.amount);
 
     await http().post(`/api/admin/commissions/${therapist.userId}/settle`).set(therapist.auth).expect(403);
     const settled = await http().post(`/api/admin/commissions/${therapist.userId}/settle`).set(admin.auth).expect(201);
-    expect(settled.body.settledAmount).toBe(owedBefore.owed);
+    expect(settled.body.settledAmount).toBe(afterOne.owed);
     const again = await http().post(`/api/admin/commissions/${therapist.userId}/settle`).set(admin.auth).expect(201);
     expect(again.body.settledCount).toBe(0);
 

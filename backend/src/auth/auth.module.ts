@@ -35,6 +35,6 @@ function jwtSecret(): string {
   ],
   controllers: [AuthController],
   providers: [AuthService, SmsService, WhatsappService, JwtAuthGuard],
-  exports: [AuthService, JwtAuthGuard],
+  exports: [AuthService, JwtAuthGuard, WhatsappService],
 })
 export class AuthModule {}

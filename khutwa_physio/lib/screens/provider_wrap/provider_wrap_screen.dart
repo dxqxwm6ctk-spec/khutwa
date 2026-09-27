@@ -1,167 +1,318 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
+import '../../core/format.dart';
 import '../../l10n/app_localizations.dart';
-import '../../models/visit.dart';
+import '../../models/exercise.dart';
 import '../../state/app_state.dart';
-import '../../theme/colors.dart';
-import '../../widgets/checklist_row.dart';
-import '../../widgets/primary_button.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/k_ui.dart';
+import '../provider_session/provider_session_screen.dart' show painBand;
 
-/// Provider (therapist) post-session wrap-up: session summary, home-plan
-/// checklist, and fee-collection method, then closes the visit. Ported from
-/// khutwa_provider's screens/wrap_screen.dart, pushed at `/provider/wrap`.
-class ProviderWrapScreen extends StatelessWidget {
+/// 23 Close the visit: summary figures, the home-plan picker (search the
+/// library, tick exercises; at least one when the admin requires it), the
+/// fee breakdown and a "received in cash" confirmation with the commission
+/// note, then "Send the plan and close the visit" back to Today. Pushed at
+/// `/provider/wrap`.
+class ProviderWrapScreen extends StatefulWidget {
   const ProviderWrapScreen({super.key});
+
+  @override
+  State<ProviderWrapScreen> createState() => _ProviderWrapScreenState();
+}
+
+class _ProviderWrapScreenState extends State<ProviderWrapScreen> {
+  final _search = TextEditingController();
+
+  /// The body-area chip in the plan picker; null shows every exercise.
+  String? _category;
+  bool _cashReceived = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _search.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _close(AppState app, AppLocalizations t) async {
+    if (app.requireHomePlan && app.planSelected.isEmpty && app.homePlanExercises.isNotEmpty) {
+      app.showToast(t.pickOneExercise);
+      return;
+    }
+    if (!_cashReceived) {
+      app.showToast(t.confirmCashFirst);
+      return;
+    }
+    if (await app.submitWrapUp()) {
+      app.showToast(t.providerTWrap);
+      if (mounted) context.go('/provider/today');
+    }
+  }
+
+  /// The dose editor: sets, reps or a hold in seconds, and times a day.
+  Future<void> _editDose(AppState app, int i) async {
+    final t = AppLocalizations.of(context)!;
+    final e = app.planExercise(i);
+    var d = e.dose;
+    // Exercises with no structured default start from a common dose.
+    d = Dose(
+      sets: d.sets ?? 3,
+      reps: d.holdSeconds == null ? (d.reps ?? 10) : null,
+      holdSeconds: d.holdSeconds,
+      timesPerDay: d.timesPerDay ?? 1,
+    );
+    final saved = await showKSheet<Dose>(
+      context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final hold = d.holdSeconds != null;
+          return KSheet(
+            title: '${t.doseEditorTitle} · ${e.title.pick(app.lang)}',
+            primary: KPrimaryButton(label: t.doseSave, onPressed: () => Navigator.of(ctx).pop(d)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Stepper(label: t.doseSets, value: d.sets!, min: 1, max: 10, onChanged: (v) => setSheet(() => d = d.copyWith(sets: v))),
+                const SizedBox(height: 16),
+                KSegmented<bool>(
+                  segments: [(false, t.doseReps), (true, t.doseHold)],
+                  selected: hold,
+                  onChanged: (h) => setSheet(() => d = h ? d.copyWith(holdSeconds: 30, clearReps: true) : d.copyWith(reps: 10, clearHold: true)),
+                ),
+                const SizedBox(height: 8),
+                hold
+                    ? _Stepper(label: t.doseHold, value: d.holdSeconds!, min: 5, max: 300, step: 5, onChanged: (v) => setSheet(() => d = d.copyWith(holdSeconds: v)))
+                    : _Stepper(label: t.doseReps, value: d.reps!, min: 1, max: 50, onChanged: (v) => setSheet(() => d = d.copyWith(reps: v))),
+                const SizedBox(height: 8),
+                _Stepper(label: t.doseTimesPerDay, value: d.timesPerDay!, min: 1, max: 5, onChanged: (v) => setSheet(() => d = d.copyWith(timesPerDay: v))),
+                const SizedBox(height: 12),
+                Text(d.label.pick(app.lang), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: ctx.k.accentStrong)),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (saved != null) app.setPlanDose(i, saved);
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
-    final arabic = app.isArabic;
-    final mm = app.secs ~/ 60;
-    final exCount = app.protocolExercises.length;
+    final k = context.k;
+    final ar = app.isArabic;
+    final v = app.currentVisit;
     final plan = app.homePlanExercises;
-
-    // Next still-open visit after this one (the current one is closed by
-    // this screen, so skip it and anything already done).
-    final visits = app.todayVisits;
-    final current = app.currentVisit.appointmentId;
-    final nextVisit = visits
-        .where((v) => v.appointmentId != current && v.status != VisitStatus.done)
-        .where((v) => v.scheduledAt != null && app.currentVisit.scheduledAt != null
-            ? v.scheduledAt!.isAfter(app.currentVisit.scheduledAt!)
-            : true)
-        .firstOrNull;
-    final nextLabel = nextVisit == null
-        ? (arabic ? 'لا توجد زيارة تالية اليوم' : 'No further visits today')
-        : '${arabic ? nextVisit.nameAr : nextVisit.nameEn} — ${arabic ? nextVisit.timeAr : nextVisit.timeEn}';
-
-    final wrapRows = [
-      (t.providerWrapDuration, arabic ? '$mm دقيقة' : '$mm minutes'),
-      (t.providerWrapExercises, arabic ? '${app.doneExerciseIdx.length} من $exCount' : '${app.doneExerciseIdx.length} of $exCount'),
-      (t.providerWrapPain, '${app.pain * 2} / 10'),
-      (t.providerWrapNext, nextLabel),
+    final q = _search.text.trim().toLowerCase();
+    final shown = [
+      for (var i = 0; i < plan.length; i++)
+        if ((q.isEmpty || '${plan[i].title.ar} ${plan[i].title.en}'.toLowerCase().contains(q)) &&
+            (_category == null || plan[i].category == _category))
+          i,
     ];
+    final categoryLabels = {
+      'KNEE': t.catKnee,
+      'BACK': t.catBack,
+      'SHOULDER': t.catShoulder,
+      'NECK': t.catNeck,
+      'BALANCE': t.catBalance,
+      'GENERAL': t.catGeneral,
+    };
+    final categories = [for (final c in categoryLabels.keys) if (plan.any((e) => e.category == c)) c];
+    final total = v.amountToCollect;
+    final commission = v.commissionPct == null ? null : total * v.commissionPct! / 100;
 
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 20, 22, 26),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    Widget figure(String value, String label) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: k.ink)),
+                Text(label, style: TextStyle(fontSize: 13, color: k.ink2)),
+              ],
+            ),
+          ),
+        );
+
+    Widget line(String label, int amount, {String? caption}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
             children: [
-              const SizedBox(height: 14),
-              Column(
-                children: [
-                  Container(
-                    width: 78,
-                    height: 78,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: KColors.orange, borderRadius: BorderRadius.circular(26)),
-                    child: const Icon(Icons.check, color: KColors.orangeTint, size: 34),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(t.providerWrapTitle, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
-                  const SizedBox(height: 8),
-                  Text(t.providerWrapSub, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w300, color: KColors.muted, height: 1.7)),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.all(17),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: KColors.cardBorder)),
-                child: Column(
-                  children: [
-                    for (final row in wrapRows) ...[
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(row.$1, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
-                          Text(row.$2, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: KColors.ink)),
-                        ],
-                      ),
-                      if (row != wrapRows.last) const SizedBox(height: 11),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: label, style: TextStyle(fontSize: 15, color: k.ink)),
+                      if (caption != null) TextSpan(text: ' · $caption', style: TextStyle(fontSize: 13, color: k.ink2)),
                     ],
-                  ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 20),
-              Text(t.providerHomePlan, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 12),
-              if (plan.isEmpty) ...[
-                Text(t.providerNoExercises, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: KColors.mutedFaint)),
-                const SizedBox(height: 9),
-              ],
-              for (var i = 0; i < plan.length; i++) ...[
-                ChecklistRow(
-                  boxSize: 22,
-                  title: plan[i].title.pick(app.lang),
-                  meta: plan[i].meta.pick(app.lang),
-                  checked: app.planSelected.contains(i),
-                  onTap: () => app.togglePlanItem(i),
-                ),
-                const SizedBox(height: 9),
-              ],
-              const SizedBox(height: 11),
-              Text(t.providerCollect, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 11),
-              // Cash is the only payment method for now, so there's nothing
-              // to choose — this just reminds the therapist what to collect.
-              _CollectOption(
-                selected: true,
-                title: t.providerCollectCash,
-                meta: t.providerCollectCashMeta(app.currentVisit.amountToCollect),
-              ),
-              const SizedBox(height: 24),
-              PrimaryButton(
-                label: t.providerSendPlan,
-                onPressed: app.wrapUpSubmitting
-                    ? null
-                    : () async {
-                        if (app.requireHomePlan && app.planSelected.isEmpty && app.homePlanExercises.isNotEmpty) {
-                          app.showToast(arabic ? 'اختر تمريناً واحداً على الأقل للخطة المنزلية' : 'Pick at least one home-plan exercise');
-                          return;
-                        }
-                        if (await app.submitWrapUp()) {
-                          app.showToast(t.providerTWrap);
-                          if (context.mounted) context.go('/provider/today');
-                        }
-                      },
-              ),
+              Text(money(amount), style: TextStyle(fontSize: 15, color: k.ink)),
             ],
           ),
+        );
+
+    return Scaffold(
+      appBar: KTopBar(title: t.closeVisitTitle, onBack: () => context.pop()),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(KSpace.screen, 0, KSpace.screen, 24),
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(border: Border.symmetric(horizontal: BorderSide(color: k.line))),
+            child: IntrinsicHeight(
+              child: Row(
+                children: [
+                  figure(t.minutesAbbr((app.secs / 60).round()), t.figDuration),
+                  VerticalDivider(color: k.line, width: 1),
+                  figure('${app.doneExerciseIdx.length}/${app.protocolExercises.length}', t.figExercises),
+                  VerticalDivider(color: k.line, width: 1),
+                  figure('${app.pain}', t.figPain(painBand(t, app.pain))),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(child: Text(t.homePlanTitle, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: k.ink))),
+              if (app.requireHomePlan) Text(t.atLeastOneRequired, style: TextStyle(fontSize: 13, color: k.ink2)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _search,
+            decoration: InputDecoration(
+              hintText: t.searchLibrary,
+              prefixIcon: Icon(TablerIcons.search, size: 20, color: k.ink2),
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+          ),
+          if (categories.length > 1) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                KChoiceChip(label: t.catAll, selected: _category == null, onTap: () => setState(() => _category = null)),
+                for (final c in categories)
+                  KChoiceChip(label: categoryLabels[c]!, selected: _category == c, onTap: () => setState(() => _category = _category == c ? null : c)),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(color: k.surface, borderRadius: BorderRadius.circular(KRadius.lg), border: Border.all(color: k.line)),
+            clipBehavior: Clip.antiAlias,
+            child: Material(
+              color: Colors.transparent,
+              child: Column(
+                children: [
+                  if (plan.isEmpty || shown.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(plan.isEmpty ? t.providerNoExercises : t.noExercisesFound, style: TextStyle(fontSize: 14, color: k.ink3)),
+                    ),
+                  for (var j = 0; j < shown.length; j++)
+                    KCheckRow(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      divider: j < shown.length - 1,
+                      title: plan[shown[j]].title.pick(app.lang),
+                      subtitle: app.planExercise(shown[j]).meta.pick(app.lang),
+                      checked: app.planSelected.contains(shown[j]),
+                      onTap: () => app.togglePlanItem(shown[j]),
+                      trailingWidget: IconButton(
+                        tooltip: t.doseEdit,
+                        onPressed: () => _editDose(app, shown[j]),
+                        icon: Icon(TablerIcons.adjustments, size: 20, color: app.planDoses.containsKey(plan[shown[j]].id) ? k.accentStrong : k.ink3),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(t.feeCollection, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: k.ink)),
+          const SizedBox(height: 10),
+          KCard(
+            child: Column(
+              children: [
+                line(t.sessionFee, v.fee),
+                if (v.transportFee > 0) line(t.transportFee, v.transportFee),
+                if (v.carriedLateFees > 0) line(t.lateFeeLine, v.carriedLateFees),
+                Divider(color: k.lineStrong, height: 20),
+                Row(
+                  children: [
+                    Expanded(child: Text(t.totalDue, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink))),
+                    Text('${money(total)} ${currency(ar)}', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          KCard(
+            selected: _cashReceived,
+            onTap: () => setState(() => _cashReceived = !_cashReceived),
+            child: KCheckRow(
+              padding: EdgeInsets.zero,
+              divider: false,
+              title: t.receivedCash(money(total)),
+              subtitle: commission == null ? null : t.commissionNote('${v.commissionPct}', money(commission)),
+              checked: _cashReceived,
+              onTap: () => setState(() => _cashReceived = !_cashReceived),
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: KStickyBar(
+        action: KPrimaryButton(
+          label: t.sendAndClose,
+          loading: app.wrapUpSubmitting,
+          onPressed: () => _close(app, t),
         ),
       ),
     );
   }
 }
 
-class _CollectOption extends StatelessWidget {
-  final bool selected;
-  final String title;
-  final String meta;
-  const _CollectOption({required this.selected, required this.title, required this.meta});
+/// A label with − / + buttons around a number.
+class _Stepper extends StatelessWidget {
+  const _Stepper({required this.label, required this.value, required this.min, required this.max, required this.onChanged, this.step = 1});
+
+  final String label;
+  final int value;
+  final int min;
+  final int max;
+  final int step;
+  final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected ? KColors.tealTint : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? KColors.teal : KColors.cardBorder, width: 1.5),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: selected ? KColors.teal : KColors.ink)),
-            const SizedBox(height: 4),
-            Text(meta, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: selected ? const Color(0xFF3D5B56) : KColors.mutedFaint)),
-          ],
-        ),
+    final k = context.k;
+    Widget button(IconData icon, int? next) => IconButton.outlined(
+          onPressed: next == null ? null : () => onChanged(next),
+          icon: Icon(icon, size: 20),
+          style: IconButton.styleFrom(side: BorderSide(color: k.lineStrong), fixedSize: const Size(44, 44)),
+        );
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: TextStyle(fontSize: 16, color: k.ink))),
+        button(TablerIcons.minus, value - step >= min ? value - step : null),
+        SizedBox(width: 56, child: Text('$value', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: k.ink))),
+        button(TablerIcons.plus, value + step <= max ? value + step : null),
+      ],
     );
   }
 }
