@@ -662,6 +662,8 @@
   "chooseMonth": "اختر الشهر",
   "monthPayments": "زيارات {month}",
   "noPaymentsInMonth": "لا زيارات مكتملة في هذا الشهر",
+  "commissionDueOn": "تستحق {date}",
+  "commissionOverdue": "متأخرة · {amount}",
   "autoAcceptTitle": "قبول الطلبات تلقائياً",
   "autoAcceptMeta": "للطلبات ضمن منطقتك وتخصصك فقط",
   "rowHours": "ساعات التوفّر",

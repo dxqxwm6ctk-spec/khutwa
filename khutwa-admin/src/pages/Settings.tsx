@@ -11,11 +11,34 @@ import type { ApiZone } from '../types';
 
 // PlatformSetting keys (backend src/config/settings.service.ts has the
 // defaults used until something is saved).
-const pricing: { key: string; label: [string, string]; unit: '%' | 'jod'; def: string; min: number; max: number }[] = [
+type NumberField = { key: string; label: [string, string]; unit: '%' | 'jod' | 'days'; def: string; min: number; max: number; hint?: [string, string] };
+
+const pricing: NumberField[] = [
   { key: 'commission_home_pct', label: ['عمولة الزيارة المنزلية', 'Home-visit commission'], unit: '%', def: '22', min: 0, max: 60 },
   { key: 'commission_online_pct', label: ['عمولة الجلسة عبر الإنترنت', 'Online-session commission'], unit: '%', def: '15', min: 0, max: 60 },
   { key: 'travel_allowance_jod', label: ['رسوم المواصلات', 'Transport fee'], unit: 'jod', def: '3', min: 0, max: 20 },
   { key: 'late_cancel_fee_jod', label: ['رسوم الإلغاء المتأخر', 'Late-cancellation fee'], unit: 'jod', def: '5', min: 0, max: 50 },
+];
+
+const timing: NumberField[] = [
+  {
+    key: 'booking_window_days',
+    label: ['مدة الحجز المسبق', 'Booking window'],
+    unit: 'days',
+    def: '7',
+    min: 1,
+    max: 60,
+    hint: ['كم يوماً للأمام يستطيع المريض الحجز.', 'How many days ahead patients can book.'],
+  },
+  {
+    key: 'commission_due_days',
+    label: ['مهلة دفع العمولة', 'Commission due after'],
+    unit: 'days',
+    def: '14',
+    min: 1,
+    max: 90,
+    hint: ['بعد الجلسة؛ بعدها تظهر العمولة متأخرة للإدارة وللمعالج.', 'After the session; then it shows as overdue to admins and the therapist.'],
+  },
 ];
 
 const policies: { key: string; def: boolean; title: [string, string]; body: [string, string] }[] = [
@@ -34,15 +57,11 @@ export function Settings() {
   const { data: team, reload: reloadTeam } = useApi(fetchTeam);
 
   // Local changes, layered over what the server returned until it catches up.
-  const [priceEdits, setPriceEdits] = useState<Record<string, string>>({});
   const [flagEdits, setFlagEdits] = useState<Record<string, boolean>>({});
   const [zoneEdits, setZoneEdits] = useState<Record<string, boolean>>({});
-  const [saving, setSaving] = useState(false);
   const [newZone, setNewZone] = useState({ ar: '', en: '' });
   const [member, setMember] = useState({ name: '', nameEn: '', phone: '' });
 
-  const saved = (key: string, def: string) => settings?.[key] ?? def;
-  const prices: Record<string, string> = settings ? { ...Object.fromEntries(pricing.map((p) => [p.key, saved(p.key, p.def)])), ...priceEdits } : {};
   const flags: Record<string, boolean> = {
     ...Object.fromEntries(policies.map((p) => [p.key, settings?.[p.key] === undefined ? p.def : settings[p.key] !== 'false'])),
     ...flagEdits,
@@ -50,25 +69,6 @@ export function Settings() {
   const zones: ApiZone[] | null = zonesData?.map((z) => ({ ...z, active: zoneEdits[z.id] ?? z.active })) ?? null;
 
   const failed = (e: unknown) => showToast(e instanceof Error ? e.message : pick(['تعذّر الحفظ — تحقّق من الاتصال', 'Could not save — check your connection']), { tone: 'error' });
-
-  const invalid = pricing.filter((p) => {
-    const n = Number(prices[p.key]);
-    return prices[p.key] === '' || !Number.isFinite(n) || n < p.min || n > p.max;
-  });
-  const dirty = settings !== null && pricing.some((p) => Number(prices[p.key]) !== Number(saved(p.key, p.def)));
-
-  const savePrices = async () => {
-    setSaving(true);
-    try {
-      await updateSettings(Object.fromEntries(pricing.map((p) => [p.key, String(Number(prices[p.key]))])));
-      showToast(pick(['حُفظت الأسعار · تُطبّق على الحجوزات الجديدة', 'Prices saved · they apply to new bookings']));
-      reload();
-    } catch (e) {
-      failed(e);
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const setFlag = async (key: string, on: boolean) => {
     setFlagEdits((f) => ({ ...f, [key]: on }));
@@ -139,40 +139,22 @@ export function Settings() {
 
       <div className="grid items-start gap-5 wide:grid-cols-2">
         <div className="flex flex-col gap-5">
-          <Card className="flex flex-col gap-3.5 px-5 py-[18px]">
-            <span className="text-base font-semibold">{pick(['التسعير والعمولة', 'Pricing & commission'])}</span>
-            <div className="grid grid-cols-2 gap-3">
-              {pricing.map((p) => {
-                const bad = invalid.some((x) => x.key === p.key);
-                return (
-                  <label key={p.key} className="flex flex-col gap-1.5">
-                    <span className="text-[13px] font-medium text-ink-2">{pick(p.label)}</span>
-                    {settings ? (
-                      <span className={`flex h-11 items-center justify-between rounded-control border px-3 focus-within:border-accent ${bad ? 'border-error' : 'border-line-strong'}`}>
-                        <input
-                          inputMode="decimal"
-                          value={prices[p.key] ?? ''}
-                          onChange={(e) => setPriceEdits({ ...priceEdits, [p.key]: e.target.value.replace(/[^\d.]/g, '') })}
-                          className="w-full min-w-0 bg-transparent text-[15px] font-medium outline-none"
-                        />
-                        <span className="text-[13px] text-ink-3">{p.unit === '%' ? '%' : currency(isAr)}</span>
-                      </span>
-                    ) : (
-                      <Skeleton className="h-11 w-full rounded-control" />
-                    )}
-                    {bad ? <span className="text-xs text-error">{pick([`بين ${p.min} و${p.max}`, `Between ${p.min} and ${p.max}`])}</span> : null}
-                  </label>
-                );
-              })}
-            </div>
-            <div className="flex items-center gap-2 text-[13px] text-ink-2">
-              <IconInfoCircle size={16} stroke={1.8} className="shrink-0" />
-              {pick(['تُطبّق على الحجوزات الجديدة فقط.', 'Applies to new bookings only.'])}
-            </div>
-            <Button variant="primary" className="self-start" disabled={!dirty || invalid.length > 0 || saving} onClick={() => void savePrices()}>
-              {saving ? pick(['جارٍ الحفظ…', 'Saving…']) : pick(['حفظ التغييرات', 'Save changes'])}
-            </Button>
-          </Card>
+          <NumberFieldsCard
+            title={pick(['التسعير والعمولة', 'Pricing & commission'])}
+            note={pick(['تُطبّق على الحجوزات الجديدة فقط.', 'Applies to new bookings only.'])}
+            savedToast={pick(['حُفظت الأسعار · تُطبّق على الحجوزات الجديدة', 'Prices saved · they apply to new bookings'])}
+            fields={pricing}
+            settings={settings}
+            onSaved={reload}
+          />
+          <NumberFieldsCard
+            title={pick(['المواعيد والاستحقاق', 'Booking & due dates'])}
+            note={pick(['يُطبّق فوراً: مدة الحجز على البحث والحجز، والمهلة على العمولات المستحقة كلها.', 'Takes effect at once: the window for search and booking, the deadline for all unpaid commission.'])}
+            savedToast={pick(['حُفظت الإعدادات', 'Settings saved'])}
+            fields={timing}
+            settings={settings}
+            onSaved={reload}
+          />
 
           <Card className="flex flex-col px-5 py-[18px]">
             <span className="pb-1.5 text-base font-semibold">{pick(['سياسات التشغيل', 'Operating policies'])}</span>
@@ -273,5 +255,92 @@ export function Settings() {
         </div>
       </div>
     </Page>
+  );
+}
+
+/** A card of numeric settings with its own Save button. */
+function NumberFieldsCard({
+  title,
+  note,
+  savedToast,
+  fields,
+  settings,
+  onSaved,
+}: {
+  title: string;
+  note: string;
+  savedToast: string;
+  fields: NumberField[];
+  settings: Record<string, string> | null;
+  onSaved: () => void;
+}) {
+  const { pick, isAr } = useLang();
+  const { showToast } = useToast();
+  // Local edits, layered over what the server returned.
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+
+  const saved = (f: NumberField) => settings?.[f.key] ?? f.def;
+  const value = (f: NumberField) => edits[f.key] ?? saved(f);
+  const invalid = fields.filter((f) => {
+    const n = Number(value(f));
+    return value(f) === '' || !Number.isFinite(n) || n < f.min || n > f.max || (f.unit === 'days' && !Number.isInteger(n));
+  });
+  const dirty = settings !== null && fields.some((f) => Number(value(f)) !== Number(saved(f)));
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await updateSettings(Object.fromEntries(fields.map((f) => [f.key, String(Number(value(f)))])));
+      showToast(savedToast);
+      onSaved();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : pick(['تعذّر الحفظ — تحقّق من الاتصال', 'Could not save — check your connection']), { tone: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const unit = (f: NumberField) => (f.unit === '%' ? '%' : f.unit === 'jod' ? currency(isAr) : pick(['يوم', 'days']));
+
+  return (
+    <Card className="flex flex-col gap-3.5 px-5 py-[18px]">
+      <span className="text-base font-semibold">{title}</span>
+      <div className="grid grid-cols-2 gap-3">
+        {fields.map((f) => {
+          const bad = invalid.includes(f);
+          return (
+            <label key={f.key} className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-medium text-ink-2">{pick(f.label)}</span>
+              {settings ? (
+                <span className={`flex h-11 items-center justify-between rounded-control border px-3 focus-within:border-accent ${bad ? 'border-error' : 'border-line-strong'}`}>
+                  <input
+                    inputMode={f.unit === 'days' ? 'numeric' : 'decimal'}
+                    value={value(f)}
+                    onChange={(e) => setEdits({ ...edits, [f.key]: e.target.value.replace(f.unit === 'days' ? /\D/g : /[^\d.]/g, '') })}
+                    className="w-full min-w-0 bg-transparent text-[15px] font-medium outline-none"
+                  />
+                  <span className="text-[13px] text-ink-3">{unit(f)}</span>
+                </span>
+              ) : (
+                <Skeleton className="h-11 w-full rounded-control" />
+              )}
+              {bad ? (
+                <span className="text-xs text-error">{pick([`بين ${f.min} و${f.max}`, `Between ${f.min} and ${f.max}`])}</span>
+              ) : f.hint ? (
+                <span className="text-xs leading-normal text-ink-3">{pick(f.hint)}</span>
+              ) : null}
+            </label>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-2 text-[13px] text-ink-2">
+        <IconInfoCircle size={16} stroke={1.8} className="shrink-0" />
+        {note}
+      </div>
+      <Button variant="primary" className="self-start" disabled={!dirty || invalid.length > 0 || saving} onClick={() => void save()}>
+        {saving ? pick(['جارٍ الحفظ…', 'Saving…']) : pick(['حفظ التغييرات', 'Save changes'])}
+      </Button>
+    </Card>
   );
 }

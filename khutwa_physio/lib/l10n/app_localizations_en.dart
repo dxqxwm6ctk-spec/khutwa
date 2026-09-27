@@ -1990,6 +1990,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noPaymentsInMonth => 'No completed visits this month';
 
   @override
+  String commissionDueOn(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String commissionOverdue(String amount) {
+    return 'Overdue · $amount';
+  }
+
+  @override
   String get autoAcceptTitle => 'Accept requests automatically';
 
   @override

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PayoutStatus } from '@prisma/client';
 import { currentMonth, monthRange } from '../config/month';
+import { SettingsService } from '../config/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const WEEKLY_BUCKETS = 6;
@@ -13,7 +14,10 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
  */
 @Injectable()
 export class EarningsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private settings: SettingsService,
+  ) {}
 
   private sessions(therapistId: string, since: Date, until?: Date) {
     return this.prisma.commission.findMany({
@@ -31,15 +35,23 @@ export class EarningsService {
     const chartStart = new Date(now - WEEKLY_BUCKETS * WEEK_MS);
 
     const monthKey = month;
-    const [monthRows, recent, owed] = await Promise.all([
+    const dueDays = await this.settings.commissionDueDays();
+    const overdueBefore = new Date(now - dueDays * 24 * 60 * 60 * 1000);
+    const [monthRows, recent, owed, overdue] = await Promise.all([
       this.sessions(therapistId, range.from, range.to),
       this.sessions(therapistId, chartStart),
       this.prisma.commission.aggregate({
         where: { therapistId, status: PayoutStatus.PENDING },
         _sum: { amount: true },
         _count: { id: true },
+        _min: { createdAt: true },
+      }),
+      this.prisma.commission.aggregate({
+        where: { therapistId, status: PayoutStatus.PENDING, createdAt: { lt: overdueBefore } },
+        _sum: { amount: true },
       }),
     ]);
+    const oldest = owed._min.createdAt;
 
     // Cash taken from patients: fee + transport + any late-cancellation fees
     // collected on the visit (those are passed on to Khutwa in full).
@@ -64,6 +76,10 @@ export class EarningsService {
       averageNetPerSession: monthRows.length ? Math.round((net / monthRows.length) * 100) / 100 : 0,
       owedToPlatform: owed._sum.amount ?? 0,
       owedCount: owed._count.id,
+      // The oldest unpaid commission falls due [dueDays] after its session.
+      dueDays,
+      nextDueAt: oldest ? new Date(oldest.getTime() + dueDays * 24 * 60 * 60 * 1000) : null,
+      overdueAmount: overdue._sum.amount ?? 0,
       weekly,
     };
   }

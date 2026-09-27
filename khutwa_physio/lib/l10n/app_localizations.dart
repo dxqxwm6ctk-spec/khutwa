@@ -3668,6 +3668,18 @@ abstract class AppLocalizations {
   /// **'No completed visits this month'**
   String get noPaymentsInMonth;
 
+  /// No description provided for @commissionDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String commissionDueOn(String date);
+
+  /// No description provided for @commissionOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue · {amount}'**
+  String commissionOverdue(String amount);
+
   /// No description provided for @autoAcceptTitle.
   ///
   /// In en, this message translates to:

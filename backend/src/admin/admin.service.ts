@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { AppointmentStatus, PayoutStatus, Prisma, Role, VerificationStage } from '@prisma/client';
 import { normalizeJordanPhone } from '../auth/auth.service';
 import { monthRange } from '../config/month';
+import { SettingsService } from '../config/settings.service';
 import { DOCUMENT_META_SELECT } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -14,7 +15,10 @@ const ADMIN_APPOINTMENT_INCLUDE = {
 
 @Injectable()
 export class AdminService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private settings: SettingsService,
+  ) {}
 
   async overview() {
     const startOfMonth = new Date();
@@ -90,7 +94,10 @@ export class AdminService {
    */
   async finance(month?: string) {
     const range = month ? monthRange(month) : null;
-    const [byTherapist, recent, owedAgg, receivedAgg, period] = await Promise.all([
+    // A session's commission falls due [dueDays] after it (a setting).
+    const dueDays = await this.settings.commissionDueDays();
+    const overdueBefore = new Date(Date.now() - dueDays * 24 * 60 * 60 * 1000);
+    const [byTherapist, recent, owedAgg, receivedAgg, period, overdueBy] = await Promise.all([
       this.prisma.commission.groupBy({
         by: ['therapistId', 'status'],
         _sum: { amount: true },
@@ -125,7 +132,14 @@ export class AdminService {
         _count: { id: true },
       }),
       range ? this.financePeriod(range) : null,
+      this.prisma.commission.groupBy({
+        by: ['therapistId'],
+        where: { status: PayoutStatus.PENDING, createdAt: { lt: overdueBefore } },
+        _sum: { amount: true },
+        _count: { id: true },
+      }),
     ]);
+    const overdueMap = new Map(overdueBy.map((g) => [g.therapistId, { amount: g._sum.amount ?? 0, count: g._count.id }]));
 
     const names = new Map(
       (
@@ -137,7 +151,19 @@ export class AdminService {
     );
     const therapists = new Map<
       string,
-      { therapistId: string; name: string; phone: string; owed: number; owedCount: number; oldestOwedAt: Date | null; received: number }
+      {
+        therapistId: string;
+        name: string;
+        phone: string;
+        owed: number;
+        owedCount: number;
+        oldestOwedAt: Date | null;
+        /** When the oldest unpaid commission falls due. */
+        nextDueAt: Date | null;
+        overdue: number;
+        overdueCount: number;
+        received: number;
+      }
     >();
     for (const g of byTherapist) {
       const row = therapists.get(g.therapistId) ?? {
@@ -147,12 +173,16 @@ export class AdminService {
         owed: 0,
         owedCount: 0,
         oldestOwedAt: null,
+        nextDueAt: null,
+        overdue: overdueMap.get(g.therapistId)?.amount ?? 0,
+        overdueCount: overdueMap.get(g.therapistId)?.count ?? 0,
         received: 0,
       };
       if (g.status === PayoutStatus.PENDING) {
         row.owed += g._sum.amount ?? 0;
         row.owedCount += g._count.id;
         row.oldestOwedAt = g._min.createdAt;
+        row.nextDueAt = g._min.createdAt && new Date(g._min.createdAt.getTime() + dueDays * 24 * 60 * 60 * 1000);
       } else {
         row.received += g._sum.amount ?? 0;
       }
@@ -167,7 +197,10 @@ export class AdminService {
         owedCount: owedAgg._count.id,
         receivedAmount: receivedAgg._sum.amount ?? 0,
         receivedCount: receivedAgg._count.id,
+        overdueAmount: overdueBy.reduce((s, g) => s + (g._sum.amount ?? 0), 0),
+        overdueCount: overdueBy.reduce((s, g) => s + g._count.id, 0),
       },
+      dueDays,
       period: period && { month, ...period },
     };
   }

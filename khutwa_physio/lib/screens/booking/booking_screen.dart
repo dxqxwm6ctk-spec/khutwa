@@ -71,7 +71,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
     final today = DateTime.now();
     final days = [
-      for (var i = 0; i < AppState.bookingDays; i++) DateTime(today.year, today.month, today.day + i),
+      for (var i = 0; i < app.bookingDays; i++) DateTime(today.year, today.month, today.day + i),
     ];
     final selectedDay = days[app.bookingDayIndex];
     final blocker = app.bookingBlocker;

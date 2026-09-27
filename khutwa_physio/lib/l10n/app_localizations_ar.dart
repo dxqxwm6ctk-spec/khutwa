@@ -1978,6 +1978,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noPaymentsInMonth => 'لا زيارات مكتملة في هذا الشهر';
 
   @override
+  String commissionDueOn(String date) {
+    return 'تستحق $date';
+  }
+
+  @override
+  String commissionOverdue(String amount) {
+    return 'متأخرة · $amount';
+  }
+
+  @override
   String get autoAcceptTitle => 'قبول الطلبات تلقائياً';
 
   @override

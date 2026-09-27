@@ -14,11 +14,9 @@ export const OCCUPYING_STATUSES: AppointmentStatus[] = [
  * these from GET /config so both sides agree on the grid. */
 export const SLOT_TIMES = ['09:00', '10:30', '12:00', '14:00', '16:00', '17:30', '19:00', '20:30'];
 
-/** Days ahead the booking screen offers. */
-export const BOOKING_DAYS = 7;
 
 /**
- * First free slot for each therapist within the booking window, for a
+ * First free slot for each therapist within the next [bookingDays] days, for a
  * patient whose local time is UTC + [utcOffsetMinutes]. A slot is free when a
  * [durationMinutes] visit starting then overlaps no active appointment or
  * blocked period. Returns therapistId -> start (or null when fully booked).
@@ -27,6 +25,7 @@ export async function nextAvailableSlots(
   prisma: Prisma.TransactionClient,
   therapistIds: string[],
   utcOffsetMinutes: number,
+  bookingDays: number,
   durationMinutes = 60,
 ): Promise<Map<string, Date | null>> {
   const result = new Map<string, Date | null>();
@@ -36,7 +35,7 @@ export async function nextAvailableSlots(
   // Local midnight today, as an absolute instant.
   const localNow = new Date(now + offsetMs);
   const dayStart = Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - offsetMs;
-  const windowEnd = new Date(dayStart + BOOKING_DAYS * 24 * 60 * 60 * 1000);
+  const windowEnd = new Date(dayStart + bookingDays * 24 * 60 * 60 * 1000);
 
   const [appointments, blocks] = await Promise.all([
     prisma.appointment.findMany({
@@ -62,7 +61,7 @@ export async function nextAvailableSlots(
   }
 
   const candidates: number[] = [];
-  for (let d = 0; d < BOOKING_DAYS; d++) {
+  for (let d = 0; d < bookingDays; d++) {
     for (const slot of SLOT_TIMES) {
       const [h, m] = slot.split(':').map(Number);
       const start = dayStart + d * 24 * 60 * 60 * 1000 + (h * 60 + m) * 60_000;

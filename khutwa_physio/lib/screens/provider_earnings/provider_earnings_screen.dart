@@ -101,7 +101,16 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(t.khutwaCommission, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink)),
+                        Row(
+                          children: [
+                            Expanded(child: Text(t.khutwaCommission, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: k.ink))),
+                            // When the oldest unpaid commission is due (an admin setting), or how much is late.
+                            if (n('overdueAmount') > 0)
+                              _Badge(label: t.commissionOverdue('${money(n('overdueAmount'))} ${currency(ar)}'), bg: k.errorSoft, fg: k.error)
+                            else if (DateTime.tryParse(summary['nextDueAt'] as String? ?? '') case final due?)
+                              _Badge(label: t.commissionDueOn(dayMonth(due.toLocal(), ar)), bg: k.warningSoft, fg: k.warning),
+                          ],
+                        ),
                         const SizedBox(height: 12),
                         Row(
                           children: [
@@ -346,4 +355,21 @@ class _WeeklyBars extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.label, required this.bg, required this.fg});
+
+  final String label;
+  final Color bg;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(KRadius.pill)),
+        child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: fg)),
+      );
 }

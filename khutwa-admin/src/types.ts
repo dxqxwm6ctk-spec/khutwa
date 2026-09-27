@@ -99,6 +99,11 @@ export interface ApiFinance {
     owedCount: number;
     /** When the oldest unpaid commission was recorded. */
     oldestOwedAt: string | null;
+    /** When the oldest unpaid commission falls due. */
+    nextDueAt: string | null;
+    /** Unpaid commission past its due date. */
+    overdue: number;
+    overdueCount: number;
     received: number;
   }[];
   recent: {
@@ -114,7 +119,9 @@ export interface ApiFinance {
     therapist: { userId: string; user: { name: string } };
     appointment: { scheduledAt: string; patient: { name: string } };
   }[];
-  totals: { owedAmount: number; owedCount: number; receivedAmount: number; receivedCount: number };
+  totals: { owedAmount: number; owedCount: number; receivedAmount: number; receivedCount: number; overdueAmount: number; overdueCount: number };
+  /** Days after a session its commission falls due (a setting). */
+  dueDays: number;
   /** Present when a month was asked for. */
   period: { month: string; sessions: number; collected: number; commission: number; received: number } | null;
 }

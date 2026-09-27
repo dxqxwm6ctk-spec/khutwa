@@ -8,8 +8,6 @@ import { fetchFinance, fetchSettings, settleCommission } from '../lib/adminApi';
 import { amount, currency, dayMonth, dayOffset, int, monthYear, recentMonths, relativeDay } from '../lib/format';
 import { Button, Card, EmptyState, ErrorBanner, Kpi, KpiStrip, Page, PageHeader, Pill, Skeleton } from '../components/ui';
 
-/** Commission unpaid for longer than this is shown as overdue. */
-const OVERDUE_DAYS = 14;
 const LEDGER_STEP = 12;
 
 /**
@@ -30,10 +28,9 @@ export function Finance() {
   const [shown, setShown] = useState(LEDGER_STEP);
 
   const cur = currency(isAr);
-  const ageDays = (iso: string | null) => (iso ? -dayOffset(iso) : 0);
   const therapists = finance?.therapists ?? [];
   const owing = therapists.filter((t) => t.owed > 0);
-  const late = owing.filter((t) => ageDays(t.oldestOwedAt) > OVERDUE_DAYS);
+  const late = owing.filter((t) => t.overdue > 0);
   const lastSettled = (finance?.recent ?? [])
     .map((c) => c.settledAt)
     .filter((d): d is string => !!d)
@@ -88,7 +85,10 @@ export function Finance() {
           unit={finance ? cur : undefined}
           foot={
             <span className="text-[13px] text-ink-3">
-              {pick([`${owing.length} معالجين · ${late.length} متأخرين`, `${owing.length} therapists · ${late.length} overdue`])}
+              {pick([
+                `${owing.length} معالجين · ${late.length} متأخرين · المهلة ${finance?.dueDays ?? '—'} يوماً`,
+                `${owing.length} therapists · ${late.length} overdue · due after ${finance?.dueDays ?? '—'} days`,
+              ])}
             </span>
           }
         />
@@ -127,8 +127,8 @@ export function Finance() {
           {loading && !finance ? Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="my-2.5 h-3.5 w-full" />) : null}
           {finance && therapists.length === 0 ? <span className="py-6 text-center text-sm text-ink-2">{pick(['لا جلسات مكتملة بعد', 'No completed sessions yet'])}</span> : null}
           {therapists.map((t) => {
-            const days = ageDays(t.oldestOwedAt);
-            const overdue = t.owed > 0 && days > OVERDUE_DAYS;
+            const overdue = t.overdue > 0;
+            const daysLate = t.nextDueAt ? -dayOffset(t.nextDueAt) : 0;
             return (
               <div key={t.therapistId} className="flex items-center gap-2.5 border-b border-surface-sunken py-[9px] text-sm last:border-0">
                 <span className="min-w-0 flex-1 truncate">{t.name}</span>
@@ -136,8 +136,10 @@ export function Finance() {
                   {t.owed === 0
                     ? pick(['لا مستحقات', 'Nothing owed'])
                     : overdue
-                      ? pick([`متأخرة ${days} يوماً`, `${days} days overdue`])
-                      : pick([`${t.owedCount} جلسة`, `${t.owedCount} sessions`])}
+                      ? pick([`متأخرة ${daysLate} يوماً`, `${daysLate} days overdue`])
+                      : t.nextDueAt
+                        ? pick([`تستحق ${dayMonth(t.nextDueAt, true)}`, `Due ${dayMonth(t.nextDueAt, false)}`])
+                        : pick([`${t.owedCount} جلسة`, `${t.owedCount} sessions`])}
                 </span>
                 <span className="w-16 text-end font-semibold">{amount(t.owed)}</span>
               </div>

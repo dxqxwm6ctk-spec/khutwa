@@ -77,7 +77,7 @@ export class TherapistsService {
     const next =
       filters.utcOffsetMinutes === undefined
         ? null
-        : await nextAvailableSlots(this.prisma, rows.map((r) => r.userId), filters.utcOffsetMinutes);
+        : await nextAvailableSlots(this.prisma, rows.map((r) => r.userId), filters.utcOffsetMinutes, await this.settings.bookingDays());
     return rows.map((r) => ({ ...toPublic(r), ...(next ? { nextAvailable: next.get(r.userId) ?? null } : {}) }));
   }
 
@@ -105,8 +105,9 @@ export class TherapistsService {
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
       throw new BadRequestException('Invalid range — expected ISO from < to');
     }
-    if (end.getTime() - start.getTime() > 31 * 24 * 60 * 60 * 1000) {
-      throw new BadRequestException('Range too long — at most 31 days');
+    // Wide enough for the longest booking window admins can set (60 days).
+    if (end.getTime() - start.getTime() > 62 * 24 * 60 * 60 * 1000) {
+      throw new BadRequestException('Range too long — at most 62 days');
     }
     const rows = await this.prisma.appointment.findMany({
       where: {

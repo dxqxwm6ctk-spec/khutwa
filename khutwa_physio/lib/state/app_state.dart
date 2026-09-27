@@ -384,7 +384,11 @@ class AppState extends ChangeNotifier {
   bool bookingSubmitting = false;
   String? bookingError;
 
-  static const bookingDays = 7;
+  /// Days ahead patients can book (an admin setting, from GET /config).
+  int bookingDays = 7;
+
+  /// Days after a session its commission falls due (an admin setting).
+  int commissionDueDays = 14;
 
   /// Bookable start times, local wall-clock. Every slot is 90 minutes apart,
   /// which fits a 60-minute home visit plus travel.
@@ -516,6 +520,9 @@ class AppState extends ChangeNotifier {
       lateCancelFee = (json['lateCancelFee'] as num?)?.toInt() ?? lateCancelFee;
       lateCancelWindowHours = (json['lateCancelWindowHours'] as num?)?.toInt() ?? lateCancelWindowHours;
       requireHomePlan = json['requireHomePlan'] as bool? ?? requireHomePlan;
+      bookingDays = ((json['bookingDays'] as num?)?.toInt() ?? bookingDays).clamp(1, 60);
+      commissionDueDays = (json['commissionDueDays'] as num?)?.toInt() ?? commissionDueDays;
+      if (bookingDayIndex >= bookingDays) bookingDayIndex = 0;
       final slots = (json['slotTimes'] as List<dynamic>?)?.cast<String>();
       if (slots != null && slots.isNotEmpty) bookingSlotIds = List.unmodifiable(slots);
       notifyListeners();
@@ -661,7 +668,8 @@ class AppState extends ChangeNotifier {
   /// Booked/blocked ranges for any therapist over the next [days] days —
   /// used by the reschedule sheet, which may be for a booking other than
   /// the one in the booking draft.
-  Future<List<(DateTime, DateTime)>> therapistBusy(String therapistId, {int days = bookingDays}) async {
+  Future<List<(DateTime, DateTime)>> therapistBusy(String therapistId, {int? days}) async {
+    days ??= bookingDays;
     final now = DateTime.now();
     final from = DateTime(now.year, now.month, now.day);
     return _therapists.busy(therapistId, from, DateTime(from.year, from.month, from.day + days));

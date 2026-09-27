@@ -23,6 +23,8 @@ describe('Booking lifecycle (e2e)', () => {
   beforeAll(async () => {
     assertTestDatabase();
     await resetBookings(prisma);
+    // These tests book up to a few weeks out; the window test sets its own.
+    await prisma.platformSetting.create({ data: { key: 'booking_window_days', value: '30' } });
     app = await createApp();
     patient = await login(app, PHONES.patient, 'PATIENT');
     therapist = await login(app, PHONES.therapist, 'THERAPIST');
@@ -279,6 +281,52 @@ describe('Booking lifecycle (e2e)', () => {
     await http().delete(`/api/therapists/me/documents/${doc.body.id}`).set(therapist.auth).expect(404);
     await http().delete(`/api/therapists/me/documents/${doc.body.id}`).set(applicant.auth).expect(200);
     await prisma.therapistProfile.update({ where: { userId: applicant.userId }, data: { verificationStage: 'NEW' } });
+  });
+
+  it('lets admins set how far ahead patients can book', async () => {
+    await setSetting({ booking_window_days: '7' });
+    expect((await http().get('/api/config').expect(200)).body.bookingDays).toBe(7);
+    await book(at(12, 9)).expect(400);
+
+    await setSetting({ booking_window_days: '14' });
+    expect((await http().get('/api/config').expect(200)).body.bookingDays).toBe(14);
+    const far = await book(at(12, 9)).expect(201);
+    await http().patch(`/api/appointments/${far.body.id}/reschedule`).set(patient.auth).send({ scheduledAt: at(20, 9) }).expect(400);
+
+    await setSetting({ booking_window_days: '30' });
+    await http().patch(`/api/appointments/${far.body.id}/cancel`).set(patient.auth).send({}).expect(200);
+  });
+
+  it('lets admins set when commission falls due, and flags what is overdue', async () => {
+    const { body } = await book(at(11, 9)).expect(201);
+    expect((await completeVisit(body.id)).status).toBe(200);
+    const commission = await prisma.commission.findUniqueOrThrow({ where: { appointmentId: body.id } });
+
+    await setSetting({ commission_due_days: '5' });
+    let finance = (await http().get('/api/admin/finance').set(admin.auth).expect(200)).body;
+    expect(finance.dueDays).toBe(5);
+    let row = finance.therapists.find((t: { therapistId: string }) => t.therapistId === therapist.userId);
+    expect(row.overdue).toBe(0);
+
+    // Ten days later it is past a 5-day deadline.
+    await prisma.commission.update({ where: { id: commission.id }, data: { createdAt: new Date(Date.now() - 10 * 86400000) } });
+    finance = (await http().get('/api/admin/finance').set(admin.auth).expect(200)).body;
+    row = finance.therapists.find((t: { therapistId: string }) => t.therapistId === therapist.userId);
+    expect(row.overdue).toBeGreaterThanOrEqual(commission.amount);
+    expect(finance.totals.overdueAmount).toBeGreaterThanOrEqual(commission.amount);
+    const summary = (await http().get('/api/earnings/summary').set(therapist.auth).expect(200)).body;
+    expect(summary).toMatchObject({ dueDays: 5 });
+    expect(summary.overdueAmount).toBeGreaterThanOrEqual(commission.amount);
+    expect(new Date(summary.nextDueAt).getTime()).toBeLessThan(Date.now());
+
+    // A longer deadline makes it current again.
+    await setSetting({ commission_due_days: '30' });
+    row = (await http().get('/api/admin/finance').set(admin.auth).expect(200)).body.therapists.find(
+      (t: { therapistId: string }) => t.therapistId === therapist.userId,
+    );
+    expect(row.overdue).toBe(0);
+    await http().post(`/api/admin/commissions/entry/${commission.id}/settle`).set(admin.auth).expect(201);
+    await setSetting({ commission_due_days: '14' });
   });
 
   it('manages the dashboard team and revokes access at once', async () => {

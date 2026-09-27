@@ -274,6 +274,7 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
     if (scheduledAt.getTime() < Date.now() - BOOKING_GRACE_MS) {
       throw new BadRequestException('That time has already passed');
     }
+    await this.assertWithinBookingWindow(scheduledAt);
     const mode = input.mode ?? 'HOME';
     const durationMinutes = input.durationMinutes ?? (mode === 'ONLINE' ? 30 : 60);
     if (input.familyMemberId) {
@@ -721,11 +722,21 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
    *   therapist to accept again (unless they auto-accept).
    * The other party is notified.
    */
+  /** Bookings open [bookingDays] days ahead (a setting); a day of slack
+   * covers the patient's calendar running on local days. */
+  private async assertWithinBookingWindow(start: Date) {
+    const days = await this.settings.bookingDays();
+    if (start.getTime() > Date.now() + (days + 1) * 24 * 60 * 60 * 1000) {
+      throw new BadRequestException(`Bookings open up to ${days} days ahead`);
+    }
+  }
+
   async reschedule(id: string, user: { id: string; role: Role }, newStart: string) {
     const start = new Date(newStart);
     if (Number.isNaN(start.getTime()) || start.getTime() < Date.now() - BOOKING_GRACE_MS) {
       throw new BadRequestException('Pick a time in the future');
     }
+    await this.assertWithinBookingWindow(start);
     const existing = await this.prisma.appointment.findUnique({
       where: { id },
       include: { therapist: { select: { autoAcceptRequests: true } } },

@@ -374,7 +374,7 @@ class _RescheduleSheetState extends State<_RescheduleSheet> {
             height: 72,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: AppState.bookingDays,
+              itemCount: app.bookingDays,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, i) {
                 final d = _date(i);
