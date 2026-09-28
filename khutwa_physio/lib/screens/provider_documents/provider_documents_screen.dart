@@ -80,7 +80,7 @@ class _ProviderDocumentsScreenState extends State<ProviderDocumentsScreen> {
     final others = docs.where((d) => d.kind == 'OTHER').toList();
 
     return Scaffold(
-      appBar: KTopBar(title: t.documentsTitle, onBack: () => context.canPop() ? context.pop() : context.go('/provider/me')),
+      appBar: KTopBar(title: t.documentsTitle, onBack: () => context.canPop() ? context.pop() : context.go(app.therapistApproved ? '/provider/me' : '/provider/apply')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(KSpace.screen, 8, KSpace.screen, 32),
         children: [

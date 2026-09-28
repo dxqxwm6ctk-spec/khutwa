@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } f
 import { AppointmentStatus, Role, VerificationStage } from '@prisma/client';
 import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
 import { CurrentUser, JwtAuthGuard, Roles, type AuthUser } from '../auth/jwt-auth.guard';
+import { ApplicationService } from '../therapists/application.service';
 import { AdminService } from './admin.service';
 import { InsightsService, type InsightsRange } from './insights.service';
 
@@ -23,6 +24,8 @@ class InviteDto {
 
 class UpdateVerificationStageDto {
   @IsEnum(VerificationStage) stage!: VerificationStage;
+  /** Shown to the therapist; required for DOCS_MISSING and REJECTED. */
+  @IsOptional() @IsString() @Length(0, 500) note?: string;
 }
 
 @Controller('admin')
@@ -32,6 +35,7 @@ export class AdminController {
   constructor(
     private admin: AdminService,
     private insights: InsightsService,
+    private application: ApplicationService,
   ) {}
 
   @Get('overview')
@@ -70,7 +74,7 @@ export class AdminController {
     @Param('therapistId') therapistId: string,
     @Body() dto: UpdateVerificationStageDto,
   ) {
-    return this.admin.updateVerificationStage(therapistId, dto.stage);
+    return this.application.decide(therapistId, dto.stage, dto.note);
   }
 
   @Get('finance')

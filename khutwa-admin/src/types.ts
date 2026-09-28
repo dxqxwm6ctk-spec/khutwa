@@ -74,7 +74,15 @@ export interface ApiVerificationQueueItem {
   price: number;
   experienceYears: number;
   licenseNumber: string | null;
+  licenseValidUntil: string | null;
+  gender: 'MALE' | 'FEMALE';
+  bioAr: string;
   verificationStage: 'NEW' | 'REVIEW' | 'DOCS_MISSING' | 'APPROVED' | 'REJECTED';
+  /** When the therapist sent (or last re-sent) the application. */
+  submittedAt: string;
+  /** The last decision and the reason the therapist was shown. */
+  reviewedAt: string | null;
+  reviewNote: string | null;
   user: { id: string; name: string; phone: string; createdAt: string };
   /** Papers the therapist uploaded (metadata only). */
   documents: ApiTherapistDocument[];

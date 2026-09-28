@@ -298,7 +298,7 @@ export class InsightsService {
         _count: { id: true },
       }),
       this.prisma.therapistProfile.count({
-        where: { verificationStage: { in: [VerificationStage.NEW, VerificationStage.REVIEW, VerificationStage.DOCS_MISSING] } },
+        where: { verificationStage: { in: [VerificationStage.NEW, VerificationStage.REVIEW] }, submittedAt: { not: null } },
       }),
     ]);
     const expiredLicences = approved.filter((t) => t.licenseValidUntil && t.licenseValidUntil.getTime() < now);

@@ -2086,4 +2086,198 @@ class AppLocalizationsAr extends AppLocalizations {
   String appVersion(String v) {
     return 'الإصدار $v';
   }
+
+  @override
+  String get applyTitle => 'طلب الانضمام';
+
+  @override
+  String get applyDraftHeading => 'أكمل طلب انضمامك';
+
+  @override
+  String get applyDraftBody =>
+      'ثلاث خطوات قصيرة، ثم يراجع فريق خِطوة طلبك. لن يظهر ملفك للمرضى قبل الموافقة.';
+
+  @override
+  String get applyStepDetails => 'المعلومات المهنية';
+
+  @override
+  String get applyStepDetailsDone => 'مكتملة';
+
+  @override
+  String get applyStepDetailsTodo => 'التخصص، الخبرة، المنطقة، الترخيص';
+
+  @override
+  String get applyStepDocs => 'المستندات';
+
+  @override
+  String applyStepDocsTodo(int count) {
+    return '$count من 4 مرفوعة';
+  }
+
+  @override
+  String get applyStepDocsDone => 'كل المستندات مرفوعة';
+
+  @override
+  String get applyStepSubmit => 'إرسال للمراجعة';
+
+  @override
+  String get applyStepSubmitTodo => 'بعد إكمال الخطوتين';
+
+  @override
+  String get applySubmit => 'إرسال الطلب للمراجعة';
+
+  @override
+  String get applyResubmit => 'إعادة إرسال الطلب';
+
+  @override
+  String get applySubmitConfirmTitle => 'إرسال الطلب؟';
+
+  @override
+  String get applySubmitConfirmBody =>
+      'لن تستطيع تعديل المعلومات أثناء المراجعة. تأكد أنها صحيحة ومطابقة للمستندات.';
+
+  @override
+  String get applySend => 'إرسال';
+
+  @override
+  String get applySent => 'أُرسل طلبك للمراجعة';
+
+  @override
+  String get applyReviewHeading => 'طلبك قيد المراجعة';
+
+  @override
+  String get applyReviewBody =>
+      'يراجع فريق خِطوة معلوماتك ومستنداتك، وعادةً خلال يومي عمل. سيصلك إشعار هنا وعلى واتساب فور القرار.';
+
+  @override
+  String applySubmittedOn(String date) {
+    return 'أُرسل $date';
+  }
+
+  @override
+  String get applyTimelineSent => 'استلمنا طلبك';
+
+  @override
+  String get applyTimelineReview => 'مراجعة المعلومات والمستندات';
+
+  @override
+  String get applyTimelineCall => 'قد نتصل بك لمقابلة قصيرة';
+
+  @override
+  String get applyTimelineLive => 'تفعيل ملفك واستقبال الطلبات';
+
+  @override
+  String get applyDocsHeading => 'طلبك يحتاج تعديلاً';
+
+  @override
+  String get applyDocsBody =>
+      'راجع ملاحظة فريق خِطوة، وارفع المطلوب، ثم أعد إرسال الطلب.';
+
+  @override
+  String get applyReviewerNote => 'ملاحظة فريق خِطوة';
+
+  @override
+  String get applyRejectedHeading => 'تعذّر قبول طلبك';
+
+  @override
+  String get applyRejectedBody =>
+      'نشكر اهتمامك بالانضمام إلى خِطوة. إن كان لديك استفسار أو معلومات جديدة، تواصل معنا.';
+
+  @override
+  String get applyContactSupport => 'تواصل مع الدعم';
+
+  @override
+  String get applyViewDetails => 'عرض المعلومات المرسلة';
+
+  @override
+  String get applyApproved => 'تم قبولك في خِطوة — أهلاً بك';
+
+  @override
+  String get applyRefresh => 'تحديث الحالة';
+
+  @override
+  String get applyDetailsTitle => 'المعلومات المهنية';
+
+  @override
+  String get applyFullName => 'الاسم الكامل كما في الرخصة';
+
+  @override
+  String get applyFullNameHint => 'مثال: د. ليان حداد';
+
+  @override
+  String get applyGender => 'الجنس';
+
+  @override
+  String get applyMale => 'ذكر';
+
+  @override
+  String get applyFemale => 'أنثى';
+
+  @override
+  String get applyCategory => 'مجال العمل';
+
+  @override
+  String get applySpecialty => 'عنوان التخصص';
+
+  @override
+  String get applySpecialtyHint => 'مثال: إصابات رياضية وتأهيل الركبة';
+
+  @override
+  String get applyBio => 'نبذة عنك';
+
+  @override
+  String get applyBioHint =>
+      'خبرتك، الحالات التي تعالجها، وأسلوبك مع المرضى (20 حرفاً على الأقل)';
+
+  @override
+  String get applyExperience => 'سنوات الخبرة';
+
+  @override
+  String get applyPrice => 'سعر الجلسة المنزلية (د.أ)';
+
+  @override
+  String get applyPriceHint => 'بين 5 و 200';
+
+  @override
+  String get applyArea => 'منطقة الخدمة';
+
+  @override
+  String get applyAreaEmpty =>
+      'لا توجد مناطق خدمة مفعّلة حالياً. تواصل مع الدعم.';
+
+  @override
+  String get applyLicenseNumber => 'رقم ترخيص مزاولة المهنة';
+
+  @override
+  String get applyLicenseExpiry => 'الترخيص ساري حتى';
+
+  @override
+  String get applyPickDate => 'اختر التاريخ';
+
+  @override
+  String get applySave => 'حفظ المعلومات';
+
+  @override
+  String get applySaved => 'تم حفظ المعلومات';
+
+  @override
+  String get applyRequired => 'مطلوب';
+
+  @override
+  String get applyNameShort => 'اكتب اسمك الكامل';
+
+  @override
+  String get applyBioShort => 'اكتب 20 حرفاً على الأقل';
+
+  @override
+  String get applyPriceRange => 'اكتب سعراً بين 5 و 200';
+
+  @override
+  String get applyExperienceRange => 'اكتب رقماً بين 0 و 50';
+
+  @override
+  String get applyLicenseExpired => 'يجب أن يكون الترخيص سارياً';
+
+  @override
+  String get applyLocked => 'لا يمكن تعديل المعلومات أثناء المراجعة.';
 }

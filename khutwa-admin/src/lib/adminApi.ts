@@ -22,8 +22,9 @@ export function fetchVerificationQueue() {
 
 export type VerificationStage = 'NEW' | 'REVIEW' | 'DOCS_MISSING' | 'APPROVED' | 'REJECTED';
 
-export function updateVerificationStage(therapistId: string, stage: VerificationStage) {
-  return api.patch<ApiVerificationQueueItem>(`/api/admin/verification-queue/${therapistId}`, { stage });
+/** [note] is shown to the therapist; required for DOCS_MISSING and REJECTED. */
+export function updateVerificationStage(therapistId: string, stage: VerificationStage, note?: string) {
+  return api.patch<ApiVerificationQueueItem>(`/api/admin/verification-queue/${therapistId}`, { stage, note });
 }
 
 /** [month] is "YYYY-MM"; balances are always what is outstanding now. */

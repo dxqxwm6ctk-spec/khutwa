@@ -1,6 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { VerificationStage } from '@prisma/client';
 import { ALLOWED_TYPES, LINK_TTL, MAX_FILE_BYTES, uploadName } from '../appointments/files.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -32,8 +31,8 @@ export class DocumentsService {
     });
   }
 
-  /** Adds a document. An application marked "documents missing" goes back
-   * to review once the therapist uploads something new. */
+  /** Adds a document. An application marked "documents missing" stays so
+   * until the therapist sends it again (see ApplicationService.submit). */
   async upload(therapistId: string, kind: string | undefined, file: UploadedFile | undefined) {
     if (!DOCUMENT_KINDS.includes(kind as DocumentKind)) throw new BadRequestException(`kind must be one of ${DOCUMENT_KINDS.join(', ')}`);
     if (!file) throw new BadRequestException('Attach a file');
@@ -55,9 +54,6 @@ export class DocumentsService {
       },
       select: DOCUMENT_META_SELECT,
     });
-    if (profile.verificationStage === VerificationStage.DOCS_MISSING) {
-      await this.prisma.therapistProfile.update({ where: { userId: therapistId }, data: { verificationStage: VerificationStage.REVIEW } });
-    }
     return doc;
   }
 

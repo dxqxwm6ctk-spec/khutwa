@@ -44,6 +44,19 @@ class TherapistsRepository {
     ];
   }
 
+  // ----- the therapist's own application to join -----
+
+  /// `{ stage, submittedAt, reviewedAt, reviewNote, editable, profileComplete,
+  /// missingDocuments, categories, zones }`.
+  Future<Map<String, dynamic>> application() async =>
+      await _api.get('/therapists/me/application') as Map<String, dynamic>;
+
+  Future<Map<String, dynamic>> saveApplication(Map<String, dynamic> details) async =>
+      await _api.put('/therapists/me/application', details) as Map<String, dynamic>;
+
+  Future<Map<String, dynamic>> submitApplication() async =>
+      await _api.post('/therapists/me/application/submit') as Map<String, dynamic>;
+
   // ----- the therapist's own blocked periods -----
 
   Future<List<(String, DateTime, DateTime)>> blocks(DateTime from, DateTime to) async {

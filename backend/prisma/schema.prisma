@@ -119,6 +119,13 @@ model TherapistProfile {
   availabilityHoursAr String    @default("")
   availabilityHoursEn String    @default("")
   verificationStage   VerificationStage @default(NEW)
+  /// When the therapist sent the application for review (null while they
+  /// are still filling it in).
+  submittedAt         DateTime?
+  /// The reviewer's last decision: when, and the reason shown to the
+  /// therapist for "documents missing" or "rejected".
+  reviewedAt          DateTime?
+  reviewNote          String?
   bankAccountLast4    String?
   bankName            String?
 
