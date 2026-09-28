@@ -53,6 +53,11 @@ flutter_launcher_icons:
   min_sdk_android: 21
   adaptive_icon_background: "#2F5B45"
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  # Android 13+ "themed icon": a single-colour silhouette the launcher
+  # recolours to match the device's wallpaper/theme (including dark mode)
+  # when the user turns on system "Themed icons" — the closest thing
+  # Android has to an automatic dark/light launcher icon.
+  adaptive_icon_monochrome: "assets/icon/app_icon_monochrome.png"
   macos:
     generate: true
     image_path: "assets/icon/app_icon.png"

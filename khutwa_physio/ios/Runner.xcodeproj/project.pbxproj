@@ -15,6 +15,10 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		72590F3169885624056212E8 /* DarkIcon60x60@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 5795324FA428B6FCEE5B54B6 /* DarkIcon60x60@2x.png */; };
+		2A8DC999CD54726B2BF7AB6D /* DarkIcon60x60@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 22B0CD331603809D9E4A4CC5 /* DarkIcon60x60@3x.png */; };
+		087A856596D0DBBC862C4A01 /* DarkIcon76x76@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 24F749858CBADFE1C93456A0 /* DarkIcon76x76@2x.png */; };
+		14A9491978EC09700EF50EBD /* DarkIcon83.5x83.5@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D3D6F3606C7DC56654C2001E /* DarkIcon83.5x83.5@2x.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -55,6 +59,10 @@
 		97C146EE1CF9000F007C117D /* Runner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		97C146FB1CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5795324FA428B6FCEE5B54B6 /* DarkIcon60x60@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "AlternateIcons/DarkIcon60x60@2x.png"; sourceTree = "<group>"; };
+		22B0CD331603809D9E4A4CC5 /* DarkIcon60x60@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "AlternateIcons/DarkIcon60x60@3x.png"; sourceTree = "<group>"; };
+		24F749858CBADFE1C93456A0 /* DarkIcon76x76@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "AlternateIcons/DarkIcon76x76@2x.png"; sourceTree = "<group>"; };
+		D3D6F3606C7DC56654C2001E /* DarkIcon83.5x83.5@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "AlternateIcons/DarkIcon83.5x83.5@2x.png"; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -120,6 +128,10 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				5795324FA428B6FCEE5B54B6 /* DarkIcon60x60@2x.png */,
+				22B0CD331603809D9E4A4CC5 /* DarkIcon60x60@3x.png */,
+				24F749858CBADFE1C93456A0 /* DarkIcon76x76@2x.png */,
+				D3D6F3606C7DC56654C2001E /* DarkIcon83.5x83.5@2x.png */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -219,6 +231,10 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
+				72590F3169885624056212E8 /* DarkIcon60x60@2x.png in Resources */,
+				2A8DC999CD54726B2BF7AB6D /* DarkIcon60x60@3x.png in Resources */,
+				087A856596D0DBBC862C4A01 /* DarkIcon76x76@2x.png in Resources */,
+				14A9491978EC09700EF50EBD /* DarkIcon83.5x83.5@2x.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
