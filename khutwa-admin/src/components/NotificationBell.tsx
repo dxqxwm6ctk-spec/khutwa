@@ -64,18 +64,24 @@ export function NotificationBell() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={pick(['الإشعارات', 'Notifications'])}
-        className="relative flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-alt hover:text-ink"
+        className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors ${
+          unread || open
+            ? 'border-accent bg-accent-soft text-accent-strong'
+            : 'border-line-strong bg-surface text-ink hover:bg-surface-alt'
+        }`}
       >
-        {unread ? <IconBellRinging size={19} stroke={1.8} /> : <IconBell size={19} stroke={1.8} />}
+        {unread ? <IconBellRinging size={21} stroke={1.9} /> : <IconBell size={21} stroke={1.9} />}
         {unread ? (
-          <span className="absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-pill bg-clay px-1 text-[10px] font-semibold text-white">
+          <span className="absolute -end-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-clay px-1 text-[11px] font-semibold text-white ring-2 ring-surface">
             {unread > 9 ? '9+' : unread}
           </span>
         ) : null}
       </button>
 
       {open ? (
-        <div className="absolute end-0 top-11 z-20 flex max-h-[70vh] w-[360px] flex-col overflow-hidden rounded-card border border-line bg-surface shadow-[0_8px_24px_rgba(0,0,0,.12)]">
+        // Opens toward the main content (inline-start): the sidebar sits at the
+        // screen's inline-start edge, so opening the other way ran off-screen.
+        <div className="absolute start-0 top-12 z-40 flex max-h-[70vh] w-[360px] max-w-[calc(100vw-96px)] flex-col overflow-hidden rounded-card border border-line bg-surface shadow-[0_8px_24px_rgba(0,0,0,.16)]">
           <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
             <span className="text-sm font-semibold">{pick(['الإشعارات', 'Notifications'])}</span>
             {unread ? (

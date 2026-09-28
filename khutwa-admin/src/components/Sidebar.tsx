@@ -58,8 +58,8 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="sticky top-0 flex h-screen w-[72px] shrink-0 flex-col border-e border-line bg-surface px-2 py-5 wide:w-[248px] wide:px-3">
-      <div className="flex items-center justify-center gap-2.5 px-2 pb-5 wide:justify-start">
+    <aside className="sticky top-0 z-30 flex h-screen w-[72px] shrink-0 flex-col border-e border-line bg-surface px-2 py-5 wide:w-[248px] wide:px-3">
+      <div className="flex flex-col items-center gap-3 px-2 pb-5 wide:flex-row wide:justify-start wide:gap-2.5">
         <Logo />
         <span className="hidden text-lg font-semibold wide:inline">{pick(['خِطوة', 'Khutwa'])}</span>
         <span className="ms-auto hidden text-xs text-ink-3 wide:inline">{pick(['إدارة', 'Admin'])}</span>
