@@ -1,4 +1,4 @@
-package com.khutwa.khutwa_physio
+package com.alhasan.khutwa
 
 import io.flutter.embedding.android.FlutterActivity
 

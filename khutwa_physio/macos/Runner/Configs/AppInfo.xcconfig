@@ -8,7 +8,7 @@
 PRODUCT_NAME = khutwa_physio
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.khutwa.khutwaPhysio
+PRODUCT_BUNDLE_IDENTIFIER = com.alhasan.khutwa
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.khutwa. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 com.alhasan. All rights reserved.

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "5688781305",
+    "project_id": "khutwa-application",
+    "storage_bucket": "khutwa-application.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:5688781305:android:74754a17a844ccb8da7528",
+        "android_client_info": {
+          "package_name": "com.alhasan.khutwa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBWcPfjG8GtCq__NxAIW1M6uT0PXtkjXGY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -84,7 +84,7 @@ class KhutwaMap extends StatelessWidget {
       children: [
         TileLayer(
           urlTemplate: mapTileUrl,
-          userAgentPackageName: 'com.khutwa.khutwa_physio',
+          userAgentPackageName: 'com.alhasan.khutwa',
           maxNativeZoom: 19,
         ),
         ...layers,
