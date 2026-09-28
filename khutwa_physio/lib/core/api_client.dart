@@ -16,7 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///   Android emulator: --dart-define=API_URL=http://10.0.2.2:3000
 ///   real device:      --dart-define=API_URL=http://192.168.x.x:3000
 const String _apiUrlOverride = String.fromEnvironment('API_URL');
-const String _productionApiUrl = 'https://khutwa.up.railway.app';
+const String _productionApiUrl = 'https://khutwa-production.up.railway.app';
 final String apiBase = _apiUrlOverride.isNotEmpty
     ? _apiUrlOverride
     : (kIsWeb ? Uri.base.origin : _productionApiUrl);
