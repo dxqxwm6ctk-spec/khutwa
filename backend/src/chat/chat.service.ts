@@ -1,7 +1,8 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Role } from '@prisma/client';
+import { NotificationKind, Role } from '@prisma/client';
 import { ALLOWED_TYPES, LINK_TTL, MAX_FILE_BYTES, uploadName } from '../appointments/files.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
@@ -20,6 +21,7 @@ export class ChatService {
     private prisma: PrismaService,
     private realtime: RealtimeGateway,
     private jwt: JwtService,
+    private notifications: NotificationsService,
   ) {}
 
   /** ChatThread always stores patientId as the PATIENT-role party and
@@ -101,6 +103,16 @@ export class ChatService {
     const event = { ...message, patientId, therapistId };
     this.realtime.emitToUser(otherUserId, 'chat:message', event);
     this.realtime.emitToUser(currentUser.id, 'chat:message', event);
+    const preview = body || (file ? (ALLOWED_TYPES[file.mimetype] === 'PDF' ? 'مرفق' : 'صورة') : '');
+    const previewEn = body || (file ? (ALLOWED_TYPES[file.mimetype] === 'PDF' ? 'Attachment' : 'Photo') : '');
+    await this.notifications.create({
+      userId: otherUserId,
+      kind: NotificationKind.MESSAGE,
+      titleAr: `رسالة من ${message.sender.name}`,
+      titleEn: `Message from ${message.sender.name}`,
+      bodyAr: preview,
+      bodyEn: previewEn,
+    });
     return message;
   }
 

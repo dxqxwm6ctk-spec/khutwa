@@ -83,6 +83,14 @@ class _KhutwaAppState extends State<KhutwaApp> with WidgetsBindingObserver {
       _router = buildRouter(app);
       _routerBuilt = true;
     }
+    if (app.pendingPushTap != null && app.userId != null) app.consumePendingPushTap();
+    if (app.openNotificationsOnNextFrame) {
+      app.openNotificationsOnNextFrame = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final path = app.role == UserRole.therapist ? '/provider/notifications' : '/notifs';
+        _router.push(path);
+      });
+    }
     // The splash plays while the saved session loads, and holds on the
     // finished mark if loading takes longer.
     if (!_splashDone) {

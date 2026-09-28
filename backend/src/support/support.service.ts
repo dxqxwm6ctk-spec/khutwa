@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { SupportThreadStatus } from '@prisma/client';
+import { NotificationKind, SupportThreadStatus } from '@prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
@@ -24,6 +25,7 @@ export class SupportService {
   constructor(
     private prisma: PrismaService,
     private realtime: RealtimeGateway,
+    private notifications: NotificationsService,
   ) {}
 
   /** The caller's current thread — the open (PENDING/ACTIVE) one if there is
@@ -109,6 +111,14 @@ export class SupportService {
       data: { status: SupportThreadStatus.ACTIVE, acceptedAt: new Date(), acceptedById: adminId },
     });
     this.realtime.emitToUser(thread.userId, 'support:accepted', { threadId });
+    await this.notifications.create({
+      userId: thread.userId,
+      kind: NotificationKind.MESSAGE,
+      titleAr: 'فريق الدعم معك الآن',
+      titleEn: 'Support is with you now',
+      bodyAr: 'قبل فريق الدعم محادثتك ويمكنك الآن إرسال رسائلك',
+      bodyEn: 'The support team accepted your conversation — you can chat freely now',
+    });
     return updated;
   }
 
@@ -125,6 +135,14 @@ export class SupportService {
       include: MESSAGE_INCLUDE,
     });
     this.realtime.emitToUser(thread.userId, 'support:message', { ...message, threadId });
+    await this.notifications.create({
+      userId: thread.userId,
+      kind: NotificationKind.MESSAGE,
+      titleAr: 'رسالة من فريق الدعم',
+      titleEn: 'Message from support',
+      bodyAr: body,
+      bodyEn: body,
+    });
     return message;
   }
 

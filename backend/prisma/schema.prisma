@@ -93,6 +93,7 @@ model User {
   refreshTokens       RefreshToken[]
   supportThreads      SupportThread[]
   supportMessages     SupportMessage[]
+  deviceTokens        DeviceToken[]
 }
 
 model TherapistProfile {
@@ -402,9 +403,14 @@ model Notification {
   /// when it was sent, and how many times sending was tried.
   whatsappSentAt   DateTime?
   whatsappAttempts Int              @default(0)
+  /// Push copy via Firebase Cloud Messaging (see PushOutboxService): when it
+  /// was sent, and how many times sending was tried.
+  pushSentAt       DateTime?
+  pushAttempts     Int              @default(0)
 
   @@index([userId, isRead])
   @@index([whatsappSentAt, createdAt])
+  @@index([pushSentAt, createdAt])
 }
 
 model Payout {
@@ -438,6 +444,29 @@ model RefreshToken {
   createdAt DateTime  @default(now())
   expiresAt DateTime
   revokedAt DateTime?
+}
+
+enum DevicePlatform {
+  ANDROID
+  IOS
+}
+
+/// One row per app install that has registered for push (Firebase Cloud
+/// Messaging). A user can have several — phone plus tablet, or a reinstall
+/// that got a new token before the old one expired — so this is keyed on
+/// the token itself, not on (userId), and the old row is just overwritten
+/// when the same token resurfaces under a different user (e.g. after a
+/// logout/login with a different account on the same device).
+model DeviceToken {
+  id         String         @id @default(cuid())
+  userId     String
+  user       User           @relation(fields: [userId], references: [id])
+  token      String         @unique
+  platform   DevicePlatform
+  createdAt  DateTime       @default(now())
+  lastSeenAt DateTime       @default(now())
+
+  @@index([userId])
 }
 
 // Added beyond the original spec: the spec's admin settings endpoint needed

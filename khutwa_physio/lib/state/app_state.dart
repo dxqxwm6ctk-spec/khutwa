@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api_client.dart';
 import '../core/format.dart';
 import '../core/location.dart';
+import '../core/push.dart';
 import '../core/realtime.dart';
 import '../data/appointments_repository.dart';
 import '../data/auth_repository.dart';
@@ -17,6 +18,7 @@ import '../data/exercises_repository.dart';
 import '../data/notifications_repository.dart';
 import '../data/patients_repository.dart';
 import '../data/documents_repository.dart';
+import '../data/push_repository.dart';
 import '../data/support_repository.dart';
 import '../data/therapists_repository.dart';
 import '../models/booking.dart';
@@ -53,6 +55,7 @@ class AppState extends ChangeNotifier {
     _chat = ChatRepository(api);
     _support = SupportRepository(api);
     _notificationsRepo = NotificationsRepository(api);
+    _push = PushRepository(api);
     _earnings = EarningsRepository(api);
     _exercisesRepo = ExercisesRepository(api);
     _auth = AuthRepository(api);
@@ -65,10 +68,18 @@ class AppState extends ChangeNotifier {
         loadSupportThread(quiet: true);
       }
       ..onConnectionChanged = (_) => notifyListeners();
+    pushClient = PushClient()
+      ..onToken = _onPushToken
+      ..onNotificationTapped = _onPushTapped;
   }
 
   /// Live push (chat for now); connected while signed in.
   late final RealtimeClient realtime;
+
+  /// Firebase Cloud Messaging; initialized once at startup regardless of
+  /// login state (see main.dart), registered with the backend once signed
+  /// in (see _onPushToken).
+  late final PushClient pushClient;
 
   // ===========================================================================
   // Backend wiring: API client + repositories.
@@ -82,6 +93,7 @@ class AppState extends ChangeNotifier {
   late final ChatRepository _chat;
   late final SupportRepository _support;
   late final NotificationsRepository _notificationsRepo;
+  late final PushRepository _push;
   late final EarningsRepository _earnings;
   late final ExercisesRepository _exercisesRepo;
   late final AuthRepository _auth;
@@ -149,6 +161,10 @@ class AppState extends ChangeNotifier {
   /// Loads persisted tokens and (if present) the current user, so a session
   /// survives an app restart. Called once at boot from main.dart.
   Future<void> bootstrap() async {
+    // Independent of login state: a token can arrive before or after
+    // sign-in, and is registered with the backend either way once we know
+    // who's signed in (see _onPushToken / _registerPushToken above).
+    unawaited(pushClient.init());
     final prefs = await SharedPreferences.getInstance();
     final savedLang = prefs.getString(_langKey);
     if (savedLang == 'ar' || savedLang == 'en') _locale = Locale(savedLang!);
@@ -164,6 +180,7 @@ class AppState extends ChangeNotifier {
         role = (me['role'] as String?) == 'THERAPIST' ? UserRole.therapist : UserRole.patient;
         therapistStage = _stageOf(me);
         realtime.connect();
+        if (_pendingPushToken != null) _registerPushToken(_pendingPushToken!);
       } catch (_) {
         // Stored token is stale/invalid — drop it and fall back to logged out.
         await api.clearTokens();
@@ -211,6 +228,7 @@ class AppState extends ChangeNotifier {
     role = (user['role'] as String?) == 'THERAPIST' ? UserRole.therapist : UserRole.patient;
     therapistStage = _stageOf(user);
     realtime.connect();
+    if (_pendingPushToken != null) _registerPushToken(_pendingPushToken!);
     notifyListeners();
   }
 
@@ -218,6 +236,10 @@ class AppState extends ChangeNotifier {
     realtime.disconnect();
     stopSessionTimer();
     _stopSharing();
+    final pushToken = pushClient.token;
+    if (pushToken != null) {
+      _push.unregisterDevice(pushToken).catchError((_) {});
+    }
     await api.clearTokens();
     userId = null;
     userName = null;
@@ -1154,6 +1176,59 @@ class AppState extends ChangeNotifier {
       notifications = previous;
       notifyListeners();
     }
+  }
+
+  // ----- push notifications (Firebase Cloud Messaging) -----
+
+  /// Set as soon as Firebase hands us a token, even if we're signed out yet
+  /// (a cold start races bootstrap() and the first token). Registered with
+  /// the backend once we know who's signed in — see _registerPushToken.
+  String? _pendingPushToken;
+
+  /// A tap on a push notification received before the router/screens exist
+  /// yet (cold start): replayed once the app is ready to navigate.
+  Map<String, dynamic>? pendingPushTap;
+
+  void _onPushToken(String token) {
+    _pendingPushToken = token;
+    if (userId != null) _registerPushToken(token);
+  }
+
+  void _registerPushToken(String token) {
+    _push.registerDevice(token).catchError((_) {
+      // Best-effort — push just won't reach this device until the next
+      // token refresh or app start retries.
+    });
+  }
+
+  void _onPushTapped(Map<String, dynamic> data) {
+    if (userId == null) {
+      pendingPushTap = data;
+    } else {
+      _handlePushTap(data);
+    }
+  }
+
+  /// Every push we send today is a "you have a message" notice (chat or
+  /// support) — the notifications screen is the one place that makes sense
+  /// of either without the app having to guess which. Kept as a separate
+  /// method (rather than inlining) so a future push kind with its own
+  /// destination has somewhere to branch.
+  void _handlePushTap(Map<String, dynamic> data) {
+    openNotificationsOnNextFrame = true;
+    notifyListeners();
+  }
+
+  /// Consumed by the router/shell once, right after a cold-start tap on a
+  /// push notification, to navigate to the notifications screen.
+  bool openNotificationsOnNextFrame = false;
+
+  /// Called once the router exists (from main.dart) to replay a tap that
+  /// arrived before the app could navigate anywhere.
+  void consumePendingPushTap() {
+    final data = pendingPushTap;
+    pendingPushTap = null;
+    if (data != null) _handlePushTap(data);
   }
 
   // ----- family -----
