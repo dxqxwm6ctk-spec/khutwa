@@ -85,7 +85,7 @@ class _PhysioScreenState extends State<PhysioScreen> {
         children: [
           Row(
             children: [
-              KAvatar(initials: p.initials.pick(lang), size: 84),
+              KAvatar(initials: p.initials.pick(lang), size: 84, photoUrl: p.photoUrl),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(

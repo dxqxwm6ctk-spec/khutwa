@@ -412,7 +412,7 @@ class KSectionHeader extends StatelessWidget {
 
 /// A round avatar with initials (or a photo once verified).
 class KAvatar extends StatelessWidget {
-  const KAvatar({super.key, required this.initials, this.size = 48, this.mine = false});
+  const KAvatar({super.key, required this.initials, this.size = 48, this.mine = false, this.photoUrl, this.headers});
 
   final String initials;
   final double size;
@@ -420,18 +420,37 @@ class KAvatar extends StatelessWidget {
   /// Your own therapist: `accentSoft` background instead of `surfaceSunken`.
   final bool mine;
 
+  /// A therapist's approved photo; the initials show while it loads, if it
+  /// fails, or when there is none.
+  final String? photoUrl;
+  final Map<String, String>? headers;
+
   @override
   Widget build(BuildContext context) {
     final k = context.k;
+    final fallback = Text(
+      initials,
+      style: TextStyle(fontSize: size > 56 ? size * .3 : 17, fontWeight: FontWeight.w600, color: mine ? k.accentStrong : k.ink),
+    );
+    final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: mine ? k.accentSoft : k.surfaceSunken, shape: BoxShape.circle),
-      child: Text(
-        initials,
-        style: TextStyle(fontSize: size > 56 ? size * .3 : 17, fontWeight: FontWeight.w600, color: mine ? k.accentStrong : k.ink),
-      ),
+      child: photoUrl == null
+          ? fallback
+          : Image.network(
+              photoUrl!,
+              headers: headers,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              cacheWidth: px,
+              frameBuilder: (_, child, frame, sync) => frame == null && !sync ? Center(child: fallback) : child,
+              errorBuilder: (_, _, _) => Center(child: fallback),
+            ),
     );
   }
 }
@@ -454,9 +473,11 @@ class KTherapistRow extends StatelessWidget {
     this.divider = true,
     this.inlineSpecialty = false,
     this.onTap,
+    this.photoUrl,
   });
 
   final String initials;
+  final String? photoUrl;
   final String name;
   final String specialty;
   final String rating;
@@ -484,7 +505,7 @@ class KTherapistRow extends StatelessWidget {
         decoration: BoxDecoration(border: divider ? Border(bottom: BorderSide(color: k.line)) : null),
         child: Row(
           children: [
-            KAvatar(initials: initials),
+            KAvatar(initials: initials, photoUrl: photoUrl),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

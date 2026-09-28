@@ -2,6 +2,7 @@ import { API_BASE, api } from './api';
 import type {
   ApiAdminNotification,
   ApiAppointment,
+  ApiPendingPhoto,
   ApiAppointmentStatus,
   ApiFinance,
   ApiInsights,
@@ -155,4 +156,29 @@ export function sendSupportMessage(id: string, text: string) {
 
 export function closeSupportThread(id: string) {
   return api.patch<ApiSupportThread>(`/api/support/threads/${id}/close`, {});
+}
+
+// ----- therapist profile photos -----
+
+export function fetchPendingPhotos() {
+  return api.get<ApiPendingPhoto[]>('/api/admin/photos');
+}
+
+/** A 10-minute URL for a pending photo (an <img> can't send the bearer token). */
+export async function pendingPhotoLink(therapistId: string) {
+  const { url } = await api.post<{ url: string }>(`/api/admin/photos/${therapistId}/link`, {});
+  return `${API_BASE}${url}`;
+}
+
+/** The photo patients see now; the version keeps a replaced photo from showing from cache. */
+export function publishedPhotoUrl(therapistId: string, photoUpdatedAt: string) {
+  return `${API_BASE}/api/therapists/${therapistId}/photo?v=${new Date(photoUpdatedAt).getTime()}`;
+}
+
+export function approvePhoto(therapistId: string) {
+  return api.post<{ ok: boolean }>(`/api/admin/photos/${therapistId}/approve`, {});
+}
+
+export function rejectPhoto(therapistId: string, note: string) {
+  return api.post<{ ok: boolean }>(`/api/admin/photos/${therapistId}/reject`, { note });
 }

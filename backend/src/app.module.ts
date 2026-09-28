@@ -4,6 +4,7 @@ import { AppointmentsModule } from './appointments/appointments.module';
 import { AuthModule } from './auth/auth.module';
 import { ChatModule } from './chat/chat.module';
 import { DocumentsModule } from './documents/documents.module';
+import { PhotosModule } from './photos/photos.module';
 import { PlatformConfigModule } from './config/config.module';
 import { ExercisesModule } from './exercises/exercises.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -25,6 +26,7 @@ import { TherapistsModule } from './therapists/therapists.module';
     AppointmentsModule,
     ChatModule,
     DocumentsModule,
+    PhotosModule,
     NotificationsModule,
     EarningsModule,
     ExercisesModule,

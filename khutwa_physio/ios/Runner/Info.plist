@@ -66,6 +66,10 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Khutwa uses the camera so therapists can take a profile photo and attach photos to a session.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Khutwa lets you choose a photo from your library for your profile picture or to attach to a session.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Khutwa uses your location to place your visit address on the map, show nearby therapists and, for therapists, share your position with the patient while you are on the way.</string>
 	<key>LSApplicationQueriesSchemes</key>

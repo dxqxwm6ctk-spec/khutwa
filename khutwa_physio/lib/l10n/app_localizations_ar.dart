@@ -485,6 +485,52 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteAccountDone => 'تم حذف حسابك';
 
   @override
+  String get photoSectionTitle => 'صورتك الشخصية';
+
+  @override
+  String get photoStatusNone => 'لا توجد صورة بعد — الصورة تزيد ثقة المرضى بك';
+
+  @override
+  String get photoStatusPending => 'بانتظار موافقة فريق خِطوة';
+
+  @override
+  String get photoStatusLive => 'ظاهرة للمرضى في ملفك';
+
+  @override
+  String get photoStatusRejected => 'لم تتم الموافقة على آخر صورة';
+
+  @override
+  String get photoGuidelines =>
+      'صورة احترافية تظهر للمرضى:\n• وجهك واضح ومتجه للكاميرا\n• خلفية فاتحة وبسيطة وإضاءة جيدة\n• لباس مهني (المريول أو لباس رسمي)\n• بدون فلاتر أو نظارات شمسية أو أشخاص آخرين';
+
+  @override
+  String get photoUpload => 'إضافة صورة';
+
+  @override
+  String get photoChange => 'تغيير الصورة';
+
+  @override
+  String get photoTake => 'التقاط صورة';
+
+  @override
+  String get photoGallery => 'اختيار من المعرض';
+
+  @override
+  String get photoPickFailed => 'تعذّر فتح الصورة، حاول مرة أخرى';
+
+  @override
+  String get photoConfirmTitle => 'إرسال الصورة للمراجعة؟';
+
+  @override
+  String get photoConfirmSend => 'إرسال للمراجعة';
+
+  @override
+  String get photoPickAnother => 'اختيار صورة أخرى';
+
+  @override
+  String get photoSent => 'أُرسلت صورتك — ستظهر للمرضى بعد موافقة فريق خِطوة';
+
+  @override
   String get providerBrand => 'خِطوة';
 
   @override

@@ -213,6 +213,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                       final km = app.distanceTo(p);
                                       return KTherapistRow(
                                         initials: p.initials.pick(lang),
+                                        photoUrl: p.photoUrl,
                                         name: p.name.pick(lang),
                                         specialty: p.spec.pick(lang),
                                         rating: p.rating.toStringAsFixed(1),

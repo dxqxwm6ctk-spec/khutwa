@@ -243,7 +243,7 @@ export interface ApiUsersPage {
   users: ApiUser[];
 }
 
-export type AdminNotificationKind = 'NEW_USER' | 'VERIFICATION_PENDING' | 'SUPPORT_MESSAGE';
+export type AdminNotificationKind = 'NEW_USER' | 'VERIFICATION_PENDING' | 'SUPPORT_MESSAGE' | 'PHOTO_PENDING';
 
 export interface ApiAdminNotification {
   id: string;
@@ -280,4 +280,17 @@ export interface ApiSupportThread {
   user: { id: string; name: string; nameEn: string | null; phone: string; role: ApiUserRole };
   messages: ApiSupportMessage[];
   _count?: { messages: number };
+}
+
+export interface ApiPendingPhoto {
+  therapistId: string;
+  pendingAt: string;
+  therapist: {
+    verificationStage: 'NEW' | 'REVIEW' | 'DOCS_MISSING' | 'APPROVED' | 'REJECTED';
+    /** When the currently published photo was approved; null when there is none. */
+    photoUpdatedAt: string | null;
+    specialtyAr: string;
+    specialtyEn: string;
+    user: { name: string; nameEn: string | null; phone: string | null };
+  };
 }

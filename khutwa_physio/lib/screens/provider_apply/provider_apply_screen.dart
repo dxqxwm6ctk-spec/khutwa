@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/links.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
+import '../../widgets/therapist_photo_card.dart';
 import '../../widgets/phone_verify_sheet.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
@@ -179,6 +180,8 @@ class _Steps extends StatelessWidget {
                 done: false,
                 enabled: ready,
               ),
+              const SizedBox(height: 20),
+              const TherapistPhotoCard(),
             ],
           ),
         ),

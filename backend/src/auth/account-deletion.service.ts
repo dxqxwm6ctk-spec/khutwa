@@ -68,10 +68,11 @@ export class AccountDeletionService {
       }),
       this.prisma.review.updateMany({ where: { authorId: userId }, data: { textAr: '', textEn: '' } }),
       this.prisma.therapistDocument.deleteMany({ where: { therapistId: userId } }),
+      this.prisma.therapistPhoto.deleteMany({ where: { therapistId: userId } }),
       this.prisma.therapistBlock.deleteMany({ where: { therapistId: userId } }),
       this.prisma.therapistProfile.updateMany({
         where: { userId },
-        data: { isAvailable: false, bioAr: '', bioEn: '', licenseNumber: null, lat: null, lng: null },
+        data: { isAvailable: false, bioAr: '', bioEn: '', licenseNumber: null, lat: null, lng: null, photoUpdatedAt: null },
       }),
       ...(user.phone ? [this.prisma.otpCode.deleteMany({ where: { phone: user.phone } })] : []),
       this.prisma.user.update({

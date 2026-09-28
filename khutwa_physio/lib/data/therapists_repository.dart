@@ -57,6 +57,17 @@ class TherapistsRepository {
   Future<Map<String, dynamic>> submitApplication() async =>
       await _api.post('/therapists/me/application/submit') as Map<String, dynamic>;
 
+  // ----- profile photo -----
+
+  /// `{ photoUpdatedAt, pendingAt, rejectNote, rejectedAt }`.
+  Future<Map<String, dynamic>> photoStatus() async =>
+      await _api.get('/therapists/me/photo/status') as Map<String, dynamic>;
+
+  /// Sends a photo for admin approval; returns the new status.
+  Future<Map<String, dynamic>> uploadPhoto(List<int> bytes, String filename) async =>
+      await _api.postFile('/therapists/me/photo', bytes: bytes, filename: filename, mimeType: 'image/jpeg')
+          as Map<String, dynamic>;
+
   // ----- the therapist's own blocked periods -----
 
   Future<List<(String, DateTime, DateTime)>> blocks(DateTime from, DateTime to) async {

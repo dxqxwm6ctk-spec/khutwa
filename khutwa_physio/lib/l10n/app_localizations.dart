@@ -998,6 +998,96 @@ abstract class AppLocalizations {
   /// **'Your account was deleted'**
   String get deleteAccountDone;
 
+  /// No description provided for @photoSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile photo'**
+  String get photoSectionTitle;
+
+  /// No description provided for @photoStatusNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo yet — a photo builds patients\' trust'**
+  String get photoStatusNone;
+
+  /// No description provided for @photoStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the Khutwa team\'s approval'**
+  String get photoStatusPending;
+
+  /// No description provided for @photoStatusLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to patients on your profile'**
+  String get photoStatusLive;
+
+  /// No description provided for @photoStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your last photo wasn\'t approved'**
+  String get photoStatusRejected;
+
+  /// No description provided for @photoGuidelines.
+  ///
+  /// In en, this message translates to:
+  /// **'A professional photo patients will see:\n• Your face clearly visible, facing the camera\n• A plain, light background and good lighting\n• Professional clothing (scrubs or formal wear)\n• No filters, sunglasses or other people'**
+  String get photoGuidelines;
+
+  /// No description provided for @photoUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get photoUpload;
+
+  /// No description provided for @photoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get photoChange;
+
+  /// No description provided for @photoTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get photoTake;
+
+  /// No description provided for @photoGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get photoGallery;
+
+  /// No description provided for @photoPickFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the photo, please try again'**
+  String get photoPickFailed;
+
+  /// No description provided for @photoConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this photo for review?'**
+  String get photoConfirmTitle;
+
+  /// No description provided for @photoConfirmSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for review'**
+  String get photoConfirmSend;
+
+  /// No description provided for @photoPickAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another'**
+  String get photoPickAnother;
+
+  /// No description provided for @photoSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo sent — it will show to patients once the Khutwa team approves it'**
+  String get photoSent;
+
   /// No description provided for @providerBrand.
   ///
   /// In en, this message translates to:

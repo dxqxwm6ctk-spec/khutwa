@@ -126,6 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 for (final p in topRated)
                   KTherapistRow(
                     initials: p.initials.pick(lang),
+                    photoUrl: p.photoUrl,
                     name: p.name.pick(lang),
                     specialty: p.spec.pick(lang),
                     rating: p.rating.toStringAsFixed(1),

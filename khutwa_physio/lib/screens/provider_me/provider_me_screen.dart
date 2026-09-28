@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/links.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
+import '../../widgets/therapist_photo_card.dart';
 import '../../widgets/delete_account.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
@@ -94,7 +95,7 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
           children: [
             Row(
               children: [
-                KAvatar(initials: initialsOf(name), size: 64),
+                KAvatar(initials: initialsOf(name), size: 64, photoUrl: app.myPhotoUrl),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -126,6 +127,8 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
               ],
             ),
             const SizedBox(height: 20),
+            const TherapistPhotoCard(),
+            const SizedBox(height: 16),
             KCard(
               child: Row(
                 children: [

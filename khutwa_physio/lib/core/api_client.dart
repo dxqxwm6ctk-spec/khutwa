@@ -21,6 +21,15 @@ final String apiBase = _apiUrlOverride.isNotEmpty
     ? _apiUrlOverride
     : (kIsWeb ? Uri.base.origin : _productionApiUrl);
 
+/// A therapist's published photo, or null when they have none. [version]
+/// is `photoUpdatedAt` from the API — part of the URL so a new approved
+/// photo isn't hidden behind a cached old one.
+String? therapistPhotoUrl(String? therapistId, Object? version) {
+  if (therapistId == null || therapistId.isEmpty || version == null) return null;
+  final v = DateTime.tryParse(version.toString())?.millisecondsSinceEpoch ?? version.hashCode;
+  return '$apiBase/api/therapists/$therapistId/photo?v=$v';
+}
+
 /// Requests are given a generous timeout so a slow dev server doesn't hang
 /// the UI forever, but still fail eventually instead of spinning silently.
 const _requestTimeout = Duration(seconds: 30);

@@ -1,3 +1,4 @@
+import '../core/api_client.dart' show therapistPhotoUrl;
 import '../core/format.dart';
 import 'bi.dart';
 
@@ -22,7 +23,11 @@ class Provider {
     required this.tags,
     this.lat,
     this.lng,
+    this.photoUrl,
   });
+
+  /// The approved profile photo; null when there is none.
+  final String? photoUrl;
 
   /// Approximate (~1 km) base location, when the therapist has one.
   final double? lat;
@@ -80,6 +85,7 @@ class Provider {
       tags: const [],
       lat: (json['lat'] as num?)?.toDouble(),
       lng: (json['lng'] as num?)?.toDouble(),
+      photoUrl: therapistPhotoUrl(json['userId'] as String? ?? user?['id'] as String?, json['photoUpdatedAt']),
     );
   }
 

@@ -487,6 +487,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteAccountDone => 'Your account was deleted';
 
   @override
+  String get photoSectionTitle => 'Your profile photo';
+
+  @override
+  String get photoStatusNone =>
+      'No photo yet — a photo builds patients\' trust';
+
+  @override
+  String get photoStatusPending => 'Waiting for the Khutwa team\'s approval';
+
+  @override
+  String get photoStatusLive => 'Shown to patients on your profile';
+
+  @override
+  String get photoStatusRejected => 'Your last photo wasn\'t approved';
+
+  @override
+  String get photoGuidelines =>
+      'A professional photo patients will see:\n• Your face clearly visible, facing the camera\n• A plain, light background and good lighting\n• Professional clothing (scrubs or formal wear)\n• No filters, sunglasses or other people';
+
+  @override
+  String get photoUpload => 'Add photo';
+
+  @override
+  String get photoChange => 'Change photo';
+
+  @override
+  String get photoTake => 'Take a photo';
+
+  @override
+  String get photoGallery => 'Choose from gallery';
+
+  @override
+  String get photoPickFailed => 'Couldn\'t open the photo, please try again';
+
+  @override
+  String get photoConfirmTitle => 'Send this photo for review?';
+
+  @override
+  String get photoConfirmSend => 'Send for review';
+
+  @override
+  String get photoPickAnother => 'Choose another';
+
+  @override
+  String get photoSent =>
+      'Photo sent — it will show to patients once the Khutwa team approves it';
+
+  @override
   String get providerBrand => 'Khutwa';
 
   @override

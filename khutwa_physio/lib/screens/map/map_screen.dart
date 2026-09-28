@@ -154,6 +154,7 @@ class _MapScreenState extends State<MapScreen> {
                         children: [
                           KTherapistRow(
                             initials: sel.initials.pick(lang),
+                            photoUrl: sel.photoUrl,
                             name: sel.name.pick(lang),
                             specialty: sel.spec.pick(lang),
                             rating: sel.rating.toStringAsFixed(1),

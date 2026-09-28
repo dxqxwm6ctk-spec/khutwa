@@ -196,6 +196,7 @@ class AppState extends ChangeNotifier {
     role = null;
     therapistStage = null;
     application = null;
+    photoStatus = null;
     notifyListeners();
   }
 
@@ -297,6 +298,7 @@ class AppState extends ChangeNotifier {
     role = null;
     therapistStage = null;
     application = null;
+    photoStatus = null;
     myDocuments = const [];
     // Local UI/session state below is cleared too, so a fresh login (as
     // either role, possibly a different account) doesn't show stale data.
@@ -2060,6 +2062,41 @@ class AppState extends ChangeNotifier {
   Future<bool> submitApplication() async {
     try {
       _applyApplication(await _therapists.submitApplication());
+      notifyListeners();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  // ----- the therapist's profile photo -----
+
+  /// `{ photoUpdatedAt, pendingAt, rejectNote, rejectedAt }`; null until loaded.
+  Map<String, dynamic>? photoStatus;
+
+  /// The published photo; null when there is none yet.
+  String? get myPhotoUrl => therapistPhotoUrl(userId, photoStatus?['photoUpdatedAt']);
+  bool get photoPending => photoStatus?['pendingAt'] != null;
+  String? get photoRejectNote => photoStatus?['rejectNote'] as String?;
+
+  /// The waiting upload, which only its owner may fetch — pair with
+  /// [authHeaders]. The pending time in the URL refreshes it after a re-upload.
+  String get pendingPhotoUrl => '$apiBase/api/therapists/me/photo/pending?t=${photoStatus?['pendingAt']}';
+  Map<String, String> get authHeaders => {if (api.accessToken != null) 'Authorization': 'Bearer ${api.accessToken}'};
+
+  Future<void> loadPhotoStatus() async {
+    try {
+      photoStatus = await _therapists.photoStatus();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// Sends a photo for admin approval. The published photo (if any) stays
+  /// up until the new one is approved.
+  Future<bool> uploadPhoto(List<int> bytes, String filename) async {
+    try {
+      photoStatus = await _therapists.uploadPhoto(bytes, filename);
       notifyListeners();
       return true;
     } catch (e) {

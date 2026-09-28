@@ -147,9 +147,32 @@ model TherapistProfile {
   commissions  Commission[]
   blocks       TherapistBlock[]
   documents    TherapistDocument[]
+  photo        TherapistPhoto?
+  /// When the currently published profile photo was approved; null while
+  /// there is none. Doubles as the cache-busting version in its URL.
+  photoUpdatedAt DateTime?
 
   @@index([category])
   @@index([verificationStage])
+}
+
+/// A therapist's profile photo. Kept off TherapistProfile so the bytes are
+/// never loaded by the many queries that include the whole profile. A new
+/// upload waits in `pending*` until an admin approves it; only `approved*`
+/// is ever shown to patients.
+model TherapistPhoto {
+  therapistId  String           @id
+  therapist    TherapistProfile @relation(fields: [therapistId], references: [userId], onDelete: Cascade)
+  approvedData Bytes?
+  approvedMime String?
+  pendingData  Bytes?
+  pendingMime  String?
+  pendingAt    DateTime?
+  /// Why the admin turned the last upload down; shown to the therapist.
+  rejectNote   String?
+  rejectedAt   DateTime?
+
+  @@index([pendingAt])
 }
 
 model Address {
@@ -603,6 +626,7 @@ enum AdminNotificationKind {
   NEW_USER
   VERIFICATION_PENDING
   SUPPORT_MESSAGE
+  PHOTO_PENDING
 }
 
 /// Admin dashboard's own notification inbox (the bell icon) — deliberately
