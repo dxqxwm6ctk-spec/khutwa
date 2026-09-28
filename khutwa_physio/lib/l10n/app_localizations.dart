@@ -860,6 +860,18 @@ abstract class AppLocalizations {
   /// **'Manage your schedule, visits and earnings.'**
   String get roleProviderMeta;
 
+  /// No description provided for @roleMismatchPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'This number is registered as a therapist account — choose \"I\'m a therapist\" to log in.'**
+  String get roleMismatchPatient;
+
+  /// No description provided for @roleMismatchTherapist.
+  ///
+  /// In en, this message translates to:
+  /// **'This number is registered as a patient account — choose \"I\'m a patient\" to log in.'**
+  String get roleMismatchTherapist;
+
   /// No description provided for @providerBrand.
   ///
   /// In en, this message translates to:

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -180,6 +181,17 @@ export class AuthService {
     });
     if (user && (user.bannedAt || user.deletedAt)) {
       throw new ForbiddenException('This account no longer has access');
+    }
+    // The role picked on the role-selection screen only applies to a
+    // brand-new phone number — an existing account keeps its real role.
+    // Reject rather than silently log the caller in as something they
+    // didn't ask for (e.g. a therapist's number picking "patient").
+    if (user && role && role !== Role.ADMIN && user.role !== role) {
+      throw new ConflictException({
+        message: 'This number is already registered with a different role',
+        code: 'ROLE_MISMATCH',
+        actualRole: user.role,
+      });
     }
     if (!user) {
       const requestedRole = role ?? Role.PATIENT;

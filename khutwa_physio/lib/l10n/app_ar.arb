@@ -132,6 +132,8 @@
   "rolePatientMeta": "احجز زيارات وتابع جلساتك وبرنامجك المنزلي.",
   "roleProvider": "أنا معالج",
   "roleProviderMeta": "أدر جدولك وزياراتك وأرباحك.",
+  "roleMismatchPatient": "هذا الرقم مسجّل كحساب معالج — اختر «أنا معالج» للدخول.",
+  "roleMismatchTherapist": "هذا الرقم مسجّل كحساب مريض — اختر «أنا مريض» للدخول.",
   "providerBrand": "خِطوة",
   "providerForTherapists": "للأخصائيين",
   "providerGreeting": "صباح الخير",

@@ -406,6 +406,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get roleProviderMeta => 'أدر جدولك وزياراتك وأرباحك.';
 
   @override
+  String get roleMismatchPatient =>
+      'هذا الرقم مسجّل كحساب معالج — اختر «أنا معالج» للدخول.';
+
+  @override
+  String get roleMismatchTherapist =>
+      'هذا الرقم مسجّل كحساب مريض — اختر «أنا مريض» للدخول.';
+
+  @override
   String get providerBrand => 'خِطوة';
 
   @override

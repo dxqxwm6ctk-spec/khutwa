@@ -94,7 +94,14 @@ class _AuthScreenState extends State<AuthScreen> {
 
   void _showError(Object e) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(describeError(e))));
+    final t = AppLocalizations.of(context)!;
+    // The backend rejects OTP verify with this code when the phone is
+    // already registered under the other role — give the specific "switch
+    // your choice" message instead of the generic error text.
+    final message = e is ApiException && e.body?['code'] == 'ROLE_MISMATCH'
+        ? (widget.roleHint == UserRole.patient ? t.roleMismatchPatient : t.roleMismatchTherapist)
+        : describeError(e);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _sendCode() async {

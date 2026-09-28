@@ -408,6 +408,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roleProviderMeta => 'Manage your schedule, visits and earnings.';
 
   @override
+  String get roleMismatchPatient =>
+      'This number is registered as a therapist account — choose \"I\'m a therapist\" to log in.';
+
+  @override
+  String get roleMismatchTherapist =>
+      'This number is registered as a patient account — choose \"I\'m a patient\" to log in.';
+
+  @override
   String get providerBrand => 'Khutwa';
 
   @override
