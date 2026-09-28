@@ -30,16 +30,20 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
   async handleConnection(client: Socket) {
     const token = (client.handshake.auth as { token?: string } | undefined)?.token;
+    let userId: string;
     try {
       const payload = await this.jwt.verifyAsync(token ?? '');
       if (!payload.sub || payload.typ) throw new Error('not a session token');
-      client.data.userId = payload.sub as string;
+      userId = payload.sub as string;
+      client.data.userId = userId;
+      // Admin dashboard sessions also join a shared room so support pushes
+      // (new pending threads, messages) reach every admin, not one assignee.
+      if (payload.role === 'ADMIN') await client.join('role:ADMIN');
     } catch {
       client.emit('auth_error', { message: 'Invalid or expired session' });
       client.disconnect(true);
       return;
     }
-    const userId = client.data.userId as string;
     await client.join(`user:${userId}`);
     this.connections.set(userId, (this.connections.get(userId) ?? 0) + 1);
   }
@@ -62,6 +66,16 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       this.server?.to(`user:${userId}`).emit(event, payload);
     } catch (e) {
       // Live push is best-effort; the data is already saved.
+      this.logger.warn(`emit ${event} failed: ${e}`);
+    }
+  }
+
+  /** Sends [event] to every connected dashboard session with role ADMIN
+   * (support isn't assigned to one admin — all of them see it live). */
+  emitToRole(role: 'ADMIN', event: string, payload: unknown) {
+    try {
+      this.server?.to(`role:${role}`).emit(event, payload);
+    } catch (e) {
       this.logger.warn(`emit ${event} failed: ${e}`);
     }
   }

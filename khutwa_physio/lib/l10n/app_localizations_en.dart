@@ -2292,4 +2292,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get applyLocked => 'Details can\'t be edited while under review.';
+
+  @override
+  String get supportChatRow => 'Chat with support';
+
+  @override
+  String get supportChatTitle => 'Support';
+
+  @override
+  String get supportPendingBanner =>
+      'Waiting for the support team to accept — you can send up to 3 messages until then.';
+
+  @override
+  String get supportClosedBanner =>
+      'This conversation was closed by the support team.';
+
+  @override
+  String get supportStartNew => 'Start a new conversation';
+
+  @override
+  String get supportEmptyTitle => 'Need help?';
+
+  @override
+  String get supportEmptyBody =>
+      'Start a conversation with our support team and we\'ll get back to you soon.';
+
+  @override
+  String get supportLimitReached =>
+      'Waiting for support to accept — you can send more after that';
 }

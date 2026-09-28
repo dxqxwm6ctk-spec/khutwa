@@ -239,3 +239,28 @@ export interface ApiUsersPage {
   total: number;
   users: ApiUser[];
 }
+
+export type SupportThreadStatus = 'PENDING' | 'ACTIVE' | 'CLOSED';
+
+export interface ApiSupportMessage {
+  id: string;
+  threadId?: string;
+  senderId: string;
+  fromAdmin: boolean;
+  text: string;
+  createdAt: string;
+  readAt: string | null;
+  sender: { id: string; name: string; avatarInitials: string | null };
+}
+
+export interface ApiSupportThread {
+  id: string;
+  userId: string;
+  status: SupportThreadStatus;
+  createdAt: string;
+  acceptedAt: string | null;
+  closedAt: string | null;
+  user: { id: string; name: string; nameEn: string | null; phone: string; role: ApiUserRole };
+  messages: ApiSupportMessage[];
+  _count?: { messages: number };
+}

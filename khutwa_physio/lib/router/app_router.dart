@@ -23,6 +23,7 @@ import '../screens/provider_schedule/provider_schedule_screen.dart';
 import '../screens/provider_session/provider_session_screen.dart';
 import '../screens/provider_shell/provider_shell.dart';
 import '../screens/provider_today/provider_today_screen.dart';
+import '../screens/support/support_screen.dart';
 import '../screens/provider_visit/provider_visit_screen.dart';
 import '../screens/provider_wrap/provider_wrap_screen.dart';
 import '../screens/role/role_screen.dart';
@@ -118,6 +119,7 @@ GoRouter buildRouter(AppState appState) => GoRouter(
     GoRoute(path: '/map', builder: (context, state) => const MapScreen()),
     GoRoute(path: '/family', builder: (context, state) => const FamilyScreen()),
     GoRoute(path: '/program', builder: (context, state) => const ProgramScreen()),
+    GoRoute(path: '/support', builder: (context, state) => const SupportScreen()),
 
     // ----- provider (therapist/doctor) side, merged from khutwa_provider -----
     StatefulShellRoute.indexedStack(

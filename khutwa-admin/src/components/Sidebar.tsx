@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   IconCalendarEvent,
+  IconHeadset,
   IconLayoutDashboard,
   IconLogout,
   IconReceipt,
@@ -13,12 +14,12 @@ import {
 import { useLang } from '../i18n/LangContext';
 import { useAuth } from '../auth/AuthContext';
 import { useApi } from '../lib/useApi';
-import { fetchInsights, fetchSettings, fetchVerificationQueue } from '../lib/adminApi';
+import { fetchInsights, fetchSettings, fetchSupportThreads, fetchVerificationQueue } from '../lib/adminApi';
 import { initialsOf } from '../lib/format';
 import { openFollowUps } from '../lib/followUps';
 import { Logo, Segmented } from './ui';
 
-type NavKey = '/' | '/ops' | '/verify' | '/finance' | '/quality' | '/users' | '/settings';
+type NavKey = '/' | '/ops' | '/verify' | '/finance' | '/quality' | '/users' | '/support' | '/settings';
 
 const navItems: { to: NavKey; label: [string, string]; icon: Icon }[] = [
   { to: '/', label: ['نظرة عامة', 'Overview'], icon: IconLayoutDashboard },
@@ -27,6 +28,7 @@ const navItems: { to: NavKey; label: [string, string]; icon: Icon }[] = [
   { to: '/finance', label: ['المالية', 'Finance'], icon: IconReceipt },
   { to: '/quality', label: ['الجودة', 'Quality'], icon: IconStar },
   { to: '/users', label: ['المستخدمون', 'Users'], icon: IconUsers },
+  { to: '/support', label: ['الدعم', 'Support'], icon: IconHeadset },
   { to: '/settings', label: ['الإعدادات', 'Settings'], icon: IconSettings },
 ];
 
@@ -43,6 +45,7 @@ export function Sidebar() {
   const { data: queue, error: apiError, loading, reload } = useApi(fetchVerificationQueue, [pathname]);
   const { data: insights } = useApi(() => fetchInsights('month'), [pathname]);
   const { data: settings } = useApi(fetchSettings, [pathname]);
+  const { data: pendingSupport } = useApi(() => fetchSupportThreads('PENDING'), [pathname]);
 
   const unfilled = insights?.alerts.find((a) => a.kind === 'unfilled')?.count ?? 0;
   const badges: Partial<Record<NavKey, number>> = {
@@ -50,6 +53,7 @@ export function Sidebar() {
     // Applications waiting on the team (not those waiting on the therapist).
     '/verify': queue?.filter((a) => a.verificationStage !== 'DOCS_MISSING').length ?? 0,
     '/quality': insights && settings ? openFollowUps(insights.quality.lowReviews, settings).length : 0,
+    '/support': pendingSupport?.length ?? 0,
   };
 
   return (

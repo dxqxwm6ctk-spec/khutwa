@@ -17,10 +17,12 @@ import '../data/exercises_repository.dart';
 import '../data/notifications_repository.dart';
 import '../data/patients_repository.dart';
 import '../data/documents_repository.dart';
+import '../data/support_repository.dart';
 import '../data/therapists_repository.dart';
 import '../models/booking.dart';
 import '../models/visit_stage.dart';
 import '../models/chat_message.dart';
+import '../models/support_thread.dart';
 import '../models/therapist_document.dart';
 import '../models/address.dart';
 import '../models/exercise.dart';
@@ -49,6 +51,7 @@ class AppState extends ChangeNotifier {
     _appointments = AppointmentsRepository(api);
     _patients = PatientsRepository(api);
     _chat = ChatRepository(api);
+    _support = SupportRepository(api);
     _notificationsRepo = NotificationsRepository(api);
     _earnings = EarningsRepository(api);
     _exercisesRepo = ExercisesRepository(api);
@@ -58,6 +61,9 @@ class AppState extends ChangeNotifier {
       ..onChatMessage = _onChatEvent
       ..onChatRead = _onChatRead
       ..onVerificationUpdate = _onVerificationUpdate
+      ..onSupportUpdate = () {
+        loadSupportThread(quiet: true);
+      }
       ..onConnectionChanged = (_) => notifyListeners();
   }
 
@@ -74,6 +80,7 @@ class AppState extends ChangeNotifier {
   late final AppointmentsRepository _appointments;
   late final PatientsRepository _patients;
   late final ChatRepository _chat;
+  late final SupportRepository _support;
   late final NotificationsRepository _notificationsRepo;
   late final EarningsRepository _earnings;
   late final ExercisesRepository _exercisesRepo;
@@ -917,6 +924,56 @@ class AppState extends ChangeNotifier {
       var text = event['text'] as String? ?? '';
       if (text.isEmpty && attachment is Map) text = '${isArabic ? 'مرفق' : 'Attachment'}: ${attachment['name'] ?? ''}';
       showToast(sender.isEmpty ? text : '$sender: $text');
+    }
+  }
+
+  // ----- support chat (patient/therapist <-> admin team) -----
+  SupportThread? supportThread;
+  bool supportLoading = false;
+
+  /// Loads the caller's thread. Null [supportThread] after this means they
+  /// have never started one.
+  Future<void> loadSupportThread({bool quiet = false}) async {
+    if (userId == null) return;
+    if (!quiet) {
+      supportLoading = true;
+      notifyListeners();
+    }
+    try {
+      supportThread = await _support.myThread();
+    } catch (_) {
+      // Leave whatever was there; caller can retry.
+    } finally {
+      supportLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Starts a fresh conversation. Only meaningful when there is none open
+  /// yet (no thread, or the last one was closed).
+  Future<bool> startSupportThread() async {
+    try {
+      supportThread = await _support.startThread();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  /// Returns false (with a toast) when the message couldn't be sent — e.g.
+  /// the 3-message limit while waiting for an admin to accept.
+  Future<bool> sendSupportMessage(String text) async {
+    final thread = supportThread;
+    if (text.trim().isEmpty || thread == null) return false;
+    try {
+      await _support.sendMessage(thread.id, text);
+      await loadSupportThread(quiet: true);
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
     }
   }
 

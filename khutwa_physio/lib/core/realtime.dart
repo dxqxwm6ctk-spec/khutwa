@@ -28,6 +28,10 @@ class RealtimeClient {
   /// therapist's application (`{ stage }`).
   void Function(Map<String, dynamic> event)? onVerificationUpdate;
 
+  /// Called for `support:message`, `support:accepted` and `support:closed` —
+  /// the caller just reloads the thread rather than patching it in place.
+  void Function()? onSupportUpdate;
+
   /// Called when the connection comes up or drops.
   void Function(bool connected)? onConnectionChanged;
 
@@ -57,6 +61,9 @@ class RealtimeClient {
     socket.on('verification:update', (data) {
       if (data is Map) onVerificationUpdate?.call(Map<String, dynamic>.from(data));
     });
+    socket.on('support:message', (_) => onSupportUpdate?.call());
+    socket.on('support:accepted', (_) => onSupportUpdate?.call());
+    socket.on('support:closed', (_) => onSupportUpdate?.call());
     socket.on('auth_error', (_) => _reauthenticate());
     _socket = socket..connect();
   }

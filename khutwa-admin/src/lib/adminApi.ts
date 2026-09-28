@@ -5,12 +5,15 @@ import type {
   ApiFinance,
   ApiInsights,
   ApiSettings,
+  ApiSupportMessage,
+  ApiSupportThread,
   ApiTeamMember,
   ApiUserRole,
   ApiUsersPage,
   ApiWhatsappStatus,
   ApiZone,
   ApiVerificationQueueItem,
+  SupportThreadStatus,
 } from '../types';
 
 export function fetchAppointments(status?: ApiAppointmentStatus) {
@@ -97,4 +100,25 @@ export function inviteTeamMember(name: string, nameEn: string, phone: string) {
 
 export function removeTeamMember(id: string) {
   return api.delete<{ ok: boolean }>(`/api/admin/team/${id}`);
+}
+
+export function fetchSupportThreads(status?: SupportThreadStatus) {
+  const qs = status ? `?status=${status}` : '';
+  return api.get<ApiSupportThread[]>(`/api/support/threads${qs}`);
+}
+
+export function fetchSupportThread(id: string) {
+  return api.get<ApiSupportThread>(`/api/support/threads/${id}`);
+}
+
+export function acceptSupportThread(id: string) {
+  return api.patch<ApiSupportThread>(`/api/support/threads/${id}/accept`, {});
+}
+
+export function sendSupportMessage(id: string, text: string) {
+  return api.post<ApiSupportMessage>(`/api/support/threads/${id}/messages`, { text });
+}
+
+export function closeSupportThread(id: string) {
+  return api.patch<ApiSupportThread>(`/api/support/threads/${id}/close`, {});
 }

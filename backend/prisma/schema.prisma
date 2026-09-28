@@ -4,7 +4,7 @@ datasource db {
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
   // "native" for local dev; the musl target is what the alpine-based
   // container image needs — without it Prisma fails to start in production.
   binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
@@ -86,17 +86,19 @@ model User {
   addresses           Address[]
   familyMembers       FamilyMember[]
   bookmarks           Bookmark[]
-  patientAppointments Appointment[]  @relation("PatientAppointments")
+  patientAppointments Appointment[]     @relation("PatientAppointments")
   chatMessages        ChatMessage[]
   notifications       Notification[]
-  reviewsWritten      Review[]       @relation("ReviewAuthor")
+  reviewsWritten      Review[]          @relation("ReviewAuthor")
   refreshTokens       RefreshToken[]
+  supportThreads      SupportThread[]
+  supportMessages     SupportMessage[]
 }
 
 model TherapistProfile {
-  userId              String    @id
-  user                User      @relation(fields: [userId], references: [id])
-  category             String
+  userId              String            @id
+  user                User              @relation(fields: [userId], references: [id])
+  category            String
   gender              Gender
   bioAr               String
   bioEn               String
@@ -108,16 +110,16 @@ model TherapistProfile {
   areaEn              String
   lat                 Float?
   lng                 Float?
-  serviceRadiusKm     Float     @default(8)
+  serviceRadiusKm     Float             @default(8)
   licenseNumber       String?
   licenseValidUntil   DateTime?
-  rating              Float     @default(5)
-  ratingCount         Int       @default(0)
-  sessionsCount       Int       @default(0)
-  isAvailable         Boolean   @default(true)
-  autoAcceptRequests  Boolean   @default(false)
-  availabilityHoursAr String    @default("")
-  availabilityHoursEn String    @default("")
+  rating              Float             @default(5)
+  ratingCount         Int               @default(0)
+  sessionsCount       Int               @default(0)
+  isAvailable         Boolean           @default(true)
+  autoAcceptRequests  Boolean           @default(false)
+  availabilityHoursAr String            @default("")
+  availabilityHoursEn String            @default("")
   verificationStage   VerificationStage @default(NEW)
   /// When the therapist sent the application for review (null while they
   /// are still filling it in).
@@ -129,7 +131,7 @@ model TherapistProfile {
   bankAccountLast4    String?
   bankName            String?
 
-  appointments Appointment[] @relation("TherapistAppointments")
+  appointments Appointment[]       @relation("TherapistAppointments")
   reviews      Review[]
   payouts      Payout[]
   commissions  Commission[]
@@ -168,34 +170,34 @@ model FamilyMember {
 }
 
 model Appointment {
-  id                String            @id @default(cuid())
+  id                String             @id @default(cuid())
   patientId         String
-  patient           User              @relation("PatientAppointments", fields: [patientId], references: [id])
+  patient           User               @relation("PatientAppointments", fields: [patientId], references: [id])
   therapistId       String
-  therapist         TherapistProfile  @relation("TherapistAppointments", fields: [therapistId], references: [userId])
+  therapist         TherapistProfile   @relation("TherapistAppointments", fields: [therapistId], references: [userId])
   familyMemberId    String?
   addressId         String?
-  address           Address?          @relation(fields: [addressId], references: [id], onDelete: SetNull)
-  mode              SessionMode       @default(HOME)
+  address           Address?           @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  mode              SessionMode        @default(HOME)
   scheduledAt       DateTime
-  durationMinutes   Int               @default(60)
-  status            AppointmentStatus @default(PENDING)
+  durationMinutes   Int                @default(60)
+  status            AppointmentStatus  @default(PENDING)
   fee               Int
-  transportFee      Int               @default(3)
-  promoDiscount     Int               @default(0)
+  transportFee      Int                @default(3)
+  promoDiscount     Int                @default(0)
   conditionAr       String
   conditionEn       String
   patientNoteAr     String?
   patientNoteEn     String?
-  paymentMethod     PaymentMethodType @default(CASH)
+  paymentMethod     PaymentMethodType  @default(CASH)
   paymentCollection PaymentCollection?
   paidAt            DateTime?
 
   // Therapist's last reported position while EN_ROUTE; cleared on arrival
   // so it isn't kept once the patient no longer needs it.
-  therapistLat        Float?
-  therapistLng        Float?
-  therapistLocatedAt  DateTime?
+  therapistLat       Float?
+  therapistLng       Float?
+  therapistLocatedAt DateTime?
 
   startedAt      DateTime?
   elapsedSeconds Int?
@@ -204,8 +206,8 @@ model Appointment {
   sessionNoteEn  String?
 
   requestExpiresAt DateTime?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   statusHistory  AppointmentStatusEvent[]
   exerciseChecks AppointmentExercise[]
@@ -218,7 +220,7 @@ model Appointment {
   /// Platform commission (% of the session fee) fixed when the booking was
   /// made, so later changes in admin Settings only affect new bookings.
   /// Null for bookings made before commissions existed.
-  commissionPct  Int?
+  commissionPct Int?
 
   /// Late-cancellation fee charged when the patient cancelled this booking
   /// close to its start. Collected on their next completed visit, which is
@@ -267,13 +269,13 @@ model AppointmentFile {
 }
 
 model Exercise {
-  id      String @id @default(cuid())
-  titleAr String
-  titleEn String
+  id          String @id @default(cuid())
+  titleAr     String
+  titleEn     String
   /// The default dose as text ("3 مجموعات × 10 تكرار").
-  metaAr  String
-  metaEn  String
-  kind    String
+  metaAr      String
+  metaEn      String
+  kind        String
   /// Body area for the home-plan picker: KNEE, BACK, SHOULDER, NECK,
   /// BALANCE or GENERAL.
   category    String @default("GENERAL")
@@ -347,26 +349,26 @@ model Bookmark {
 }
 
 model ChatThread {
-  id          String   @id @default(cuid())
+  id          String        @id @default(cuid())
   patientId   String
   therapistId String
-  createdAt   DateTime @default(now())
+  createdAt   DateTime      @default(now())
   messages    ChatMessage[]
 
   @@unique([patientId, therapistId])
 }
 
 model ChatMessage {
-  id        String     @id @default(cuid())
-  threadId  String
-  thread    ChatThread @relation(fields: [threadId], references: [id])
-  senderId  String
-  sender    User       @relation(fields: [senderId], references: [id])
+  id         String          @id @default(cuid())
+  threadId   String
+  thread     ChatThread      @relation(fields: [threadId], references: [id])
+  senderId   String
+  sender     User            @relation(fields: [senderId], references: [id])
   /// Empty when the message is only an attachment.
-  text      String
-  createdAt DateTime   @default(now())
+  text       String
+  createdAt  DateTime        @default(now())
   /// When the other party opened the thread after this arrived.
-  readAt    DateTime?
+  readAt     DateTime?
   attachment ChatAttachment?
 
   @@index([threadId])
@@ -386,20 +388,20 @@ model ChatAttachment {
 }
 
 model Notification {
-  id        String           @id @default(cuid())
-  userId    String
-  user      User             @relation(fields: [userId], references: [id])
-  kind      NotificationKind
-  titleAr   String
-  titleEn   String
-  bodyAr    String
-  bodyEn    String
-  isRead    Boolean          @default(false)
-  createdAt DateTime         @default(now())
+  id               String           @id @default(cuid())
+  userId           String
+  user             User             @relation(fields: [userId], references: [id])
+  kind             NotificationKind
+  titleAr          String
+  titleEn          String
+  bodyAr           String
+  bodyEn           String
+  isRead           Boolean          @default(false)
+  createdAt        DateTime         @default(now())
   /// WhatsApp copy via the OpenWA gateway (see WhatsappOutboxService):
   /// when it was sent, and how many times sending was tried.
   whatsappSentAt   DateTime?
-  whatsappAttempts Int       @default(0)
+  whatsappAttempts Int              @default(0)
 
   @@index([userId, isRead])
   @@index([whatsappSentAt, createdAt])
@@ -509,4 +511,51 @@ model TherapistDocument {
   createdAt   DateTime         @default(now())
 
   @@index([therapistId])
+}
+
+enum SupportThreadStatus {
+  /// The user has sent their opening message(s) (up to 3) and is waiting
+  /// for an admin to accept before sending more.
+  PENDING
+  /// An admin accepted; both sides can send freely.
+  ACTIVE
+  /// An admin ended the conversation; read-only from here.
+  CLOSED
+}
+
+/// One support conversation per user with the admin team (not with a
+/// specific admin — any admin can accept/reply/close). A user who starts a
+/// new thread after their last one was closed gets a fresh PENDING thread.
+model SupportThread {
+  id           String              @id @default(cuid())
+  userId       String
+  user         User                @relation(fields: [userId], references: [id])
+  status       SupportThreadStatus @default(PENDING)
+  createdAt    DateTime            @default(now())
+  /// Set when an admin accepts (PENDING -> ACTIVE).
+  acceptedAt   DateTime?
+  acceptedById String?
+  /// Set when an admin closes the thread.
+  closedAt     DateTime?
+  closedById   String?
+  messages     SupportMessage[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model SupportMessage {
+  id        String        @id @default(cuid())
+  threadId  String
+  thread    SupportThread @relation(fields: [threadId], references: [id])
+  senderId  String
+  sender    User          @relation(fields: [senderId], references: [id])
+  /// True when [sender] is the admin/support side, so the app can tell the
+  /// two sides apart without comparing ids against the current user.
+  fromAdmin Boolean       @default(false)
+  text      String
+  createdAt DateTime      @default(now())
+  readAt    DateTime?
+
+  @@index([threadId])
 }

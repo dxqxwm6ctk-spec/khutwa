@@ -2280,4 +2280,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get applyLocked => 'لا يمكن تعديل المعلومات أثناء المراجعة.';
+
+  @override
+  String get supportChatRow => 'الدردشة مع الدعم';
+
+  @override
+  String get supportChatTitle => 'الدعم';
+
+  @override
+  String get supportPendingBanner =>
+      'بانتظار أن يقبل فريق الدعم المحادثة — يمكنك إرسال حتى 3 رسائل حتى ذلك الحين.';
+
+  @override
+  String get supportClosedBanner => 'أُنهيت هذه المحادثة من قبل فريق الدعم.';
+
+  @override
+  String get supportStartNew => 'بدء محادثة جديدة';
+
+  @override
+  String get supportEmptyTitle => 'تحتاج مساعدة؟';
+
+  @override
+  String get supportEmptyBody =>
+      'ابدأ محادثة مع فريق الدعم وسنعود إليك بأقرب وقت.';
+
+  @override
+  String get supportLimitReached =>
+      'بانتظار قبول فريق الدعم — يمكنك الإرسال أكثر بعد ذلك';
 }

@@ -11,6 +11,7 @@ import { PatientsModule } from './patients/patients.module';
 import { EarningsModule } from './earnings/earnings.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { SupportModule } from './support/support.module';
 import { TherapistsModule } from './therapists/therapists.module';
 
 @Module({
@@ -28,6 +29,7 @@ import { TherapistsModule } from './therapists/therapists.module';
     EarningsModule,
     ExercisesModule,
     AdminModule,
+    SupportModule,
   ],
 })
 export class AppModule {}

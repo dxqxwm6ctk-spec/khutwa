@@ -759,5 +759,14 @@
   "applyPriceRange": "اكتب سعراً بين 5 و 200",
   "applyExperienceRange": "اكتب رقماً بين 0 و 50",
   "applyLicenseExpired": "يجب أن يكون الترخيص سارياً",
-  "applyLocked": "لا يمكن تعديل المعلومات أثناء المراجعة."
+  "applyLocked": "لا يمكن تعديل المعلومات أثناء المراجعة.",
+
+  "supportChatRow": "الدردشة مع الدعم",
+  "supportChatTitle": "الدعم",
+  "supportPendingBanner": "بانتظار أن يقبل فريق الدعم المحادثة — يمكنك إرسال حتى 3 رسائل حتى ذلك الحين.",
+  "supportClosedBanner": "أُنهيت هذه المحادثة من قبل فريق الدعم.",
+  "supportStartNew": "بدء محادثة جديدة",
+  "supportEmptyTitle": "تحتاج مساعدة؟",
+  "supportEmptyBody": "ابدأ محادثة مع فريق الدعم وسنعود إليك بأقرب وقت.",
+  "supportLimitReached": "بانتظار قبول فريق الدعم — يمكنك الإرسال أكثر بعد ذلك"
 }

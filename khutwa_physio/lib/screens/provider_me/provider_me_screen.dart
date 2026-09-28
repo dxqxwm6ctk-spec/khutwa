@@ -160,6 +160,7 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
             const SizedBox(height: 16),
             _Group(
               children: [
+                _Row(icon: TablerIcons.headset, label: t.supportChatRow, onTap: () => context.push('/support')),
                 _Row(icon: TablerIcons.brand_whatsapp, label: t.helpRow, subtitle: t.helpMeta, onTap: () => openWhatsapp(app.supportWhatsapp)),
                 _Row(icon: TablerIcons.language, label: t.language, meta: t.langName, onTap: () => app.setLanguage(ar ? 'en' : 'ar')),
                 _Row(

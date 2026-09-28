@@ -765,5 +765,14 @@
   "applyPriceRange": "Enter a fee between 5 and 200",
   "applyExperienceRange": "Enter a number between 0 and 50",
   "applyLicenseExpired": "The licence must be valid",
-  "applyLocked": "Details can't be edited while under review."
+  "applyLocked": "Details can't be edited while under review.",
+
+  "supportChatRow": "Chat with support",
+  "supportChatTitle": "Support",
+  "supportPendingBanner": "Waiting for the support team to accept — you can send up to 3 messages until then.",
+  "supportClosedBanner": "This conversation was closed by the support team.",
+  "supportStartNew": "Start a new conversation",
+  "supportEmptyTitle": "Need help?",
+  "supportEmptyBody": "Start a conversation with our support team and we'll get back to you soon.",
+  "supportLimitReached": "Waiting for support to accept — you can send more after that"
 }

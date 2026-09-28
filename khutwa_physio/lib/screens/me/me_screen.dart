@@ -196,6 +196,7 @@ class _MeScreenState extends State<MeScreen> {
             _Group(
               children: [
                 for (final r in rows) _LinkRow(icon: r.$1, label: r.$2, meta: r.$3, onTap: r.$4),
+                _LinkRow(icon: TablerIcons.headset, label: t.supportChatRow, onTap: () => context.push('/support')),
                 _LinkRow(icon: TablerIcons.brand_whatsapp, label: t.helpRow, subtitle: t.helpMeta, onTap: () => openWhatsapp(app.supportWhatsapp)),
               ],
             ),

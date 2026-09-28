@@ -4231,6 +4231,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Details can\'t be edited while under review.'**
   String get applyLocked;
+
+  /// No description provided for @supportChatRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with support'**
+  String get supportChatRow;
+
+  /// No description provided for @supportChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get supportChatTitle;
+
+  /// No description provided for @supportPendingBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the support team to accept — you can send up to 3 messages until then.'**
+  String get supportPendingBanner;
+
+  /// No description provided for @supportClosedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation was closed by the support team.'**
+  String get supportClosedBanner;
+
+  /// No description provided for @supportStartNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new conversation'**
+  String get supportStartNew;
+
+  /// No description provided for @supportEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Need help?'**
+  String get supportEmptyTitle;
+
+  /// No description provided for @supportEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a conversation with our support team and we\'ll get back to you soon.'**
+  String get supportEmptyBody;
+
+  /// No description provided for @supportLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for support to accept — you can send more after that'**
+  String get supportLimitReached;
 }
 
 class _AppLocalizationsDelegate
