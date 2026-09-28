@@ -1,9 +1,12 @@
 import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Route, Routes } from 'react-router-dom';
 import { Sidebar } from './components/Sidebar';
-import { ToastProvider } from './components/ToastContext';
+import { ToastProvider, useToast } from './components/ToastContext';
 import { LangProvider, useLang } from './i18n/LangContext';
 import { AuthProvider, useAuth } from './auth/AuthContext';
+import { connectRealtime, disconnectRealtime, onSupportMessage } from './lib/realtime';
+import { notifyBrowser, registerWebPush } from './lib/webPush';
 import { Login } from './pages/Login';
 import { Overview } from './pages/Overview';
 import { Ops } from './pages/Ops';
@@ -24,6 +27,28 @@ function DirSync() {
 }
 
 function AppShell() {
+  const { showToast } = useToast();
+  const { pick, isAr } = useLang();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    connectRealtime();
+    void registerWebPush();
+    const off = onSupportMessage((event) => {
+      if (event.fromAdmin) return; // the sender's own tab shouldn't toast itself
+      const body = event.text.length > 60 ? `${event.text.slice(0, 60)}…` : event.text;
+      showToast(`${event.sender.name}: ${body}`, {
+        action: { label: pick(['فتح', 'Open']), onClick: () => navigate('/support') },
+      });
+      notifyBrowser(pick([`رسالة من ${event.sender.name}`, `Message from ${event.sender.name}`]), body, isAr);
+    });
+    return () => {
+      off();
+      disconnectRealtime();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div className="flex min-h-screen bg-bg text-ink">
       <Sidebar />

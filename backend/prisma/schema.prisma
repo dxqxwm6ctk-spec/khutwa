@@ -449,6 +449,7 @@ model RefreshToken {
 enum DevicePlatform {
   ANDROID
   IOS
+  WEB
 }
 
 /// One row per app install that has registered for push (Firebase Cloud
