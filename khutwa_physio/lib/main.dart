@@ -107,7 +107,7 @@ class _KhutwaAppState extends State<KhutwaApp> with WidgetsBindingObserver {
       );
     }
     return MaterialApp.router(
-      title: 'Khutwa Physio',
+      title: 'Khutwa',
       debugShowCheckedModeBanner: false,
       locale: app.locale,
       theme: AppTheme.forLocale(app.locale),

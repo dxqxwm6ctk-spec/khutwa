@@ -1,11 +1,11 @@
 {
-    "name": "khutwa_physio",
-    "short_name": "khutwa_physio",
+    "name": "Khutwa",
+    "short_name": "Khutwa",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#2F5B45",
     "theme_color": "#2F5B45",
-    "description": "A new Flutter project.",
+    "description": "Khutwa — book home-visit physiotherapy sessions.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

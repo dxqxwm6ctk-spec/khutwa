@@ -9,7 +9,7 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get appName => 'خطوة فيزيو';
+  String get appName => 'خِطوة';
 
   @override
   String get navHome => 'الرئيسية';
