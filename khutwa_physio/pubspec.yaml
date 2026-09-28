@@ -32,6 +32,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -40,3 +41,27 @@ flutter:
     # Readex Pro (300-700), found by google_fonts by name
     # so the app never downloads fonts at runtime.
     - assets/google_fonts/
+
+# Generates all platform launcher icons from the KLogoMark(onTile: true) mark
+# (see lib/widgets/k_ui.dart) exported as assets/icon/app_icon*.png. Run
+# `dart run flutter_launcher_icons` after changing either source PNG.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: "assets/icon/app_icon.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#2F5B45"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  macos:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+  windows:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    icon_size: 256
+  web:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    background_color: "#2F5B45"
+    theme_color: "#2F5B45"

@@ -2,4 +2,5 @@
 <resources>
     <!-- Launch background: the first frame of the Flutter splash (pine). -->
     <color name="splash_background">#2F5B45</color>
+	<color name="ic_launcher_background">#2F5B45</color>
 </resources>
