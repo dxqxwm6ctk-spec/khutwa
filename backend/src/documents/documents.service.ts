@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ALLOWED_TYPES, LINK_TTL, MAX_FILE_BYTES, uploadName } from '../appointments/files.service';
 import { PrismaService } from '../prisma/prisma.service';
 
-export const DOCUMENT_KINDS = ['LICENSE', 'ID', 'DEGREE', 'CLEARANCE', 'OTHER'] as const;
+export const DOCUMENT_KINDS = ['LICENSE', 'CERTIFICATE', 'ID', 'DEGREE', 'CLEARANCE', 'OTHER'] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 const MAX_DOCUMENTS = 12;
 

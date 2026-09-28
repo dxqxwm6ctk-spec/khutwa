@@ -102,10 +102,43 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisSpacing: 8,
                 childAspectRatio: 1.45,
                 children: [
-                  for (final s in kSpecialties)
+                  for (final s in kSpecialties.where((s) => s.$1 != kCupping))
                     _SpecialtyTile(icon: s.$3, label: s.$2.pick(lang), onTap: () => _openSearch(s.$1)),
                   _SpecialtyTile(icon: TablerIcons.category, label: t.allSpecialties, onTap: () => _openSearch('all')),
                 ],
+              ),
+              // Dry cupping sits apart from the physiotherapy specialties: a
+              // different, unlicensed service, labelled as such up front.
+              const SizedBox(height: 8),
+              Material(
+                color: k.surface,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: k.line)),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _openSearch(kCupping),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    child: Row(
+                      children: [
+                        Icon(TablerIcons.circles, size: 22, color: k.accent),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(ar ? 'حجامة جافة' : 'Dry cupping', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: k.ink)),
+                              Text(
+                                ar ? 'بدون جروح · غير مرخّصة من وزارة الصحة' : 'No cuts · not licensed by the Ministry of Health',
+                                style: TextStyle(fontSize: 12, color: k.warning),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(ar ? TablerIcons.chevron_left : TablerIcons.chevron_right, size: 18, color: k.ink3),
+                      ],
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 24),
               KSectionHeader(title: t.topRated, action: t.seeAll, onAction: () => _openSearch('all')),
@@ -127,6 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   KTherapistRow(
                     initials: p.initials.pick(lang),
                     photoUrl: p.photoUrl,
+                    unlicensed: p.category == kCupping,
                     name: p.name.pick(lang),
                     specialty: p.spec.pick(lang),
                     rating: p.rating.toStringAsFixed(1),

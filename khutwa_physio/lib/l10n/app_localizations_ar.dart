@@ -2148,6 +2148,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get docLicense => 'رخصة مزاولة المهنة';
 
   @override
+  String get docCertificate => 'شهادة دورة الحجامة';
+
+  @override
   String get docId => 'الهوية الشخصية';
 
   @override

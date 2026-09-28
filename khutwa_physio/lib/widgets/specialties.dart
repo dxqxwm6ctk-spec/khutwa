@@ -11,7 +11,12 @@ const kSpecialties = <(String, Bi, IconData)>[
   ('sports', Bi('رياضي', 'Sports'), TablerIcons.run),
   ('peds', Bi('أطفال', 'Children'), TablerIcons.horse_toy),
   ('postop', Bi('بعد الجراحة', 'Post-surgery'), TablerIcons.bandage),
+  (kCupping, Bi('حجامة جافة', 'Dry cupping'), TablerIcons.circles),
 ];
+
+/// Dry cupping practitioners aren't licensed by the Ministry of Health —
+/// the app labels them so wherever they appear (see [KCuppingNotice]).
+const kCupping = 'cupping';
 
 Bi specialtyLabel(String id) =>
     kSpecialties.firstWhere((s) => s.$1 == id, orElse: () => (id, Bi(id, id), TablerIcons.category)).$2;

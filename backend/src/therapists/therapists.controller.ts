@@ -28,8 +28,9 @@ class ApplicationDto {
   @Type(() => Number) @IsInt() @Min(5) @Max(200) price!: number;
   /** A service zone's Arabic name. */
   @IsString() area!: string;
-  @IsString() @Length(3, 40) licenseNumber!: string;
-  @IsISO8601() licenseValidUntil!: string;
+  /** Not asked of dry cupping practitioners (see ApplicationService). */
+  @IsOptional() @IsString() @Length(3, 40) licenseNumber?: string;
+  @IsOptional() @IsISO8601() licenseValidUntil?: string;
 }
 
 class BlockDto {

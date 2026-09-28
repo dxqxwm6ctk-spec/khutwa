@@ -90,7 +90,7 @@ export interface ApiVerificationQueueItem {
 
 export interface ApiTherapistDocument {
   id: string;
-  kind: 'LICENSE' | 'ID' | 'DEGREE' | 'CLEARANCE' | 'OTHER';
+  kind: 'LICENSE' | 'CERTIFICATE' | 'ID' | 'DEGREE' | 'CLEARANCE' | 'OTHER';
   name: string;
   mimeType: string;
   sizeBytes: number;

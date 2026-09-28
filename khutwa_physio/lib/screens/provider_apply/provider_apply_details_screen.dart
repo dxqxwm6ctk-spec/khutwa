@@ -92,14 +92,20 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
     final price = int.tryParse(_price.text.trim());
     if (price == null || price < 5 || price > 200) e['price'] = t.applyPriceRange;
     if (_area == null) e['area'] = t.applyRequired;
-    if (_license.text.trim().length < 3) e['license'] = t.applyRequired;
-    if (_licenseUntil == null) {
-      e['licenseUntil'] = t.applyRequired;
-    } else if (!_licenseUntil!.isAfter(DateTime.now())) {
-      e['licenseUntil'] = t.applyLicenseExpired;
+    if (!_cupping) {
+      if (_license.text.trim().length < 3) e['license'] = t.applyRequired;
+      if (_licenseUntil == null) {
+        e['licenseUntil'] = t.applyRequired;
+      } else if (!_licenseUntil!.isAfter(DateTime.now())) {
+        e['licenseUntil'] = t.applyLicenseExpired;
+      }
     }
     return e;
   }
+
+  /// Dry cupping practitioners have no Ministry of Health licence; the
+  /// team checks their training certificate instead (see the documents step).
+  bool get _cupping => _category == kCupping;
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
@@ -119,7 +125,7 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
       return;
     }
     setState(() => _saving = true);
-    final d = _licenseUntil!;
+    final d = _licenseUntil;
     final ok = await _app.saveApplication({
       'name': _name.text.trim(),
       'gender': _gender,
@@ -129,9 +135,11 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
       'experienceYears': int.parse(_experience.text.trim()),
       'price': int.parse(_price.text.trim()),
       'area': _area,
-      'licenseNumber': _license.text.trim(),
-      // End of that day in UTC, so the licence counts as valid through it.
-      'licenseValidUntil': DateTime.utc(d.year, d.month, d.day, 23, 59).toIso8601String(),
+      if (!_cupping) ...{
+        'licenseNumber': _license.text.trim(),
+        // End of that day in UTC, so the licence counts as valid through it.
+        'licenseValidUntil': DateTime.utc(d!.year, d.month, d.day, 23, 59).toIso8601String(),
+      },
     });
     if (!mounted) return;
     setState(() => _saving = false);
@@ -267,22 +275,38 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
                           ],
                         ),
                       const SizedBox(height: 20),
-                      field('license', t.applyLicenseNumber, _license, maxLength: 40),
-                      const SizedBox(height: 20),
-                      label(t.applyLicenseExpiry, errors['licenseUntil']),
-                      OutlinedButton.icon(
-                        onPressed: editable ? _pickDate : null,
-                        style: OutlinedButton.styleFrom(
-                          alignment: AlignmentDirectional.centerStart,
-                          minimumSize: const Size.fromHeight(52),
-                          side: BorderSide(color: errors['licenseUntil'] != null ? k.error : k.lineStrong),
+                      if (_cupping)
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: k.warning.withValues(alpha: .08),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            ar
+                                ? 'الحجامة الجافة لا تحتاج رقم ترخيص من وزارة الصحة. بدلاً منه ارفع شهادة دورة الحجامة مع الهوية وشهادة عدم المحكومية في خطوة المستندات. يظهر ملفك للمرضى مع توضيح أنك غير مرخّص من وزارة الصحة. المسموح: الحجامة الجافة فقط، بدون أي تشريط أو سحب دم.'
+                                : "Dry cupping doesn't need a Ministry of Health licence number. Instead, upload your cupping course certificate with your ID and criminal-record clearance in the documents step. Patients will see that you're not licensed by the Ministry of Health. Dry cupping only — no cuts or drawing blood.",
+                            style: TextStyle(fontSize: 13, height: 1.6, color: k.ink),
+                          ),
+                        )
+                      else ...[
+                        field('license', t.applyLicenseNumber, _license, maxLength: 40),
+                        const SizedBox(height: 20),
+                        label(t.applyLicenseExpiry, errors['licenseUntil']),
+                        OutlinedButton.icon(
+                          onPressed: editable ? _pickDate : null,
+                          style: OutlinedButton.styleFrom(
+                            alignment: AlignmentDirectional.centerStart,
+                            minimumSize: const Size.fromHeight(52),
+                            side: BorderSide(color: errors['licenseUntil'] != null ? k.error : k.lineStrong),
+                          ),
+                          icon: const Icon(TablerIcons.calendar, size: 20),
+                          label: Text(
+                            _licenseUntil == null ? t.applyPickDate : '${dayMonth(_licenseUntil!, ar)} ${_licenseUntil!.year}',
+                            style: TextStyle(color: _licenseUntil == null ? k.ink3 : k.ink),
+                          ),
                         ),
-                        icon: const Icon(TablerIcons.calendar, size: 20),
-                        label: Text(
-                          _licenseUntil == null ? t.applyPickDate : '${dayMonth(_licenseUntil!, ar)} ${_licenseUntil!.year}',
-                          style: TextStyle(color: _licenseUntil == null ? k.ink3 : k.ink),
-                        ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

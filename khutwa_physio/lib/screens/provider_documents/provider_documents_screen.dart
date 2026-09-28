@@ -71,12 +71,17 @@ class _ProviderDocumentsScreenState extends State<ProviderDocumentsScreen> {
     final app = pv.Provider.of<AppState>(context);
     final k = context.k;
     final docs = app.myDocuments;
-    final required = <(String, String)>[
-      ('LICENSE', t.docLicense),
-      ('ID', t.docId),
-      ('DEGREE', t.docDegree),
-      ('CLEARANCE', t.docClearance),
-    ];
+    final labels = {
+      'LICENSE': t.docLicense,
+      'CERTIFICATE': t.docCertificate,
+      'ID': t.docId,
+      'DEGREE': t.docDegree,
+      'CLEARANCE': t.docClearance,
+    };
+    // Which papers depend on the category (dry cupping has no licence); the
+    // backend says which, with the physiotherapy set as the fallback.
+    final kinds = (app.application?['requiredDocuments'] as List?)?.cast<String>() ?? const ['LICENSE', 'ID', 'DEGREE', 'CLEARANCE'];
+    final required = <(String, String)>[for (final kind in kinds) (kind, labels[kind] ?? kind)];
     final others = docs.where((d) => d.kind == 'OTHER').toList();
 
     return Scaffold(

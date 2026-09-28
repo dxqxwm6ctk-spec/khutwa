@@ -5,8 +5,18 @@ import { assertPhoneVerified } from '../auth/phone-gate';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
-/** Papers every application needs before it can be sent for review. */
-export const REQUIRED_DOCUMENTS = ['LICENSE', 'ID', 'DEGREE', 'CLEARANCE'] as const;
+/**
+ * Dry cupping practitioners aren't licensed by the Ministry of Health, so
+ * instead of a licence the team verifies a training certificate, ID and a
+ * clean criminal record — and patients are told plainly (the app labels the
+ * category). Dry cupping only: nothing that breaks the skin.
+ */
+export const CUPPING = 'cupping';
+
+/** Papers an application needs before it can be sent for review. */
+export function requiredDocuments(category: string): readonly string[] {
+  return category === CUPPING ? ['CERTIFICATE', 'ID', 'CLEARANCE'] : ['LICENSE', 'ID', 'DEGREE', 'CLEARANCE'];
+}
 
 /** The categories patients browse by (`TherapistProfile.category`). */
 export const THERAPIST_CATEGORIES: Record<string, [string, string]> = {
@@ -15,6 +25,7 @@ export const THERAPIST_CATEGORIES: Record<string, [string, string]> = {
   sports: ['رياضي', 'Sports'],
   peds: ['أطفال', 'Children'],
   postop: ['بعد الجراحة', 'Post-surgery'],
+  [CUPPING]: ['حجامة جافة', 'Dry cupping'],
 };
 
 export interface ApplicationInput {
@@ -27,8 +38,9 @@ export interface ApplicationInput {
   experienceYears: number;
   price: number;
   area: string;
-  licenseNumber: string;
-  licenseValidUntil: string;
+  /** Required for every category except [CUPPING]. */
+  licenseNumber?: string;
+  licenseValidUntil?: string;
 }
 
 /** Whether the therapist may still edit and (re)send their application:
@@ -92,7 +104,9 @@ export class ApplicationService {
       reviewNote: p.reviewNote,
       editable: isEditable(p),
       profileComplete: ApplicationService.profileComplete(p),
-      missingDocuments: REQUIRED_DOCUMENTS.filter((k) => !kinds.has(k)),
+      licenseRequired: p.category !== CUPPING,
+      requiredDocuments: requiredDocuments(p.category),
+      missingDocuments: requiredDocuments(p.category).filter((k) => !kinds.has(k)),
       categories: Object.entries(THERAPIST_CATEGORIES).map(([id, [ar, en]]) => ({ id, nameAr: ar, nameEn: en })),
       zones: await this.prisma.serviceZone.findMany({
         where: { active: true },
@@ -113,9 +127,16 @@ export class ApplicationService {
     if (!category) throw new BadRequestException('Unknown category');
     const zone = await this.prisma.serviceZone.findFirst({ where: { nameAr: input.area, active: true } });
     if (!zone) throw new BadRequestException('Choose one of the service areas');
-    const validUntil = new Date(input.licenseValidUntil);
-    if (Number.isNaN(validUntil.getTime()) || validUntil <= new Date()) {
-      throw new BadRequestException('The licence has expired');
+    const cupping = input.category === CUPPING;
+    let validUntil: Date | null = null;
+    if (!cupping) {
+      if (!input.licenseNumber?.trim() || !input.licenseValidUntil) {
+        throw new BadRequestException('Enter your Ministry of Health licence number and expiry date');
+      }
+      validUntil = new Date(input.licenseValidUntil);
+      if (Number.isNaN(validUntil.getTime()) || validUntil <= new Date()) {
+        throw new BadRequestException('The licence has expired');
+      }
     }
     const name = input.name.trim().replace(/\s+/g, ' ');
     const parts = name.split(' ');
@@ -135,7 +156,7 @@ export class ApplicationService {
           price: input.price,
           areaAr: zone.nameAr,
           areaEn: zone.nameEn,
-          licenseNumber: input.licenseNumber.trim(),
+          licenseNumber: cupping ? null : input.licenseNumber!.trim(),
           licenseValidUntil: validUntil,
         },
       }),
@@ -229,8 +250,7 @@ export class ApplicationService {
       !!p.specialtyAr &&
       !!p.areaAr &&
       p.price > 0 &&
-      !!p.licenseNumber &&
-      !!p.licenseValidUntil
+      (p.category === CUPPING || (!!p.licenseNumber && !!p.licenseValidUntil))
     );
   }
 }

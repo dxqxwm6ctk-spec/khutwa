@@ -17,8 +17,13 @@ const stageMeta: Record<Stage, { label: [string, string]; color: string; filter:
   DOCS_MISSING: { label: ['مستندات ناقصة', 'Documents missing'], color: 'text-error', filter: ['ناقصة', 'Missing'] },
 };
 
+/** Dry cupping practitioners have no Ministry of Health licence (see the
+ * backend's ApplicationService): they're checked on a training certificate
+ * instead, and must confirm they do dry cupping only. */
+const CUPPING = 'cupping';
+
 /** What a reviewer confirms before a therapist goes live. */
-const checklist: [string, string][] = [
+const physioChecklist: [string, string][] = [
   ['الترخيص ساري المفعول', 'Licence is valid'],
   ['الهوية مطابقة للاسم', 'ID matches the name'],
   ['الشهادات الأكاديمية', 'Academic certificates'],
@@ -26,6 +31,16 @@ const checklist: [string, string][] = [
   ['مقابلة هاتفية', 'Phone interview'],
   ['الحساب البنكي', 'Bank account'],
 ];
+
+const cuppingChecklist: [string, string][] = [
+  ['شهادة دورة الحجامة حقيقية وموثوقة', 'Cupping course certificate is genuine'],
+  ['الهوية مطابقة للاسم', 'ID matches the name'],
+  ['عدم المحكومية', 'Criminal-record clearance'],
+  ['مقابلة هاتفية: حجامة جافة فقط، بدون تشريط أو سحب دم', 'Phone interview: dry cupping only, no cuts or drawing blood'],
+  ['الحساب البنكي', 'Bank account'],
+];
+
+const checklistFor = (category: string) => (category === CUPPING ? cuppingChecklist : physioChecklist);
 
 const stageOf = (a: ApiVerificationQueueItem) => a.verificationStage as Stage;
 
@@ -68,7 +83,8 @@ export function Verify() {
   const list = (queue ?? []).filter((a) => !filter || stageOf(a) === filter);
   const sel = (queue ?? []).find((a) => a.userId === selId) ?? list[0] ?? null;
   const ticked = sel ? checkedItems(checks, sel.userId) : [];
-  const complete = ticked.length === checklist.length;
+  const checklist = checklistFor(sel?.category ?? '');
+  const complete = ticked.length >= checklist.length;
 
   const setStage = async (a: ApiVerificationQueueItem, stage: VerificationStage, toast?: string, reason?: string) => {
     setActing(true);
@@ -251,14 +267,30 @@ export function Verify() {
               </div>
             ) : null}
 
+            {sel.category === CUPPING ? (
+              <div className="flex items-start gap-3 rounded-control border border-warning-bar/40 bg-warning-soft px-3.5 py-3 text-sm text-warning-ink">
+                <IconAlertTriangle size={18} stroke={1.8} className="mt-0.5 shrink-0" />
+                <span>
+                  {pick([
+                    'ممارس حجامة جافة — غير مرخّص من وزارة الصحة. يُراجَع على شهادة الدورة بدل الترخيص، ويظهر للمرضى مع هذا التوضيح. تأكّد في المقابلة أنه يمارس الحجامة الجافة فقط.',
+                    "Dry cupping practitioner — not licensed by the Ministry of Health. Reviewed on their course certificate instead of a licence, and shown to patients with that label. Confirm in the interview they only do dry cupping.",
+                  ])}
+                </span>
+              </div>
+            ) : null}
+
             <div className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-surface-sunken wide:grid-cols-3">
               {[
-                [pick(['رقم الترخيص', 'Licence number']), sel.licenseNumber ?? '—', true],
-                [
-                  pick(['الترخيص ساري حتى', 'Licence valid until']),
-                  sel.licenseValidUntil ? new Date(sel.licenseValidUntil).toLocaleDateString(isAr ? 'ar-JO-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—',
-                  false,
-                ],
+                ...(sel.category === CUPPING
+                  ? [[pick(['الخدمة', 'Service']), pick(['حجامة جافة (غير مرخّصة)', 'Dry cupping (unlicensed)']), true] as const]
+                  : [
+                      [pick(['رقم الترخيص', 'Licence number']), sel.licenseNumber ?? '—', true] as const,
+                      [
+                        pick(['الترخيص ساري حتى', 'Licence valid until']),
+                        sel.licenseValidUntil ? new Date(sel.licenseValidUntil).toLocaleDateString(isAr ? 'ar-JO-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—',
+                        false,
+                      ] as const,
+                    ]),
                 [pick(['الجنس', 'Gender']), sel.gender === 'FEMALE' ? pick(['أنثى', 'Female']) : pick(['ذكر', 'Male']), false],
                 [pick(['سنوات الخبرة', 'Experience']), pick([`${sel.experienceYears} سنوات`, `${sel.experienceYears} years`]), false],
                 [pick(['التخصص', 'Specialty']), isAr ? sel.specialtyAr : sel.specialtyEn, false],
@@ -395,6 +427,7 @@ export function Verify() {
 
 const docKinds: Record<ApiTherapistDocument['kind'], [string, string]> = {
   LICENSE: ['رخصة مزاولة المهنة', 'Practising licence'],
+  CERTIFICATE: ['شهادة دورة الحجامة', 'Cupping course certificate'],
   ID: ['الهوية الشخصية', 'National ID'],
   DEGREE: ['الشهادة الجامعية', 'Degree certificate'],
   CLEARANCE: ['شهادة عدم محكومية', 'Criminal-record clearance'],

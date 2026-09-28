@@ -3974,6 +3974,12 @@ abstract class AppLocalizations {
   /// **'Practising licence'**
   String get docLicense;
 
+  /// No description provided for @docCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Cupping course certificate'**
+  String get docCertificate;
+
   /// No description provided for @docId.
   ///
   /// In en, this message translates to:

@@ -214,6 +214,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                       return KTherapistRow(
                                         initials: p.initials.pick(lang),
                                         photoUrl: p.photoUrl,
+                                        unlicensed: p.category == kCupping,
                                         name: p.name.pick(lang),
                                         specialty: p.spec.pick(lang),
                                         rating: p.rating.toStringAsFixed(1),

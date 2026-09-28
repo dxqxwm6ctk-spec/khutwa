@@ -2162,6 +2162,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get docLicense => 'Practising licence';
 
   @override
+  String get docCertificate => 'Cupping course certificate';
+
+  @override
   String get docId => 'National ID';
 
   @override

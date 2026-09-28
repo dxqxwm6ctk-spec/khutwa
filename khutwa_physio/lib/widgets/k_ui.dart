@@ -474,10 +474,15 @@ class KTherapistRow extends StatelessWidget {
     this.inlineSpecialty = false,
     this.onTap,
     this.photoUrl,
+    this.unlicensed = false,
   });
 
   final String initials;
   final String? photoUrl;
+
+  /// Dry cupping: not licensed by the Ministry of Health. Replaces the
+  /// verified badge with a plain warning line.
+  final bool unlicensed;
   final String name;
   final String specialty;
   final String rating;
@@ -520,13 +525,27 @@ class KTherapistRow extends StatelessWidget {
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: k.ink, height: 1.4),
                         ),
                       ),
-                      if (verified) ...[
+                      if (verified && !unlicensed) ...[
                         const SizedBox(width: 5),
                         Icon(TablerIcons.rosette_discount_check, size: 16, color: k.accent),
                       ],
                     ],
                   ),
                   if (!inlineSpecialty) Text(specialty, style: meta.copyWith(fontSize: 14)),
+                  if (unlicensed)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(TablerIcons.alert_triangle, size: 13, color: k.warning),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            ar ? 'غير مرخّص من وزارة الصحة' : 'Not licensed by the Ministry of Health',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: k.warning, height: 1.4),
+                          ),
+                        ),
+                      ],
+                    ),
                   const SizedBox(height: 2),
                   Wrap(
                     spacing: 8,
@@ -564,6 +583,52 @@ class KTherapistRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Shown on a dry cupping practitioner's profile and before booking one:
+/// what the service is, that it isn't licensed by the Ministry of Health,
+/// and what the Khutwa team did check instead.
+class KCuppingNotice extends StatelessWidget {
+  const KCuppingNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: k.warning.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: k.warning.withValues(alpha: .35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(TablerIcons.alert_triangle, size: 20, color: k.warning),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ar ? 'حجامة جافة — غير مرخّصة من وزارة الصحة' : 'Dry cupping — not licensed by the Ministry of Health',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: k.ink, height: 1.4),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  ar
+                      ? 'كاسات شفط بدون جروح أو سحب دم. هذا الممارس ليس أخصائي علاج طبيعي مرخّصاً؛ تحقّق فريق خِطوة من هويته وشهادة تدريبه وخلوّ سجله من المحكومية. الحجامة ليست بديلاً عن العلاج الطبي — استشر طبيبك إن كانت لديك حالة صحية أو تتناول مميّعات الدم.'
+                      : "Suction cups with no cuts or blood drawn. This practitioner isn't a licensed physiotherapist; the Khutwa team checked their ID, training certificate and clean criminal record. Cupping isn't a substitute for medical treatment — ask your doctor first if you have a health condition or take blood thinners.",
+                  style: TextStyle(fontSize: 13, color: k.ink2, height: 1.6),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -9,6 +9,7 @@ import '../../state/app_state.dart';
 import '../../widgets/phone_verify_sheet.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
+import '../../widgets/specialties.dart';
 
 /// 10 Review & confirm (step 2 of 2): a summary card, the price breakdown,
 /// cash shown as a fact rather than a choice, the cancellation policy with
@@ -60,13 +61,17 @@ class PaymentScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(KSpace.screen, 8, KSpace.screen, 24),
         children: [
+          if (p.category == kCupping) ...[
+            const KCuppingNotice(),
+            const SizedBox(height: 16),
+          ],
           KCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
-                    KAvatar(initials: p.initials.pick(lang), mine: true),
+                    KAvatar(initials: p.initials.pick(lang), mine: true, photoUrl: p.photoUrl),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

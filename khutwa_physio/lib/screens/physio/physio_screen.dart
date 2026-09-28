@@ -9,6 +9,7 @@ import '../../models/review.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
+import '../../widgets/specialties.dart';
 
 /// 07 Therapist profile: photo, name and verified badge, specialty and
 /// licence line; a 3-column stats row; about, conditions and reviews; and a
@@ -77,6 +78,7 @@ class _PhysioScreenState extends State<PhysioScreen> {
     final reviews = app.selectedProviderReviews.cast<Review>();
     final shown = showAllReviews ? reviews : reviews.take(3).toList();
     final section = TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: k.ink);
+    final cupping = p.category == kCupping;
 
     return Scaffold(
       appBar: topBar,
@@ -96,18 +98,26 @@ class _PhysioScreenState extends State<PhysioScreen> {
                         Flexible(
                           child: Text(p.name.pick(lang), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: k.ink, height: 1.4)),
                         ),
-                        const SizedBox(width: 6),
-                        Icon(TablerIcons.rosette_discount_check, size: 20, color: k.accent),
+                        if (!cupping) ...[
+                          const SizedBox(width: 6),
+                          Icon(TablerIcons.rosette_discount_check, size: 20, color: k.accent),
+                        ],
                       ],
                     ),
                     Text(p.spec.pick(lang), style: TextStyle(fontSize: 15, color: k.ink2, height: 1.5)),
-                    const SizedBox(height: 2),
-                    Text(t.licensedVerified, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: k.accentStrong)),
+                    if (!cupping) ...[
+                      const SizedBox(height: 2),
+                      Text(t.licensedVerified, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: k.accentStrong)),
+                    ],
                   ],
                 ),
               ),
             ],
           ),
+          if (cupping) ...[
+            const SizedBox(height: 16),
+            const KCuppingNotice(),
+          ],
           const SizedBox(height: 20),
           Container(
             decoration: BoxDecoration(border: Border.symmetric(horizontal: BorderSide(color: k.line))),
