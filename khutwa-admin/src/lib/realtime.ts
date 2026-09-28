@@ -1,5 +1,6 @@
 import { io, type Socket } from 'socket.io-client';
 import { API_BASE, getAccessToken } from './api';
+import type { ApiAdminNotification } from '../types';
 
 /**
  * Live push from the API (socket.io, namespace /realtime) — mirrors
@@ -19,8 +20,10 @@ export interface SupportMessageEvent {
 
 type SupportUpdateHandler = () => void;
 type SupportMessageHandler = (event: SupportMessageEvent) => void;
+type AdminNotificationHandler = (notification: ApiAdminNotification) => void;
 const supportHandlers = new Set<SupportUpdateHandler>();
 const supportMessageHandlers = new Set<SupportMessageHandler>();
+const adminNotificationHandlers = new Set<AdminNotificationHandler>();
 
 export function connectRealtime(): void {
   const token = getAccessToken();
@@ -41,6 +44,7 @@ export function connectRealtime(): void {
   });
   socket.on('support:accepted', () => supportHandlers.forEach((h) => h()));
   socket.on('support:closed', () => supportHandlers.forEach((h) => h()));
+  socket.on('admin:notification', (n: ApiAdminNotification) => adminNotificationHandlers.forEach((h) => h(n)));
 }
 
 export function disconnectRealtime(): void {
@@ -60,4 +64,11 @@ export function onSupportUpdate(handler: SupportUpdateHandler): () => void {
 export function onSupportMessage(handler: SupportMessageHandler): () => void {
   supportMessageHandlers.add(handler);
   return () => supportMessageHandlers.delete(handler);
+}
+
+/** Called for every new admin dashboard notification (bell icon) — a new
+ * user signed up, a therapist application is pending, etc. */
+export function onAdminNotification(handler: AdminNotificationHandler): () => void {
+  adminNotificationHandlers.add(handler);
+  return () => adminNotificationHandlers.delete(handler);
 }

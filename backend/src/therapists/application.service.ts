@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Gender, Role, VerificationStage } from '@prisma/client';
+import { AdminNotificationsService } from '../admin/admin-notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
@@ -69,6 +70,7 @@ export class ApplicationService {
   constructor(
     private prisma: PrismaService,
     private realtime: RealtimeGateway,
+    private adminNotifications: AdminNotificationsService,
   ) {}
 
   /** The application as the therapist sees it, with what is still missing. */
@@ -168,6 +170,14 @@ export class ApplicationService {
         })),
       });
     }
+    await this.adminNotifications.create({
+      kind: 'VERIFICATION_PENDING',
+      titleAr: resent ? 'طلب انضمام أُعيد إرساله' : 'طلب انضمام جديد',
+      titleEn: resent ? 'Application sent again' : 'New therapist application',
+      bodyAr: `${user.name} بانتظار المراجعة`,
+      bodyEn: `${user.name} is waiting for review`,
+      link: '/verify',
+    });
     return this.status(userId);
   }
 

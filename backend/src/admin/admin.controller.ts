@@ -28,6 +28,16 @@ class UpdateVerificationStageDto {
   @IsOptional() @IsString() @Length(0, 500) note?: string;
 }
 
+class BanUserDto {
+  @IsOptional() @IsString() @Length(0, 300) reason?: string;
+}
+
+class UpdateUserDto {
+  @IsOptional() @IsString() @Length(2, 60) name?: string;
+  @IsOptional() @IsString() @Length(0, 60) nameEn?: string;
+  @IsOptional() @IsString() @IsNotEmpty() phone?: string;
+}
+
 @Controller('admin')
 @UseGuards(JwtAuthGuard)
 @Roles(Role.ADMIN)
@@ -111,6 +121,26 @@ export class AdminController {
       page: Math.max(0, Number(page) || 0),
       pageSize: Math.min(100, Math.max(1, Number(pageSize) || 20)),
     });
+  }
+
+  @Patch('users/:id')
+  updateUser(@Param('id') id: string, @Body() dto: UpdateUserDto) {
+    return this.admin.updateUser(id, dto);
+  }
+
+  @Post('users/:id/ban')
+  banUser(@Param('id') id: string, @Body() dto: BanUserDto, @CurrentUser() user: AuthUser) {
+    return this.admin.banUser(id, user.id, dto.reason);
+  }
+
+  @Post('users/:id/unban')
+  unbanUser(@Param('id') id: string) {
+    return this.admin.unbanUser(id);
+  }
+
+  @Delete('users/:id')
+  deleteUser(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.admin.deleteUser(id, user.id);
   }
 
   @Get('team')

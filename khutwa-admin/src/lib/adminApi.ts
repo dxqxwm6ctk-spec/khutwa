@@ -1,5 +1,6 @@
 import { API_BASE, api } from './api';
 import type {
+  ApiAdminNotification,
   ApiAppointment,
   ApiAppointmentStatus,
   ApiFinance,
@@ -8,6 +9,7 @@ import type {
   ApiSupportMessage,
   ApiSupportThread,
   ApiTeamMember,
+  ApiUser,
   ApiUserRole,
   ApiUsersPage,
   ApiWhatsappStatus,
@@ -88,6 +90,38 @@ export function fetchUsers(opts: { role?: ApiUserRole; search?: string; page: nu
   qs.set('page', String(opts.page));
   qs.set('pageSize', String(opts.pageSize));
   return api.get<ApiUsersPage>(`/api/admin/users?${qs}`);
+}
+
+export function updateUser(id: string, patch: { name?: string; nameEn?: string; phone?: string }) {
+  return api.patch<ApiUser>(`/api/admin/users/${id}`, patch);
+}
+
+export function banUser(id: string, reason?: string) {
+  return api.post<{ ok: boolean }>(`/api/admin/users/${id}/ban`, { reason: reason || undefined });
+}
+
+export function unbanUser(id: string) {
+  return api.post<{ ok: boolean }>(`/api/admin/users/${id}/unban`, {});
+}
+
+export function deleteUser(id: string) {
+  return api.delete<{ ok: boolean }>(`/api/admin/users/${id}`);
+}
+
+export function fetchAdminNotifications() {
+  return api.get<ApiAdminNotification[]>('/api/admin/notifications');
+}
+
+export function fetchAdminNotificationsUnreadCount() {
+  return api.get<number>('/api/admin/notifications/unread-count');
+}
+
+export function markAdminNotificationRead(id: string) {
+  return api.patch<ApiAdminNotification>(`/api/admin/notifications/${id}/read`, {});
+}
+
+export function markAllAdminNotificationsRead() {
+  return api.patch<{ ok: boolean; count: number }>('/api/admin/notifications/read-all', {});
 }
 
 export function fetchTeam() {

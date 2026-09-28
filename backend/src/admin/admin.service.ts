@@ -324,9 +324,11 @@ export class AdminService {
   // ----- all users (patients, therapists, admins) -----
 
   /** Paged, searchable directory across every account. [search] matches name
-   * (either language) or phone; results are newest first. */
-  async listUsers(opts: { role?: Role; search?: string; page: number; pageSize: number }) {
+   * (either language) or phone; results are newest first. Soft-deleted
+   * accounts are hidden unless [opts.includeDeleted]. */
+  async listUsers(opts: { role?: Role; search?: string; page: number; pageSize: number; includeDeleted?: boolean }) {
     const where: Prisma.UserWhereInput = {
+      ...(opts.includeDeleted ? {} : { deletedAt: null }),
       ...(opts.role ? { role: opts.role } : {}),
       ...(opts.search
         ? {
@@ -349,6 +351,9 @@ export class AdminService {
           phone: true,
           role: true,
           createdAt: true,
+          bannedAt: true,
+          banReason: true,
+          deletedAt: true,
           therapistProfile: {
             select: { verificationStage: true, isAvailable: true, rating: true, sessionsCount: true },
           },
@@ -360,6 +365,77 @@ export class AdminService {
       }),
     ]);
     return { total, users };
+  }
+
+  /** Suspends a user's access immediately: blocks future logins and revokes
+   * every current session. Admins can't ban themselves or another admin
+   * (use [removeTeamMember] to remove dashboard access instead). */
+  async banUser(id: string, byUserId: string, reason?: string) {
+    if (id === byUserId) throw new BadRequestException("You can't ban yourself");
+    const target = await this.prisma.user.findUnique({ where: { id } });
+    if (!target || target.deletedAt) throw new NotFoundException('User not found');
+    if (target.role === Role.ADMIN) throw new BadRequestException('Admins cannot be banned here');
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id }, data: { bannedAt: new Date(), banReason: reason?.trim() || null } }),
+      this.prisma.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } }),
+    ]);
+    return { ok: true };
+  }
+
+  async unbanUser(id: string) {
+    const target = await this.prisma.user.findUnique({ where: { id } });
+    if (!target || target.deletedAt) throw new NotFoundException('User not found');
+    await this.prisma.user.update({ where: { id }, data: { bannedAt: null, banReason: null } });
+    return { ok: true };
+  }
+
+  /** Edits a user's own profile fields from the dashboard. Changing [phone]
+   * changes how they log in (OTP goes to the new number) — the caller is
+   * expected to have warned about that in the UI. */
+  async updateUser(id: string, patch: { name?: string; nameEn?: string; phone?: string }) {
+    const target = await this.prisma.user.findUnique({ where: { id } });
+    if (!target || target.deletedAt) throw new NotFoundException('User not found');
+    const data: Prisma.UserUpdateInput = {};
+    if (patch.name !== undefined) data.name = patch.name.trim();
+    if (patch.nameEn !== undefined) data.nameEn = patch.nameEn.trim() || null;
+    if (patch.phone !== undefined) {
+      const phone = normalizeJordanPhone(patch.phone);
+      if (phone !== target.phone) {
+        const clash = await this.prisma.user.findUnique({ where: { phone } });
+        if (clash) throw new ConflictException('That phone number is already in use');
+        data.phone = phone;
+      }
+    }
+    return this.prisma.user.update({
+      where: { id },
+      data,
+      select: { id: true, name: true, nameEn: true, phone: true, role: true },
+    });
+  }
+
+  /** Soft-deletes a user: hides them from the directory and blocks login,
+   * without touching their historical data (bookings, chats, commissions,
+   * reviews) — a hard delete would violate foreign-key constraints on any
+   * account with real activity. Frees up their phone number for reuse by
+   * suffixing it, since [phone] is unique. */
+  async deleteUser(id: string, byUserId: string) {
+    if (id === byUserId) throw new BadRequestException("You can't delete yourself");
+    const target = await this.prisma.user.findUnique({ where: { id } });
+    if (!target || target.deletedAt) throw new NotFoundException('User not found');
+    if (target.role === Role.ADMIN) throw new BadRequestException('Admins cannot be deleted here');
+    const deletedAt = new Date();
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id },
+        data: {
+          deletedAt,
+          bannedAt: target.bannedAt ?? deletedAt,
+          phone: `${target.phone}__deleted__${id}`,
+        },
+      }),
+      this.prisma.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } }),
+    ]);
+    return { ok: true };
   }
 
   // ----- dashboard team (ADMIN accounts) -----

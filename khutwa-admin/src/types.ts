@@ -226,6 +226,9 @@ export interface ApiUser {
   phone: string;
   role: ApiUserRole;
   createdAt: string;
+  bannedAt: string | null;
+  banReason: string | null;
+  deletedAt: string | null;
   therapistProfile: {
     verificationStage: 'NEW' | 'REVIEW' | 'DOCS_MISSING' | 'APPROVED' | 'REJECTED';
     isAvailable: boolean;
@@ -238,6 +241,20 @@ export interface ApiUser {
 export interface ApiUsersPage {
   total: number;
   users: ApiUser[];
+}
+
+export type AdminNotificationKind = 'NEW_USER' | 'VERIFICATION_PENDING' | 'SUPPORT_MESSAGE';
+
+export interface ApiAdminNotification {
+  id: string;
+  kind: AdminNotificationKind;
+  titleAr: string;
+  titleEn: string;
+  bodyAr: string;
+  bodyEn: string;
+  link: string | null;
+  isRead: boolean;
+  createdAt: string;
 }
 
 export type SupportThreadStatus = 'PENDING' | 'ACTIVE' | 'CLOSED';

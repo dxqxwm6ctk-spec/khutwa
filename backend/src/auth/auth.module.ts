@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
+import { AdminNotificationsModule } from '../admin/admin-notifications.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -24,6 +25,7 @@ function jwtSecret(): string {
 @Global()
 @Module({
   imports: [
+    AdminNotificationsModule,
     JwtModule.register({
       global: true,
       secret: jwtSecret(),

@@ -17,6 +17,7 @@ import { useApi } from '../lib/useApi';
 import { fetchInsights, fetchSettings, fetchSupportThreads, fetchVerificationQueue } from '../lib/adminApi';
 import { initialsOf } from '../lib/format';
 import { openFollowUps } from '../lib/followUps';
+import { NotificationBell } from './NotificationBell';
 import { Logo, Segmented } from './ui';
 
 type NavKey = '/' | '/ops' | '/verify' | '/finance' | '/quality' | '/users' | '/support' | '/settings';
@@ -62,6 +63,7 @@ export function Sidebar() {
         <Logo />
         <span className="hidden text-lg font-semibold wide:inline">{pick(['خِطوة', 'Khutwa'])}</span>
         <span className="ms-auto hidden text-xs text-ink-3 wide:inline">{pick(['إدارة', 'Admin'])}</span>
+        <NotificationBell />
       </div>
 
       <nav className="flex flex-col gap-0.5">

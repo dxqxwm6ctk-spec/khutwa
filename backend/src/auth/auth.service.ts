@@ -8,6 +8,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { Gender, Role, VerificationStage } from '@prisma/client';
 import * as crypto from 'crypto';
+import { AdminNotificationsService } from '../admin/admin-notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from './sms.service';
 import { WhatsappService } from './whatsapp.service';
@@ -57,6 +58,7 @@ export class AuthService {
     private jwt: JwtService,
     private sms: SmsService,
     private whatsapp: WhatsappService,
+    private adminNotifications: AdminNotificationsService,
   ) {}
 
   /** Blocks flooding a phone number with OTP requests or code guesses — the
@@ -176,6 +178,9 @@ export class AuthService {
       where: { phone },
       include: { therapistProfile: true },
     });
+    if (user && (user.bannedAt || user.deletedAt)) {
+      throw new ForbiddenException('This account no longer has access');
+    }
     if (!user) {
       const requestedRole = role ?? Role.PATIENT;
       user = await this.prisma.$transaction(async (tx) => {
@@ -214,6 +219,14 @@ export class AuthService {
           include: { therapistProfile: true },
         });
       });
+      await this.adminNotifications.create({
+        kind: 'NEW_USER',
+        titleAr: 'مستخدم جديد',
+        titleEn: 'New user',
+        bodyAr: `${user.name} سجّل كـ ${requestedRole === Role.THERAPIST ? 'معالج' : 'مريض'}`,
+        bodyEn: `${user.name} signed up as a ${requestedRole === Role.THERAPIST ? 'therapist' : 'patient'}`,
+        link: '/users',
+      });
     }
 
     const { accessToken, refreshToken } = await this.issueTokenPair(user);
@@ -229,6 +242,9 @@ export class AuthService {
     });
     if (!stored || stored.revokedAt || stored.expiresAt <= new Date()) {
       throw new UnauthorizedException('Refresh token is invalid or expired');
+    }
+    if (stored.user.bannedAt || stored.user.deletedAt) {
+      throw new ForbiddenException('This account no longer has access');
     }
     // Rotation: the presented token is dead the moment it's used, whether or
     // not the new pair below succeeds — a leaked, already-used token cannot

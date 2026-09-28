@@ -61,14 +61,21 @@ export class JwtAuthGuard implements CanActivate {
     if (roles?.length && !roles.includes(req.user.role)) {
       throw new ForbiddenException('You do not have access to this resource');
     }
+    // A banned/deleted user's access token lives for its whole TTL (2h), so
+    // every authenticated request re-checks current status rather than
+    // waiting for the token to expire naturally.
+    const current = await this.prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { role: true, bannedAt: true, deletedAt: true },
+    });
+    if (!current || current.bannedAt || current.deletedAt) {
+      throw new ForbiddenException('This account no longer has access');
+    }
     // Dashboard access can be revoked (see AdminService.removeTeamMember);
     // the token's role claim lives for its whole TTL, so admin routes
     // re-check the current role.
-    if (roles?.includes(Role.ADMIN)) {
-      const current = await this.prisma.user.findUnique({ where: { id: req.user.id }, select: { role: true } });
-      if (current?.role !== Role.ADMIN) {
-        throw new ForbiddenException('You do not have access to this resource');
-      }
+    if (roles?.includes(Role.ADMIN) && current.role !== Role.ADMIN) {
+      throw new ForbiddenException('You do not have access to this resource');
     }
     return true;
   }
