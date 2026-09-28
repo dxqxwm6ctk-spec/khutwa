@@ -6,6 +6,8 @@ import type {
   ApiInsights,
   ApiSettings,
   ApiTeamMember,
+  ApiUserRole,
+  ApiUsersPage,
   ApiWhatsappStatus,
   ApiZone,
   ApiVerificationQueueItem,
@@ -74,6 +76,15 @@ export function setZoneActive(id: string, active: boolean) {
 
 export function addZone(nameAr: string, nameEn: string) {
   return api.post<ApiZone>('/api/admin/zones', { nameAr, nameEn });
+}
+
+export function fetchUsers(opts: { role?: ApiUserRole; search?: string; page: number; pageSize: number }) {
+  const qs = new URLSearchParams();
+  if (opts.role) qs.set('role', opts.role);
+  if (opts.search) qs.set('search', opts.search);
+  qs.set('page', String(opts.page));
+  qs.set('pageSize', String(opts.pageSize));
+  return api.get<ApiUsersPage>(`/api/admin/users?${qs}`);
 }
 
 export function fetchTeam() {

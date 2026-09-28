@@ -10,6 +10,7 @@ import { Ops } from './pages/Ops';
 import { Verify } from './pages/Verify';
 import { Finance } from './pages/Finance';
 import { Quality } from './pages/Quality';
+import { Users } from './pages/Users';
 import { Settings } from './pages/Settings';
 
 function DirSync() {
@@ -32,6 +33,7 @@ function AppShell() {
           <Route path="/verify" element={<Verify />} />
           <Route path="/finance" element={<Finance />} />
           <Route path="/quality" element={<Quality />} />
+          <Route path="/users" element={<Users />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </main>

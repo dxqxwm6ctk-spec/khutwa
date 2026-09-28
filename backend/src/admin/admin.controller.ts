@@ -102,6 +102,17 @@ export class AdminController {
     return this.admin.setZoneActive(id, dto.active);
   }
 
+  @Get('users')
+  users(@Query('role') role?: string, @Query('search') search?: string, @Query('page') page?: string, @Query('pageSize') pageSize?: string) {
+    const parsedRole = role === 'PATIENT' || role === 'THERAPIST' || role === 'ADMIN' ? role : undefined;
+    return this.admin.listUsers({
+      role: parsedRole,
+      search: search?.trim() || undefined,
+      page: Math.max(0, Number(page) || 0),
+      pageSize: Math.min(100, Math.max(1, Number(pageSize) || 20)),
+    });
+  }
+
   @Get('team')
   team() {
     return this.admin.listTeam();

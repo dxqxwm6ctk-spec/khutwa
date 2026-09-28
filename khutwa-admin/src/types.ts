@@ -216,3 +216,26 @@ export interface ApiTeamMember {
   phone: string;
   createdAt: string;
 }
+
+export type ApiUserRole = 'PATIENT' | 'THERAPIST' | 'ADMIN';
+
+export interface ApiUser {
+  id: string;
+  name: string;
+  nameEn: string | null;
+  phone: string;
+  role: ApiUserRole;
+  createdAt: string;
+  therapistProfile: {
+    verificationStage: 'NEW' | 'REVIEW' | 'DOCS_MISSING' | 'APPROVED' | 'REJECTED';
+    isAvailable: boolean;
+    rating: number;
+    sessionsCount: number;
+  } | null;
+  _count: { patientAppointments: number };
+}
+
+export interface ApiUsersPage {
+  total: number;
+  users: ApiUser[];
+}

@@ -7,6 +7,7 @@ import {
   IconRosetteDiscountCheck,
   IconSettings,
   IconStar,
+  IconUsers,
   type Icon,
 } from '@tabler/icons-react';
 import { useLang } from '../i18n/LangContext';
@@ -17,7 +18,7 @@ import { initialsOf } from '../lib/format';
 import { openFollowUps } from '../lib/followUps';
 import { Logo, Segmented } from './ui';
 
-type NavKey = '/' | '/ops' | '/verify' | '/finance' | '/quality' | '/settings';
+type NavKey = '/' | '/ops' | '/verify' | '/finance' | '/quality' | '/users' | '/settings';
 
 const navItems: { to: NavKey; label: [string, string]; icon: Icon }[] = [
   { to: '/', label: ['نظرة عامة', 'Overview'], icon: IconLayoutDashboard },
@@ -25,6 +26,7 @@ const navItems: { to: NavKey; label: [string, string]; icon: Icon }[] = [
   { to: '/verify', label: ['التحقق', 'Verification'], icon: IconRosetteDiscountCheck },
   { to: '/finance', label: ['المالية', 'Finance'], icon: IconReceipt },
   { to: '/quality', label: ['الجودة', 'Quality'], icon: IconStar },
+  { to: '/users', label: ['المستخدمون', 'Users'], icon: IconUsers },
   { to: '/settings', label: ['الإعدادات', 'Settings'], icon: IconSettings },
 ];
 

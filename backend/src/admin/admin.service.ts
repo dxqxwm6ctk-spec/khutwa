@@ -321,6 +321,47 @@ export class AdminService {
     }
   }
 
+  // ----- all users (patients, therapists, admins) -----
+
+  /** Paged, searchable directory across every account. [search] matches name
+   * (either language) or phone; results are newest first. */
+  async listUsers(opts: { role?: Role; search?: string; page: number; pageSize: number }) {
+    const where: Prisma.UserWhereInput = {
+      ...(opts.role ? { role: opts.role } : {}),
+      ...(opts.search
+        ? {
+            OR: [
+              { name: { contains: opts.search, mode: 'insensitive' } },
+              { nameEn: { contains: opts.search, mode: 'insensitive' } },
+              { phone: { contains: opts.search } },
+            ],
+          }
+        : {}),
+    };
+    const [total, users] = await Promise.all([
+      this.prisma.user.count({ where }),
+      this.prisma.user.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          nameEn: true,
+          phone: true,
+          role: true,
+          createdAt: true,
+          therapistProfile: {
+            select: { verificationStage: true, isAvailable: true, rating: true, sessionsCount: true },
+          },
+          _count: { select: { patientAppointments: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: opts.page * opts.pageSize,
+        take: opts.pageSize,
+      }),
+    ]);
+    return { total, users };
+  }
+
   // ----- dashboard team (ADMIN accounts) -----
 
   listTeam() {
