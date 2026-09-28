@@ -4,6 +4,10 @@
          the therapist's position while on the way to a visit. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- Android 13+ (API 33) requires this permission before any push/local
+         notification can be shown; PushClient.init() requests it at runtime,
+         but the runtime prompt is a no-op without this manifest entry. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="khutwa_physio"
         android:name="${applicationName}"
