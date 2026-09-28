@@ -9,6 +9,7 @@ import 'l10n/app_localizations.dart';
 import 'router/app_router.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
+import 'widgets/khutwa_splash.dart';
 
 void main() {
   // The fonts ship in assets/google_fonts/; don't fetch from Google at runtime.
@@ -35,6 +36,9 @@ class _KhutwaAppState extends State<KhutwaApp> {
   late final GoRouter _router;
   bool _routerBuilt = false;
 
+  /// The launch animation has finished and handed off to the app.
+  bool _splashDone = false;
+
   @override
   Widget build(BuildContext context) {
     final app = pv.Provider.of<AppState>(context);
@@ -42,7 +46,9 @@ class _KhutwaAppState extends State<KhutwaApp> {
       _router = buildRouter(app);
       _routerBuilt = true;
     }
-    if (app.bootLoading) {
+    // The splash plays while the saved session loads, and holds on the
+    // finished mark if loading takes longer.
+    if (!_splashDone) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         locale: app.locale,
@@ -50,7 +56,7 @@ class _KhutwaAppState extends State<KhutwaApp> {
         darkTheme: AppTheme.forLocale(app.locale, brightness: Brightness.dark),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(body: Center(child: CircularProgressIndicator())),
+        home: KhutwaSplash(ready: !app.bootLoading, onDone: () => setState(() => _splashDone = true)),
       );
     }
     return MaterialApp.router(
