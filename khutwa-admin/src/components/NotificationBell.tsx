@@ -39,6 +39,9 @@ export function NotificationBell() {
   const items = [...live, ...(data ?? [])].filter((n) => (seen.has(n.id) ? false : (seen.add(n.id), true)));
   const unread = items.filter((n) => !n.isRead).length;
 
+  // Clicking any notification always goes to the full inbox page — the
+  // per-notification [link] (e.g. /users, /verify) isn't used for
+  // navigation here, only the dedicated Notifications page reads it.
   const open_ = async (n: ApiAdminNotification) => {
     setOpen(false);
     if (!n.isRead) {
@@ -46,7 +49,7 @@ export function NotificationBell() {
       await markAdminNotificationRead(n.id).catch(() => {});
       reload();
     }
-    if (n.link) navigate(n.link);
+    navigate('/notifications');
   };
 
   const markAll = async () => {
@@ -102,6 +105,16 @@ export function NotificationBell() {
               ))
             )}
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              navigate('/notifications');
+            }}
+            className="border-t border-line px-3.5 py-2.5 text-center text-[13px] font-medium text-accent-strong hover:bg-surface-alt"
+          >
+            {pick(['عرض كل الإشعارات', 'See all notifications'])}
+          </button>
         </div>
       ) : null}
     </div>
