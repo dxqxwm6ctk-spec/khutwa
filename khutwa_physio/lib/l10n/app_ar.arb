@@ -768,5 +768,10 @@
   "supportStartNew": "بدء محادثة جديدة",
   "supportEmptyTitle": "تحتاج مساعدة؟",
   "supportEmptyBody": "ابدأ محادثة مع فريق الدعم وسنعود إليك بأقرب وقت.",
-  "supportLimitReached": "بانتظار قبول فريق الدعم — يمكنك الإرسال أكثر بعد ذلك"
+  "supportLimitReached": "بانتظار قبول فريق الدعم — يمكنك الإرسال أكثر بعد ذلك",
+
+  "theme": "المظهر",
+  "themeLight": "فاتح",
+  "themeDark": "داكن",
+  "themeSystem": "تلقائي"
 }

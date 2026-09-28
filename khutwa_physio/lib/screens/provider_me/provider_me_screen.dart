@@ -164,6 +164,20 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
                 _Row(icon: TablerIcons.brand_whatsapp, label: t.helpRow, subtitle: t.helpMeta, onTap: () => openWhatsapp(app.supportWhatsapp)),
                 _Row(icon: TablerIcons.language, label: t.language, meta: t.langName, onTap: () => app.setLanguage(ar ? 'en' : 'ar')),
                 _Row(
+                  icon: TablerIcons.moon_stars,
+                  label: t.theme,
+                  meta: switch (app.themeMode) {
+                    ThemeMode.light => t.themeLight,
+                    ThemeMode.dark => t.themeDark,
+                    ThemeMode.system => t.themeSystem,
+                  },
+                  onTap: () => app.setThemeMode(switch (app.themeMode) {
+                    ThemeMode.light => ThemeMode.dark,
+                    ThemeMode.dark => ThemeMode.system,
+                    ThemeMode.system => ThemeMode.light,
+                  }),
+                ),
+                _Row(
                   icon: TablerIcons.logout,
                   label: t.logout,
                   destructive: true,

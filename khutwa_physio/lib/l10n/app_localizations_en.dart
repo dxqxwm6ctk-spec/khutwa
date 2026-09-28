@@ -2320,4 +2320,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get supportLimitReached =>
       'Waiting for support to accept — you can send more after that';
+
+  @override
+  String get theme => 'Appearance';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get themeSystem => 'Auto';
 }

@@ -2307,4 +2307,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get supportLimitReached =>
       'بانتظار قبول فريق الدعم — يمكنك الإرسال أكثر بعد ذلك';
+
+  @override
+  String get theme => 'المظهر';
+
+  @override
+  String get themeLight => 'فاتح';
+
+  @override
+  String get themeDark => 'داكن';
+
+  @override
+  String get themeSystem => 'تلقائي';
 }

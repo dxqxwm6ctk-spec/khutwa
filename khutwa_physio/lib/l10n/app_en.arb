@@ -774,5 +774,10 @@
   "supportStartNew": "Start a new conversation",
   "supportEmptyTitle": "Need help?",
   "supportEmptyBody": "Start a conversation with our support team and we'll get back to you soon.",
-  "supportLimitReached": "Waiting for support to accept — you can send more after that"
+  "supportLimitReached": "Waiting for support to accept — you can send more after that",
+
+  "theme": "Appearance",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSystem": "Auto"
 }

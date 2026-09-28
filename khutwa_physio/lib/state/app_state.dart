@@ -152,6 +152,8 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final savedLang = prefs.getString(_langKey);
     if (savedLang == 'ar' || savedLang == 'en') _locale = Locale(savedLang!);
+    final savedTheme = prefs.getString(_themeModeKey);
+    _themeMode = ThemeMode.values.firstWhere((m) => m.name == savedTheme, orElse: () => ThemeMode.system);
     await api.loadTokens();
     if (api.isLoggedIn) {
       try {
@@ -271,6 +273,20 @@ class AppState extends ChangeNotifier {
     _locale = Locale(code);
     notifyListeners();
     SharedPreferences.getInstance().then((p) => p.setString(_langKey, code));
+  }
+
+  static const _themeModeKey = 'themeMode';
+
+  /// System by default; the choice is remembered.
+  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode get themeMode => _themeMode;
+
+  void setThemeMode(ThemeMode mode) {
+    _themeMode = mode;
+    notifyListeners();
+    SharedPreferences.getInstance().then((p) => p.setString(_themeModeKey, mode.name));
+    // The alternate app icon (iOS) tracks the *effective* brightness, so a
+    // switch away from "system" should take effect on the next resume too.
   }
 
   // ----- selected provider (for physio/booking flow) -----

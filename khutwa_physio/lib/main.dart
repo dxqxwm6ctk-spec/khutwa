@@ -45,13 +45,11 @@ class _KhutwaAppState extends State<KhutwaApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     // iOS only: swaps the home-screen icon for the dark variant when the
-    // system is in dark mode (a no-op on Android — see core/app_icon.dart).
-    // The icon itself only visibly updates once the app is backgrounded, so
-    // this also re-syncs on every resume in case the system theme changed
-    // while the app was away.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) syncAppIconWithBrightness(context);
-    });
+    // app is effectively in dark mode (a no-op on Android — see
+    // core/app_icon.dart). The icon itself only visibly updates once the app
+    // is backgrounded, so this also re-syncs on every resume in case the
+    // system theme (or the in-app choice) changed while the app was away.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncAppIcon());
   }
 
   @override
@@ -62,7 +60,20 @@ class _KhutwaAppState extends State<KhutwaApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) syncAppIconWithBrightness(context);
+    if (state == AppLifecycleState.resumed) _syncAppIcon();
+  }
+
+  /// The app's effective brightness: AppState.themeMode when it pins one,
+  /// otherwise the system's current setting.
+  void _syncAppIcon() {
+    if (!mounted) return;
+    final app = pv.Provider.of<AppState>(context, listen: false);
+    final brightness = switch (app.themeMode) {
+      ThemeMode.light => Brightness.light,
+      ThemeMode.dark => Brightness.dark,
+      ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+    };
+    syncAppIconWithBrightness(brightness);
   }
 
   @override
@@ -80,6 +91,8 @@ class _KhutwaAppState extends State<KhutwaApp> with WidgetsBindingObserver {
         locale: app.locale,
         theme: AppTheme.forLocale(app.locale),
         darkTheme: AppTheme.forLocale(app.locale, brightness: Brightness.dark),
+        // Light/dark/system — set from the account screen, defaults to system.
+        themeMode: app.themeMode,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: KhutwaSplash(ready: !app.bootLoading, onDone: () => setState(() => _splashDone = true)),
@@ -90,8 +103,8 @@ class _KhutwaAppState extends State<KhutwaApp> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       locale: app.locale,
       theme: AppTheme.forLocale(app.locale),
-      // Follows the device's light/dark setting.
       darkTheme: AppTheme.forLocale(app.locale, brightness: Brightness.dark),
+      themeMode: app.themeMode,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: _router,

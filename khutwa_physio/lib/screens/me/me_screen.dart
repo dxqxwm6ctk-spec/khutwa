@@ -130,6 +130,16 @@ class _MeScreenState extends State<MeScreen> {
         selected: app.lang,
         onChanged: app.setLanguage,
       ),
+      const SizedBox(height: 24),
+      Text(t.theme, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: k.ink2)),
+      const SizedBox(height: 8),
+      KSegmented<ThemeMode>(
+        height: 48,
+        expand: true,
+        segments: [(ThemeMode.light, t.themeLight), (ThemeMode.dark, t.themeDark), (ThemeMode.system, t.themeSystem)],
+        selected: app.themeMode,
+        onChanged: app.setThemeMode,
+      ),
     ];
 
     if (!app.isLoggedIn) {
