@@ -237,6 +237,7 @@ async function main() {
             ratingCount: t.ratingCount,
             sessionsCount: t.sessionsCount,
             verificationStage: t.verificationStage,
+            submittedAt: new Date(),
             availabilityHoursAr: t.availabilityHoursAr,
             availabilityHoursEn: t.availabilityHoursEn,
             licenseNumber: `JPT-${1000 + therapists.length}`,

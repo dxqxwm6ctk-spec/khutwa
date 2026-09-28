@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import {
   IconAlertTriangle,
   IconArrowDownRight,
@@ -265,5 +265,52 @@ export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: (
         </button>
       ) : null}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Dialog
+
+/**
+ * A modal on the native <dialog> element: focus is trapped, Esc and a click
+ * on the backdrop close it, and the page behind is inert.
+ */
+export function Dialog({
+  open,
+  onClose,
+  title,
+  children,
+  actions,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  actions: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose();
+      }}
+      className="m-auto w-[min(520px,calc(100vw-32px))] rounded-[14px] border border-line bg-surface p-0 text-ink backdrop:bg-scrim"
+    >
+      {open ? (
+        <div className="flex flex-col gap-4 p-5">
+          <span className="text-lg font-semibold">{title}</span>
+          {children}
+          <div className="flex flex-wrap justify-end gap-2.5 pt-1">{actions}</div>
+        </div>
+      ) : null}
+    </dialog>
   );
 }

@@ -40,7 +40,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneEntryTitle => 'Enter your mobile number';
 
   @override
-  String get phoneEntrySubtitle => 'We\'ll text you a 6-digit code.';
+  String get phoneEntrySubtitle =>
+      'We\'ll send you a 6-digit code on WhatsApp or by text.';
 
   @override
   String get sendCode => 'Send code';
@@ -2097,4 +2098,198 @@ class AppLocalizationsEn extends AppLocalizations {
   String appVersion(String v) {
     return 'Version $v';
   }
+
+  @override
+  String get applyTitle => 'Join Khutwa';
+
+  @override
+  String get applyDraftHeading => 'Finish your application';
+
+  @override
+  String get applyDraftBody =>
+      'Three short steps, then the Khutwa team reviews your application. Patients won\'t see your profile until you\'re approved.';
+
+  @override
+  String get applyStepDetails => 'Professional details';
+
+  @override
+  String get applyStepDetailsDone => 'Complete';
+
+  @override
+  String get applyStepDetailsTodo => 'Specialty, experience, area, licence';
+
+  @override
+  String get applyStepDocs => 'Documents';
+
+  @override
+  String applyStepDocsTodo(int count) {
+    return '$count of 4 uploaded';
+  }
+
+  @override
+  String get applyStepDocsDone => 'All documents uploaded';
+
+  @override
+  String get applyStepSubmit => 'Send for review';
+
+  @override
+  String get applyStepSubmitTodo => 'After the first two steps';
+
+  @override
+  String get applySubmit => 'Send application for review';
+
+  @override
+  String get applyResubmit => 'Send application again';
+
+  @override
+  String get applySubmitConfirmTitle => 'Send your application?';
+
+  @override
+  String get applySubmitConfirmBody =>
+      'You can\'t edit your details while it\'s under review. Make sure they\'re correct and match your documents.';
+
+  @override
+  String get applySend => 'Send';
+
+  @override
+  String get applySent => 'Your application was sent for review';
+
+  @override
+  String get applyReviewHeading => 'Your application is under review';
+
+  @override
+  String get applyReviewBody =>
+      'The Khutwa team is checking your details and documents, usually within two working days. You\'ll be notified here and on WhatsApp as soon as there\'s a decision.';
+
+  @override
+  String applySubmittedOn(String date) {
+    return 'Sent $date';
+  }
+
+  @override
+  String get applyTimelineSent => 'Application received';
+
+  @override
+  String get applyTimelineReview => 'Details and documents reviewed';
+
+  @override
+  String get applyTimelineCall => 'We may call you for a short interview';
+
+  @override
+  String get applyTimelineLive => 'Profile goes live and requests start';
+
+  @override
+  String get applyDocsHeading => 'Your application needs changes';
+
+  @override
+  String get applyDocsBody =>
+      'Read the Khutwa team\'s note, upload what\'s needed, then send your application again.';
+
+  @override
+  String get applyReviewerNote => 'Note from the Khutwa team';
+
+  @override
+  String get applyRejectedHeading => 'Your application was not approved';
+
+  @override
+  String get applyRejectedBody =>
+      'Thank you for your interest in joining Khutwa. If you have questions or new information, get in touch.';
+
+  @override
+  String get applyContactSupport => 'Contact support';
+
+  @override
+  String get applyViewDetails => 'View submitted details';
+
+  @override
+  String get applyApproved => 'You\'re approved — welcome to Khutwa';
+
+  @override
+  String get applyRefresh => 'Refresh status';
+
+  @override
+  String get applyDetailsTitle => 'Professional details';
+
+  @override
+  String get applyFullName => 'Full name as on your licence';
+
+  @override
+  String get applyFullNameHint => 'e.g. Dr. Layan Haddad';
+
+  @override
+  String get applyGender => 'Gender';
+
+  @override
+  String get applyMale => 'Male';
+
+  @override
+  String get applyFemale => 'Female';
+
+  @override
+  String get applyCategory => 'Field';
+
+  @override
+  String get applySpecialty => 'Specialty title';
+
+  @override
+  String get applySpecialtyHint => 'e.g. Sports injuries and knee rehab';
+
+  @override
+  String get applyBio => 'About you';
+
+  @override
+  String get applyBioHint =>
+      'Your experience, the conditions you treat, and how you work with patients (at least 20 characters)';
+
+  @override
+  String get applyExperience => 'Years of experience';
+
+  @override
+  String get applyPrice => 'Home session fee (JOD)';
+
+  @override
+  String get applyPriceHint => 'Between 5 and 200';
+
+  @override
+  String get applyArea => 'Service area';
+
+  @override
+  String get applyAreaEmpty =>
+      'No service areas are open right now. Contact support.';
+
+  @override
+  String get applyLicenseNumber => 'Practising licence number';
+
+  @override
+  String get applyLicenseExpiry => 'Licence valid until';
+
+  @override
+  String get applyPickDate => 'Pick a date';
+
+  @override
+  String get applySave => 'Save details';
+
+  @override
+  String get applySaved => 'Details saved';
+
+  @override
+  String get applyRequired => 'Required';
+
+  @override
+  String get applyNameShort => 'Enter your full name';
+
+  @override
+  String get applyBioShort => 'Write at least 20 characters';
+
+  @override
+  String get applyPriceRange => 'Enter a fee between 5 and 200';
+
+  @override
+  String get applyExperienceRange => 'Enter a number between 0 and 50';
+
+  @override
+  String get applyLicenseExpired => 'The licence must be valid';
+
+  @override
+  String get applyLocked => 'Details can\'t be edited while under review.';
 }

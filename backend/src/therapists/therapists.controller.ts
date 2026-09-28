@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { Gender, Role } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsISO8601, IsLatitude, IsLongitude, IsOptional } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsISO8601, IsLatitude, IsLongitude, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 import { CurrentUser, AuthUser, JwtAuthGuard, Roles } from '../auth/jwt-auth.guard';
+import { ApplicationService } from './application.service';
 import { TherapistsService } from './therapists.service';
 
 class UpdateSelfDto {
@@ -14,6 +15,23 @@ class UpdateSelfDto {
   @IsOptional() @Type(() => Number) @IsLongitude() lng?: number;
 }
 
+class ApplicationDto {
+  @IsString() @Length(3, 60) name!: string;
+  @IsEnum(Gender) gender!: Gender;
+  @IsString() category!: string;
+  /** Short title patients see under the name, e.g. "إصابات رياضية". */
+  @IsString() @Length(3, 60) specialtyAr!: string;
+  @IsOptional() @IsString() @Length(3, 60) specialtyEn?: string;
+  @IsString() @Length(20, 600) bioAr!: string;
+  @Type(() => Number) @IsInt() @Min(0) @Max(50) experienceYears!: number;
+  /** Session fee in JOD. */
+  @Type(() => Number) @IsInt() @Min(5) @Max(200) price!: number;
+  /** A service zone's Arabic name. */
+  @IsString() area!: string;
+  @IsString() @Length(3, 40) licenseNumber!: string;
+  @IsISO8601() licenseValidUntil!: string;
+}
+
 class BlockDto {
   @IsISO8601() start!: string;
   @IsISO8601() end!: string;
@@ -21,7 +39,10 @@ class BlockDto {
 
 @Controller('therapists')
 export class TherapistsController {
-  constructor(private therapists: TherapistsService) {}
+  constructor(
+    private therapists: TherapistsService,
+    private application: ApplicationService,
+  ) {}
 
   @Get()
   list(
@@ -52,6 +73,28 @@ export class TherapistsController {
   @Roles(Role.THERAPIST)
   updateSelf(@CurrentUser() user: AuthUser, @Body() dto: UpdateSelfDto) {
     return this.therapists.updateSelf(user.id, dto);
+  }
+
+  /** The therapist's own application to join (stage, reviewer note, what is missing). */
+  @Get('me/application')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.THERAPIST)
+  applicationStatus(@CurrentUser() user: AuthUser) {
+    return this.application.status(user.id);
+  }
+
+  @Put('me/application')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.THERAPIST)
+  updateApplication(@CurrentUser() user: AuthUser, @Body() dto: ApplicationDto) {
+    return this.application.update(user.id, dto);
+  }
+
+  @Post('me/application/submit')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.THERAPIST)
+  submitApplication(@CurrentUser() user: AuthUser) {
+    return this.application.submit(user.id);
   }
 
   @Get('me/blocks')

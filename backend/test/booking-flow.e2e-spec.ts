@@ -264,10 +264,10 @@ describe('Booking lifecycle (e2e)', () => {
     await http().post('/api/therapists/me/documents').set(patient.auth).field('kind', 'ID')
       .attach('file', pdf, { filename: 'x.pdf', contentType: 'application/pdf' }).expect(403);
 
-    // Uploading moves a "documents missing" application back to review.
+    // Uploading alone doesn't resend the application; the therapist does that.
     const queue = await http().get('/api/admin/verification-queue').set(admin.auth).expect(200);
     const app1 = queue.body.find((a: { userId: string }) => a.userId === applicant.userId);
-    expect(app1.verificationStage).toBe('REVIEW');
+    expect(app1.verificationStage).toBe('DOCS_MISSING');
     expect(app1.documents).toEqual([expect.objectContaining({ id: doc.body.id, kind: 'LICENSE' })]);
 
     const link = await http().post(`/api/admin/documents/${doc.body.id}/link`).set(admin.auth).expect(201);

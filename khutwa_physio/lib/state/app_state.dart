@@ -57,6 +57,7 @@ class AppState extends ChangeNotifier {
     realtime = RealtimeClient(api)
       ..onChatMessage = _onChatEvent
       ..onChatRead = _onChatRead
+      ..onVerificationUpdate = _onVerificationUpdate
       ..onConnectionChanged = (_) => notifyListeners();
   }
 
@@ -129,6 +130,15 @@ class AppState extends ChangeNotifier {
   bool get isPatient => role == UserRole.patient;
   bool get isTherapist => role == UserRole.therapist;
 
+  /// The therapist's application stage (NEW, REVIEW, DOCS_MISSING, APPROVED,
+  /// REJECTED). Until it is APPROVED the router keeps them on the
+  /// application screens.
+  String? therapistStage;
+  bool get therapistApproved => therapistStage == 'APPROVED';
+
+  static String? _stageOf(Map<String, dynamic> user) =>
+      (user['therapistProfile'] as Map<String, dynamic>?)?['verificationStage'] as String?;
+
   /// Loads persisted tokens and (if present) the current user, so a session
   /// survives an app restart. Called once at boot from main.dart.
   Future<void> bootstrap() async {
@@ -143,6 +153,7 @@ class AppState extends ChangeNotifier {
         userName = me['name'] as String?;
         userPhone = me['phone'] as String?;
         role = (me['role'] as String?) == 'THERAPIST' ? UserRole.therapist : UserRole.patient;
+        therapistStage = _stageOf(me);
         realtime.connect();
       } catch (_) {
         // Stored token is stale/invalid — drop it and fall back to logged out.
@@ -161,6 +172,8 @@ class AppState extends ChangeNotifier {
     userId = null;
     userName = null;
     role = null;
+    therapistStage = null;
+    application = null;
     notifyListeners();
   }
 
@@ -187,6 +200,7 @@ class AppState extends ChangeNotifier {
     userName = user['name'] as String?;
     userPhone = user['phone'] as String?;
     role = (user['role'] as String?) == 'THERAPIST' ? UserRole.therapist : UserRole.patient;
+    therapistStage = _stageOf(user);
     realtime.connect();
     notifyListeners();
   }
@@ -199,6 +213,9 @@ class AppState extends ChangeNotifier {
     userId = null;
     userName = null;
     role = null;
+    therapistStage = null;
+    application = null;
+    myDocuments = const [];
     // Local UI/session state below is cleared too, so a fresh login (as
     // either role, possibly a different account) doesn't show stale data.
     _bookmarkedProviderIds.clear();
@@ -1235,6 +1252,7 @@ class AppState extends ChangeNotifier {
       avail = json['isAvailable'] as bool? ?? avail;
       autoAccept = json['autoAcceptRequests'] as bool? ?? autoAccept;
       myVerified = json['verificationStage'] == 'APPROVED';
+      therapistStage = json['verificationStage'] as String? ?? therapistStage;
       notifyListeners();
     } catch (_) {
       // Non-fatal — header falls back to the account name.
@@ -1802,6 +1820,65 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ----- therapist application to join -----
+
+  /// See [TherapistsRepository.application]; null until first loaded.
+  Map<String, dynamic>? application;
+  bool applicationLoading = false;
+
+  void _applyApplication(Map<String, dynamic> json) {
+    application = json;
+    therapistStage = json['stage'] as String? ?? therapistStage;
+    myVerified = therapistApproved;
+  }
+
+  Future<void> loadApplication() async {
+    applicationLoading = true;
+    notifyListeners();
+    try {
+      _applyApplication(await _therapists.application());
+    } catch (e) {
+      showToast(describeError(e));
+    } finally {
+      applicationLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Saves the professional details; returns false (with a toast) on failure.
+  Future<bool> saveApplication(Map<String, dynamic> details) async {
+    try {
+      _applyApplication(await _therapists.saveApplication(details));
+      userName = details['name'] as String? ?? userName;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  Future<bool> submitApplication() async {
+    try {
+      _applyApplication(await _therapists.submitApplication());
+      notifyListeners();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
+  /// An admin decided: reload, and on approval the router moves the
+  /// therapist into the app.
+  void _onVerificationUpdate(Map<String, dynamic> event) {
+    if (!isTherapist) return;
+    final approved = event['stage'] == 'APPROVED';
+    loadApplication();
+    loadNotifications();
+    if (approved) showToast(_locale.languageCode == 'ar' ? 'تم قبولك في خِطوة — أهلاً بك' : "You're approved — welcome to Khutwa");
+  }
+
   // ----- therapist verification documents -----
   List<TherapistDocument> myDocuments = const [];
   bool myDocumentsLoading = false;
@@ -1833,8 +1910,7 @@ class AppState extends ChangeNotifier {
       final doc = await _documents.upload(kind: kind, bytes: bytes, filename: name, mimeType: mime);
       myDocuments = [...myDocuments, doc];
       notifyListeners();
-      // An application waiting on documents goes back to review.
-      loadMyProfile();
+      if (!therapistApproved) loadApplication();
       return true;
     } catch (e) {
       showToast(describeError(e));
@@ -1847,6 +1923,7 @@ class AppState extends ChangeNotifier {
       await _documents.delete(id);
       myDocuments = myDocuments.where((d) => d.id != id).toList();
       notifyListeners();
+      if (!therapistApproved) loadApplication();
     } catch (e) {
       showToast(describeError(e));
     }

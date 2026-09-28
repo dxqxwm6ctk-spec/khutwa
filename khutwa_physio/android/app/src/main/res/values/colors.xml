@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launch background: the first frame of the Flutter splash (pine). -->
+    <color name="splash_background">#2F5B45</color>
+</resources>

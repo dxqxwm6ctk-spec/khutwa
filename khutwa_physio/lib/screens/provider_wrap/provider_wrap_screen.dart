@@ -9,6 +9,7 @@ import '../../models/exercise.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
+import '../../widgets/no_visit_open.dart';
 import '../provider_session/provider_session_screen.dart' show painBand;
 
 /// 23 Close the visit: summary figures, the home-plan picker (search the
@@ -108,6 +109,7 @@ class _ProviderWrapScreenState extends State<ProviderWrapScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final app = pv.Provider.of<AppState>(context);
+    if (app.currentVisit.appointmentId.isEmpty) return const NoVisitOpen();
     final k = context.k;
     final ar = app.isArabic;
     final v = app.currentVisit;

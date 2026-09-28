@@ -24,6 +24,10 @@ class RealtimeClient {
   /// (`{ threadId, readerId, readAt, patientId, therapistId }`).
   void Function(Map<String, dynamic> event)? onChatRead;
 
+  /// Called for every `verification:update` event: an admin decided on the
+  /// therapist's application (`{ stage }`).
+  void Function(Map<String, dynamic> event)? onVerificationUpdate;
+
   /// Called when the connection comes up or drops.
   void Function(bool connected)? onConnectionChanged;
 
@@ -49,6 +53,9 @@ class RealtimeClient {
     });
     socket.on('chat:read', (data) {
       if (data is Map) onChatRead?.call(Map<String, dynamic>.from(data));
+    });
+    socket.on('verification:update', (data) {
+      if (data is Map) onVerificationUpdate?.call(Map<String, dynamic>.from(data));
     });
     socket.on('auth_error', (_) => _reauthenticate());
     _socket = socket..connect();

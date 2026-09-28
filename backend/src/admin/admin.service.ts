@@ -83,19 +83,14 @@ export class AdminService {
         verificationStage: {
           in: [VerificationStage.NEW, VerificationStage.REVIEW, VerificationStage.DOCS_MISSING],
         },
+        // Sign-ups still filling in their application aren't in the queue yet.
+        submittedAt: { not: null },
       },
       include: {
         user: { select: { id: true, name: true, phone: true, createdAt: true } },
         documents: { select: DOCUMENT_META_SELECT, orderBy: { createdAt: 'asc' } },
       },
-      orderBy: { userId: 'asc' },
-    });
-  }
-
-  updateVerificationStage(therapistId: string, stage: VerificationStage) {
-    return this.prisma.therapistProfile.update({
-      where: { userId: therapistId },
-      data: { verificationStage: stage },
+      orderBy: { submittedAt: 'asc' },
     });
   }
 

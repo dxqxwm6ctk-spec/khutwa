@@ -161,7 +161,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneEntrySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'We\'ll text you a 6-digit code.'**
+  /// **'We\'ll send you a 6-digit code on WhatsApp or by text.'**
   String get phoneEntrySubtitle;
 
   /// No description provided for @sendCode.
@@ -3865,6 +3865,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version {v}'**
   String appVersion(String v);
+
+  /// No description provided for @applyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join Khutwa'**
+  String get applyTitle;
+
+  /// No description provided for @applyDraftHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish your application'**
+  String get applyDraftHeading;
+
+  /// No description provided for @applyDraftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Three short steps, then the Khutwa team reviews your application. Patients won\'t see your profile until you\'re approved.'**
+  String get applyDraftBody;
+
+  /// No description provided for @applyStepDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Professional details'**
+  String get applyStepDetails;
+
+  /// No description provided for @applyStepDetailsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get applyStepDetailsDone;
+
+  /// No description provided for @applyStepDetailsTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Specialty, experience, area, licence'**
+  String get applyStepDetailsTodo;
+
+  /// No description provided for @applyStepDocs.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get applyStepDocs;
+
+  /// No description provided for @applyStepDocsTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 4 uploaded'**
+  String applyStepDocsTodo(int count);
+
+  /// No description provided for @applyStepDocsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All documents uploaded'**
+  String get applyStepDocsDone;
+
+  /// No description provided for @applyStepSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for review'**
+  String get applyStepSubmit;
+
+  /// No description provided for @applyStepSubmitTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'After the first two steps'**
+  String get applyStepSubmitTodo;
+
+  /// No description provided for @applySubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send application for review'**
+  String get applySubmit;
+
+  /// No description provided for @applyResubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send application again'**
+  String get applyResubmit;
+
+  /// No description provided for @applySubmitConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send your application?'**
+  String get applySubmitConfirmTitle;
+
+  /// No description provided for @applySubmitConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t edit your details while it\'s under review. Make sure they\'re correct and match your documents.'**
+  String get applySubmitConfirmBody;
+
+  /// No description provided for @applySend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get applySend;
+
+  /// No description provided for @applySent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your application was sent for review'**
+  String get applySent;
+
+  /// No description provided for @applyReviewHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your application is under review'**
+  String get applyReviewHeading;
+
+  /// No description provided for @applyReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Khutwa team is checking your details and documents, usually within two working days. You\'ll be notified here and on WhatsApp as soon as there\'s a decision.'**
+  String get applyReviewBody;
+
+  /// No description provided for @applySubmittedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {date}'**
+  String applySubmittedOn(String date);
+
+  /// No description provided for @applyTimelineSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Application received'**
+  String get applyTimelineSent;
+
+  /// No description provided for @applyTimelineReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Details and documents reviewed'**
+  String get applyTimelineReview;
+
+  /// No description provided for @applyTimelineCall.
+  ///
+  /// In en, this message translates to:
+  /// **'We may call you for a short interview'**
+  String get applyTimelineCall;
+
+  /// No description provided for @applyTimelineLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile goes live and requests start'**
+  String get applyTimelineLive;
+
+  /// No description provided for @applyDocsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your application needs changes'**
+  String get applyDocsHeading;
+
+  /// No description provided for @applyDocsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the Khutwa team\'s note, upload what\'s needed, then send your application again.'**
+  String get applyDocsBody;
+
+  /// No description provided for @applyReviewerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note from the Khutwa team'**
+  String get applyReviewerNote;
+
+  /// No description provided for @applyRejectedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your application was not approved'**
+  String get applyRejectedHeading;
+
+  /// No description provided for @applyRejectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for your interest in joining Khutwa. If you have questions or new information, get in touch.'**
+  String get applyRejectedBody;
+
+  /// No description provided for @applyContactSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support'**
+  String get applyContactSupport;
+
+  /// No description provided for @applyViewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View submitted details'**
+  String get applyViewDetails;
+
+  /// No description provided for @applyApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re approved — welcome to Khutwa'**
+  String get applyApproved;
+
+  /// No description provided for @applyRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh status'**
+  String get applyRefresh;
+
+  /// No description provided for @applyDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Professional details'**
+  String get applyDetailsTitle;
+
+  /// No description provided for @applyFullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name as on your licence'**
+  String get applyFullName;
+
+  /// No description provided for @applyFullNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Dr. Layan Haddad'**
+  String get applyFullNameHint;
+
+  /// No description provided for @applyGender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get applyGender;
+
+  /// No description provided for @applyMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get applyMale;
+
+  /// No description provided for @applyFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get applyFemale;
+
+  /// No description provided for @applyCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Field'**
+  String get applyCategory;
+
+  /// No description provided for @applySpecialty.
+  ///
+  /// In en, this message translates to:
+  /// **'Specialty title'**
+  String get applySpecialty;
+
+  /// No description provided for @applySpecialtyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Sports injuries and knee rehab'**
+  String get applySpecialtyHint;
+
+  /// No description provided for @applyBio.
+  ///
+  /// In en, this message translates to:
+  /// **'About you'**
+  String get applyBio;
+
+  /// No description provided for @applyBioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your experience, the conditions you treat, and how you work with patients (at least 20 characters)'**
+  String get applyBioHint;
+
+  /// No description provided for @applyExperience.
+  ///
+  /// In en, this message translates to:
+  /// **'Years of experience'**
+  String get applyExperience;
+
+  /// No description provided for @applyPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Home session fee (JOD)'**
+  String get applyPrice;
+
+  /// No description provided for @applyPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Between 5 and 200'**
+  String get applyPriceHint;
+
+  /// No description provided for @applyArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Service area'**
+  String get applyArea;
+
+  /// No description provided for @applyAreaEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No service areas are open right now. Contact support.'**
+  String get applyAreaEmpty;
+
+  /// No description provided for @applyLicenseNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Practising licence number'**
+  String get applyLicenseNumber;
+
+  /// No description provided for @applyLicenseExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence valid until'**
+  String get applyLicenseExpiry;
+
+  /// No description provided for @applyPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get applyPickDate;
+
+  /// No description provided for @applySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save details'**
+  String get applySave;
+
+  /// No description provided for @applySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Details saved'**
+  String get applySaved;
+
+  /// No description provided for @applyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get applyRequired;
+
+  /// No description provided for @applyNameShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your full name'**
+  String get applyNameShort;
+
+  /// No description provided for @applyBioShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Write at least 20 characters'**
+  String get applyBioShort;
+
+  /// No description provided for @applyPriceRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a fee between 5 and 200'**
+  String get applyPriceRange;
+
+  /// No description provided for @applyExperienceRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number between 0 and 50'**
+  String get applyExperienceRange;
+
+  /// No description provided for @applyLicenseExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The licence must be valid'**
+  String get applyLicenseExpired;
+
+  /// No description provided for @applyLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Details can\'t be edited while under review.'**
+  String get applyLocked;
 }
 
 class _AppLocalizationsDelegate

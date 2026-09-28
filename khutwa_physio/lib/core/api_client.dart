@@ -189,6 +189,14 @@ class ApiClient {
         ),
       );
 
+  Future<dynamic> put(String path, [Map<String, dynamic>? body]) => _send(
+        () => http.put(
+          Uri.parse('$apiBase/api$path'),
+          headers: _headers,
+          body: jsonEncode(body ?? {}),
+        ),
+      );
+
   Future<dynamic> patch(String path, [Map<String, dynamic>? body]) => _send(
         () => http.patch(
           Uri.parse('$apiBase/api$path'),

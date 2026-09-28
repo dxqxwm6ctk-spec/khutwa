@@ -45,7 +45,8 @@ export function Sidebar() {
   const unfilled = insights?.alerts.find((a) => a.kind === 'unfilled')?.count ?? 0;
   const badges: Partial<Record<NavKey, number>> = {
     '/ops': unfilled,
-    '/verify': queue?.length ?? 0,
+    // Applications waiting on the team (not those waiting on the therapist).
+    '/verify': queue?.filter((a) => a.verificationStage !== 'DOCS_MISSING').length ?? 0,
     '/quality': insights && settings ? openFollowUps(insights.quality.lowReviews, settings).length : 0,
   };
 

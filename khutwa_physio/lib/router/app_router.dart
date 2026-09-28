@@ -14,6 +14,8 @@ import '../screens/notifs/notifs_screen.dart';
 import '../screens/payment/payment_screen.dart';
 import '../screens/physio/physio_screen.dart';
 import '../screens/program/program_screen.dart';
+import '../screens/provider_apply/provider_apply_details_screen.dart';
+import '../screens/provider_apply/provider_apply_screen.dart';
 import '../screens/provider_documents/provider_documents_screen.dart';
 import '../screens/provider_earnings/provider_earnings_screen.dart';
 import '../screens/provider_me/provider_me_screen.dart';
@@ -33,6 +35,9 @@ import '../state/app_state.dart';
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 const _preAuthPaths = {'/welcome', '/role', '/auth'};
+
+/// All a therapist can open until an admin approves their application.
+const _applicantPaths = {'/provider/apply', '/provider/apply/details', '/provider/documents', '/provider/notifications'};
 
 /// Builds the router bound to [appState]: [GoRouter.redirect] gates the
 /// patient/provider shells behind a real session (token + role), and
@@ -55,6 +60,11 @@ GoRouter buildRouter(AppState appState) => GoRouter(
         }
         // Logged in: keep a returning user out of the onboarding screens,
         // and keep each role inside its own shell.
+        if (appState.isTherapist && !appState.therapistApproved) {
+          // Signed up but not approved yet: the application screens only.
+          return _applicantPaths.contains(path) ? null : '/provider/apply';
+        }
+        if (path.startsWith('/provider/apply')) return '/provider/today';
         if (_preAuthPaths.contains(path)) {
           return appState.isTherapist ? '/provider/today' : '/home';
         }
@@ -132,5 +142,7 @@ GoRouter buildRouter(AppState appState) => GoRouter(
         GoRoute(path: '/provider/wrap', builder: (context, state) => const ProviderWrapScreen()),
         GoRoute(path: '/provider/notifications', builder: (context, state) => const NotifsScreen()),
         GoRoute(path: '/provider/documents', builder: (context, state) => const ProviderDocumentsScreen()),
+        GoRoute(path: '/provider/apply', builder: (context, state) => const ProviderApplyScreen()),
+        GoRoute(path: '/provider/apply/details', builder: (context, state) => const ProviderApplyDetailsScreen()),
       ],
     );

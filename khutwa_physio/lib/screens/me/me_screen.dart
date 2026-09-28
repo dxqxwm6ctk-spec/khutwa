@@ -162,7 +162,6 @@ class _MeScreenState extends State<MeScreen> {
       (TablerIcons.users, t.family, '${app.familyMembers.length}', () => context.push('/family')),
       (TablerIcons.list_check, t.homePlanRow, planCount == 0 ? '' : t.exercisesCount(planCount), () => context.push('/program')),
       (TablerIcons.history, t.sessionHistory, '$sessions', () => context.go('/bookings')),
-      (TablerIcons.brand_whatsapp, t.helpRow, t.helpMeta, () => openWhatsapp(app.supportWhatsapp)),
     ];
 
     return Scaffold(
@@ -197,6 +196,7 @@ class _MeScreenState extends State<MeScreen> {
             _Group(
               children: [
                 for (final r in rows) _LinkRow(icon: r.$1, label: r.$2, meta: r.$3, onTap: r.$4),
+                _LinkRow(icon: TablerIcons.brand_whatsapp, label: t.helpRow, subtitle: t.helpMeta, onTap: () => openWhatsapp(app.supportWhatsapp)),
               ],
             ),
             const SizedBox(height: 24),
@@ -253,11 +253,12 @@ class _Group extends StatelessWidget {
 /// A 56px settings row: a 22px `ink2` icon, the label, trailing meta and a
 /// chevron. [destructive] (log out) uses `error` and has no chevron.
 class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.icon, required this.label, required this.onTap, this.meta = '', this.destructive = false});
+  const _LinkRow({required this.icon, required this.label, required this.onTap, this.meta = '', this.subtitle, this.destructive = false});
 
   final IconData icon;
   final String label;
   final String meta;
+  final String? subtitle;
   final VoidCallback onTap;
   final bool destructive;
 
@@ -274,7 +275,15 @@ class _LinkRow extends StatelessWidget {
           children: [
             Icon(icon, size: 22, color: destructive ? k.error : k.ink2),
             const SizedBox(width: 12),
-            Expanded(child: Text(label, style: TextStyle(fontSize: 16, color: fg))),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: TextStyle(fontSize: 16, color: fg)),
+                  if (subtitle != null) Text(subtitle!, style: TextStyle(fontSize: 13, color: k.ink2)),
+                ],
+              ),
+            ),
             if (meta.isNotEmpty) Text(meta, style: TextStyle(fontSize: 14, color: k.ink3)),
             if (!destructive) ...[
               const SizedBox(width: 8),

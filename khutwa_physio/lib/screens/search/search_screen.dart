@@ -245,7 +245,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       minimumSize: const Size(0, 48),
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       shape: const StadiumBorder(),
-                      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
                     ),
                     onPressed: () => context.push('/map'),
                     icon: const Icon(TablerIcons.map_2, size: 20),
