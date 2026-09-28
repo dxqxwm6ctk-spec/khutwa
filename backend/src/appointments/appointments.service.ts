@@ -16,6 +16,7 @@ import {
   Role,
   VerificationStage,
 } from '@prisma/client';
+import { assertPhoneVerified } from '../auth/phone-gate';
 import { LATE_CANCEL_WINDOW_HOURS, SettingsService } from '../config/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { FILE_META_SELECT } from './files.service';
@@ -258,6 +259,7 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
   // ============== Patient ==============
 
   async create(patientId: string, input: CreateAppointmentInput) {
+    await assertPhoneVerified(this.prisma, patientId);
     const therapist = await this.prisma.therapistProfile.findUnique({
       where: { userId: input.therapistId },
     });

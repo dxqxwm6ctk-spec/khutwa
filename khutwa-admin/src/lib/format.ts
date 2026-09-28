@@ -99,4 +99,5 @@ export function initialsOf(name: string): string {
 }
 
 /** Local `07XXXXXXXX` form of a stored `+9627XXXXXXXX` number. */
-export const localPhone = (p: string) => (p.startsWith('+962') ? `0${p.slice(4)}` : p);
+/** Google sign-in accounts have no phone until they verify one — shown as "—". */
+export const localPhone = (p: string | null) => (!p ? '—' : p.startsWith('+962') ? `0${p.slice(4)}` : p);

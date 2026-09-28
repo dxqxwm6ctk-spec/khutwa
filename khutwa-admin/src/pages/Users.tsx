@@ -413,13 +413,13 @@ function EditUserDialog({
           <Button onClick={onClose}>{pick(['إلغاء', 'Cancel'])}</Button>
           <Button
             variant="primary"
-            disabled={busy || !name.trim() || !phone.trim()}
+            disabled={busy || !name.trim()}
             onClick={async () => {
               if (!user) return;
               setBusy(true);
               setErr(null);
               try {
-                await updateUser(user.id, { name: name.trim(), nameEn: nameEn.trim(), phone: phone.trim() });
+                await updateUser(user.id, { name: name.trim(), nameEn: nameEn.trim(), phone: phone.trim() || undefined });
                 onDone(pick(['تم حفظ التعديلات', 'Changes saved']));
               } catch (e) {
                 setErr(e instanceof Error ? e.message : pick(['تعذّر الحفظ', 'Save failed']));

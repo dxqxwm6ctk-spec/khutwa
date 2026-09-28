@@ -409,11 +409,75 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roleMismatchPatient =>
-      'This number is registered as a therapist account — choose \"I\'m a therapist\" to log in.';
+      'This account is registered as a therapist — choose \"I\'m a therapist\" to log in.';
 
   @override
   String get roleMismatchTherapist =>
-      'This number is registered as a patient account — choose \"I\'m a patient\" to log in.';
+      'This account is registered as a patient — choose \"I\'m a patient\" to log in.';
+
+  @override
+  String get signInTitle => 'Sign in';
+
+  @override
+  String get signInSubtitlePatient =>
+      'Continue with Google in one step. We\'ll only ask for your phone number later, before your first booking.';
+
+  @override
+  String get signInSubtitleTherapist =>
+      'Continue with Google in one step. We\'ll only ask for your phone number later, before you send your application.';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get continueWithPhone => 'Continue with phone number';
+
+  @override
+  String get orDivider => 'or';
+
+  @override
+  String get googleSignInFailed =>
+      'Couldn\'t sign in with Google. Please try again.';
+
+  @override
+  String get verifyPhoneTitle => 'Confirm your phone number';
+
+  @override
+  String get verifyPhoneBodyBooking =>
+      'One last step before booking: your therapist needs a confirmed number to reach you on the day of the visit.';
+
+  @override
+  String get verifyPhoneBodyApply =>
+      'One last step before sending: the Khutwa team needs a confirmed number to contact you about your application.';
+
+  @override
+  String get phoneTaken =>
+      'This number is linked to another Khutwa account. Log out and sign in with your phone number instead.';
+
+  @override
+  String get phoneVerifiedToast => 'Phone number confirmed';
+
+  @override
+  String get phoneNotAdded => 'No phone number yet';
+
+  @override
+  String get addPhone => 'Add number';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountTitle => 'Delete your account permanently?';
+
+  @override
+  String get deleteAccountBody =>
+      'Your name, number, email, addresses, family members, chats, notifications and files will be permanently deleted and can\'t be recovered. Past session records are kept anonymized for accounting only.';
+
+  @override
+  String get deleteAccountConfirm => 'Delete permanently';
+
+  @override
+  String get deleteAccountDone => 'Your account was deleted';
 
   @override
   String get providerBrand => 'Khutwa';

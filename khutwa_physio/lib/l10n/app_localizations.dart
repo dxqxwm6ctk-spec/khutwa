@@ -863,14 +863,128 @@ abstract class AppLocalizations {
   /// No description provided for @roleMismatchPatient.
   ///
   /// In en, this message translates to:
-  /// **'This number is registered as a therapist account — choose \"I\'m a therapist\" to log in.'**
+  /// **'This account is registered as a therapist — choose \"I\'m a therapist\" to log in.'**
   String get roleMismatchPatient;
 
   /// No description provided for @roleMismatchTherapist.
   ///
   /// In en, this message translates to:
-  /// **'This number is registered as a patient account — choose \"I\'m a patient\" to log in.'**
+  /// **'This account is registered as a patient — choose \"I\'m a patient\" to log in.'**
   String get roleMismatchTherapist;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInTitle;
+
+  /// No description provided for @signInSubtitlePatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google in one step. We\'ll only ask for your phone number later, before your first booking.'**
+  String get signInSubtitlePatient;
+
+  /// No description provided for @signInSubtitleTherapist.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google in one step. We\'ll only ask for your phone number later, before you send your application.'**
+  String get signInSubtitleTherapist;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @continueWithPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with phone number'**
+  String get continueWithPhone;
+
+  /// No description provided for @orDivider.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get orDivider;
+
+  /// No description provided for @googleSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in with Google. Please try again.'**
+  String get googleSignInFailed;
+
+  /// No description provided for @verifyPhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your phone number'**
+  String get verifyPhoneTitle;
+
+  /// No description provided for @verifyPhoneBodyBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'One last step before booking: your therapist needs a confirmed number to reach you on the day of the visit.'**
+  String get verifyPhoneBodyBooking;
+
+  /// No description provided for @verifyPhoneBodyApply.
+  ///
+  /// In en, this message translates to:
+  /// **'One last step before sending: the Khutwa team needs a confirmed number to contact you about your application.'**
+  String get verifyPhoneBodyApply;
+
+  /// No description provided for @phoneTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This number is linked to another Khutwa account. Log out and sign in with your phone number instead.'**
+  String get phoneTaken;
+
+  /// No description provided for @phoneVerifiedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number confirmed'**
+  String get phoneVerifiedToast;
+
+  /// No description provided for @phoneNotAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone number yet'**
+  String get phoneNotAdded;
+
+  /// No description provided for @addPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add number'**
+  String get addPhone;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account permanently?'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name, number, email, addresses, family members, chats, notifications and files will be permanently deleted and can\'t be recovered. Past session records are kept anonymized for accounting only.'**
+  String get deleteAccountBody;
+
+  /// No description provided for @deleteAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get deleteAccountConfirm;
+
+  /// No description provided for @deleteAccountDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was deleted'**
+  String get deleteAccountDone;
 
   /// No description provided for @providerBrand.
   ///

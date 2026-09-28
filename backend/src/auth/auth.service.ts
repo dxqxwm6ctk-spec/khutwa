@@ -4,12 +4,15 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Gender, Role, VerificationStage } from '@prisma/client';
 import * as crypto from 'crypto';
+import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import { AdminNotificationsService } from '../admin/admin-notifications.service';
+import { firebaseApp, firebaseConfigured } from '../firebase/firebase-admin';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from './sms.service';
 import { WhatsappService } from './whatsapp.service';
@@ -98,7 +101,7 @@ export class AuthService {
     return crypto.createHash('sha256').update(token).digest('hex');
   }
 
-  private async issueTokenPair(user: { id: string; role: Role; phone: string }) {
+  private async issueTokenPair(user: { id: string; role: Role; phone: string | null }) {
     const accessToken = await this.jwt.signAsync(
       { sub: user.id, role: user.role, phone: user.phone },
       { expiresIn: ACCESS_TOKEN_TTL },
@@ -152,8 +155,8 @@ export class AuthService {
     };
   }
 
-  async verifyOtp(rawPhone: string, code: string, name?: string, role?: Role) {
-    const phone = this.normalizePhone(rawPhone);
+  /** Checks [code] against the latest unused OTP for [phone] and consumes it. */
+  private async consumeOtp(phone: string, code: string) {
     this.assertNotFlooded('verify', phone, OTP_VERIFY_MAX, OTP_VERIFY_WINDOW_MS);
     const otp = await this.prisma.otpCode.findFirst({
       where: { phone, used: false, expiresAt: { gt: new Date() } },
@@ -169,39 +172,129 @@ export class AuthService {
     // code path leaves the stored OTP untouched so a real code can still be
     // used afterward.
     if (otp && otp.code === code) {
-      await this.prisma.otpCode.update({
-        where: { id: otp.id },
-        data: { used: true },
+      await this.prisma.otpCode.update({ where: { id: otp.id }, data: { used: true } });
+    }
+  }
+
+  /** Shared checks for an account found at sign-in: still active, and the
+   * role picked on the role screen matches. The picked role only applies to
+   * a brand-new account — reject rather than silently log the caller in as
+   * something they didn't ask for (e.g. a therapist's number picking "patient"). */
+  private assertCanSignIn(user: { role: Role; bannedAt: Date | null; deletedAt: Date | null }, role?: Role) {
+    if (user.bannedAt || user.deletedAt) {
+      throw new ForbiddenException('This account no longer has access');
+    }
+    if (role && role !== Role.ADMIN && user.role !== role) {
+      throw new ConflictException({
+        message: 'This account is already registered with a different role',
+        code: 'ROLE_MISMATCH',
+        actualRole: user.role,
       });
     }
+  }
+
+  async verifyOtp(rawPhone: string, code: string, name?: string, role?: Role) {
+    const phone = this.normalizePhone(rawPhone);
+    await this.consumeOtp(phone, code);
 
     let user = await this.prisma.user.findUnique({
       where: { phone },
       include: { therapistProfile: true },
     });
-    if (user && (user.bannedAt || user.deletedAt)) {
-      throw new ForbiddenException('This account no longer has access');
+    if (user) {
+      this.assertCanSignIn(user, role);
+      if (!user.phoneVerifiedAt) {
+        user = await this.prisma.user.update({
+          where: { id: user.id },
+          data: { phoneVerifiedAt: new Date() },
+          include: { therapistProfile: true },
+        });
+      }
+    } else {
+      user = await this.createAccount(
+        { phone, phoneVerifiedAt: new Date(), name: name?.trim() || 'Khutwa User' },
+        role ?? Role.PATIENT,
+      );
     }
-    // The role picked on the role-selection screen only applies to a
-    // brand-new phone number — an existing account keeps its real role.
-    // Reject rather than silently log the caller in as something they
-    // didn't ask for (e.g. a therapist's number picking "patient").
-    if (user && role && role !== Role.ADMIN && user.role !== role) {
+    const { accessToken, refreshToken } = await this.issueTokenPair(user);
+    return { accessToken, refreshToken, user };
+  }
+
+  /**
+   * Signs in with a Firebase ID token from a Google sign-in on the app. The
+   * account is keyed on the Firebase uid; a new one starts without a phone
+   * number, which is verified later (see [requestPhoneLink]) before the
+   * first booking or therapist application.
+   */
+  async googleSignIn(idToken: string, role?: Role) {
+    if (!firebaseConfigured()) {
+      throw new ServiceUnavailableException('Google sign-in is not available right now');
+    }
+    let decoded: DecodedIdToken;
+    try {
+      decoded = await getAuth(firebaseApp()).verifyIdToken(idToken);
+    } catch {
+      throw new UnauthorizedException('Google sign-in failed — try again');
+    }
+    if (decoded.firebase.sign_in_provider !== 'google.com') {
+      throw new UnauthorizedException('Unsupported sign-in method');
+    }
+    let user = await this.prisma.user.findUnique({
+      where: { firebaseUid: decoded.uid },
+      include: { therapistProfile: true },
+    });
+    if (user) {
+      this.assertCanSignIn(user, role);
+    } else {
+      const name = typeof decoded.name === 'string' && decoded.name.trim() ? decoded.name.trim() : 'Khutwa User';
+      user = await this.createAccount(
+        { firebaseUid: decoded.uid, email: decoded.email ?? null, name },
+        role ?? Role.PATIENT,
+      );
+    }
+    const { accessToken, refreshToken } = await this.issueTokenPair(user);
+    return { accessToken, refreshToken, user };
+  }
+
+  /** Sends an OTP to the number the signed-in user wants to verify, after
+   * checking no other account already owns it. */
+  async requestPhoneLink(userId: string, rawPhone: string) {
+    const phone = this.normalizePhone(rawPhone);
+    await this.assertPhoneFree(userId, phone);
+    return this.requestOtp(phone);
+  }
+
+  /** Verifies the OTP and attaches the number to the signed-in account. */
+  async verifyPhoneLink(userId: string, rawPhone: string, code: string) {
+    const phone = this.normalizePhone(rawPhone);
+    await this.assertPhoneFree(userId, phone);
+    await this.consumeOtp(phone, code);
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { phone, phoneVerifiedAt: new Date() },
+      include: { therapistProfile: true },
+    });
+  }
+
+  private async assertPhoneFree(userId: string, phone: string) {
+    const owner = await this.prisma.user.findUnique({ where: { phone }, select: { id: true } });
+    if (owner && owner.id !== userId) {
       throw new ConflictException({
-        message: 'This number is already registered with a different role',
-        code: 'ROLE_MISMATCH',
-        actualRole: user.role,
+        message: 'This number belongs to another Khutwa account',
+        code: 'PHONE_TAKEN',
       });
     }
-    if (!user) {
-      const requestedRole = role ?? Role.PATIENT;
-      user = await this.prisma.$transaction(async (tx) => {
+  }
+
+  private async createAccount(
+    data: { phone?: string; phoneVerifiedAt?: Date; firebaseUid?: string; email?: string | null; name: string },
+    requestedRole: Role,
+  ) {
+    const parts = data.name.split(/\s+/).filter(Boolean);
+    const initials = data.name === 'Khutwa User' ? null : (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : data.name.slice(0, 2)).toUpperCase();
+    const user = await this.prisma.$transaction(async (tx) => {
         const created = await tx.user.create({
-          data: {
-            phone,
-            name: name?.trim() || 'Khutwa User',
-            role: requestedRole,
-          },
+          data: { ...data, role: requestedRole, avatarInitials: initials },
         });
         if (requestedRole === Role.THERAPIST) {
           // TherapistProfile.gender is a required enum column with no
@@ -231,18 +324,15 @@ export class AuthService {
           include: { therapistProfile: true },
         });
       });
-      await this.adminNotifications.create({
-        kind: 'NEW_USER',
-        titleAr: 'مستخدم جديد',
-        titleEn: 'New user',
-        bodyAr: `${user.name} سجّل كـ ${requestedRole === Role.THERAPIST ? 'معالج' : 'مريض'}`,
-        bodyEn: `${user.name} signed up as a ${requestedRole === Role.THERAPIST ? 'therapist' : 'patient'}`,
-        link: '/users',
-      });
-    }
-
-    const { accessToken, refreshToken } = await this.issueTokenPair(user);
-    return { accessToken, refreshToken, user };
+    await this.adminNotifications.create({
+      kind: 'NEW_USER',
+      titleAr: 'مستخدم جديد',
+      titleEn: 'New user',
+      bodyAr: `${user.name} سجّل كـ ${requestedRole === Role.THERAPIST ? 'معالج' : 'مريض'}`,
+      bodyEn: `${user.name} signed up as a ${requestedRole === Role.THERAPIST ? 'therapist' : 'patient'}`,
+      link: '/users',
+    });
+    return user;
   }
 
   async refresh(rawToken: string) {

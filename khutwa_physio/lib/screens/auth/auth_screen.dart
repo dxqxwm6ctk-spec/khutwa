@@ -12,7 +12,7 @@ import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
 
-enum _Step { phone, otp }
+enum _Step { choose, phone, otp }
 
 /// Digits in a verification code. Must match the backend, which generates
 /// `crypto.randomInt(100000, 1000000)` — always six digits.
@@ -48,10 +48,11 @@ class _AuthScreenState extends State<AuthScreen> {
   final _phoneFocus = FocusNode();
   final _otpFocus = FocusNode();
 
-  _Step step = _Step.phone;
+  _Step step = _Step.choose;
   bool phoneError = false;
   bool otpError = false;
   bool submitting = false;
+  bool googleLoading = false;
   String? devCode;
   int resend = 59;
   Timer? _resendTimer;
@@ -98,9 +99,11 @@ class _AuthScreenState extends State<AuthScreen> {
     // The backend rejects OTP verify with this code when the phone is
     // already registered under the other role — give the specific "switch
     // your choice" message instead of the generic error text.
-    final message = e is ApiException && e.body?['code'] == 'ROLE_MISMATCH'
-        ? (widget.roleHint == UserRole.patient ? t.roleMismatchPatient : t.roleMismatchTherapist)
-        : describeError(e);
+    final message = e is String
+        ? e
+        : e is ApiException && e.body?['code'] == 'ROLE_MISMATCH'
+            ? (widget.roleHint == UserRole.patient ? t.roleMismatchPatient : t.roleMismatchTherapist)
+            : describeError(e);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
@@ -150,14 +153,77 @@ class _AuthScreenState extends State<AuthScreen> {
     if (mounted) setState(() => submitting = false);
   }
 
+  Future<void> _google() async {
+    final app = pv.Provider.of<AppState>(context, listen: false);
+    if (googleLoading) return;
+    setState(() => googleLoading = true);
+    try {
+      final signedIn = await app.signInWithGoogle(roleHint: widget.roleHint);
+      if (!mounted || !signedIn) return;
+      context.go(app.isTherapist ? '/provider/today' : '/home');
+    } catch (e) {
+      _showError(e is ApiException ? e : AppLocalizations.of(context)!.googleSignInFailed);
+    } finally {
+      if (mounted) setState(() => googleLoading = false);
+    }
+  }
+
   void _back() {
     // /role navigates here with `go`, so there is no route to pop back to —
-    // step back to the phone entry, then out to the role picker.
-    if (step == _Step.otp) {
-      setState(() => step = _Step.phone);
-    } else {
-      context.go('/role');
+    // step back through code → phone → sign-in choice, then out to the role picker.
+    switch (step) {
+      case _Step.otp:
+        setState(() => step = _Step.phone);
+      case _Step.phone:
+        setState(() => step = _Step.choose);
+      case _Step.choose:
+        context.go('/role');
     }
+  }
+
+  Widget _chooseBody(AppLocalizations t, KhutwaColors k, TextTheme text) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ListView(
+            children: [
+              Text(t.signInTitle, style: text.headlineSmall?.copyWith(fontSize: 28)),
+              const SizedBox(height: 8),
+              Text(
+                widget.roleHint == UserRole.therapist ? t.signInSubtitleTherapist : t.signInSubtitlePatient,
+                style: text.bodyLarge?.copyWith(color: k.ink2),
+              ),
+              const SizedBox(height: 32),
+              KPrimaryButton(
+                label: t.continueWithGoogle,
+                icon: TablerIcons.brand_google_filled,
+                loading: googleLoading,
+                onPressed: _google,
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(child: Divider(color: k.line)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(t.orDivider, style: TextStyle(fontSize: 13, color: k.ink3)),
+                  ),
+                  Expanded(child: Divider(color: k.line)),
+                ],
+              ),
+              const SizedBox(height: 20),
+              OutlinedButton.icon(
+                onPressed: googleLoading ? null : () => setState(() => step = _Step.phone),
+                icon: const Icon(TablerIcons.phone, size: 20),
+                label: Text(t.continueWithPhone),
+              ),
+            ],
+          ),
+        ),
+        _TermsLine(t: t),
+      ],
+    );
   }
 
   @override
@@ -166,6 +232,19 @@ class _AuthScreenState extends State<AuthScreen> {
     final k = context.k;
     final text = Theme.of(context).textTheme;
     final isPhone = step == _Step.phone;
+
+    if (step == _Step.choose) {
+      return Scaffold(
+        appBar: KTopBar(onBack: _back),
+        body: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(KSpace.screen, 16, KSpace.screen, 16),
+            child: _chooseBody(t, k, text),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: KTopBar(onBack: _back),

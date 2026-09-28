@@ -15,7 +15,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export interface AuthUser {
   id: string;
   role: Role;
-  phone: string;
+  phone: string | null;
 }
 
 export const ROLES_KEY = 'roles';

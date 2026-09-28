@@ -26,6 +26,25 @@ class AuthRepository {
     return await _api.post('/auth/otp/verify', body) as Map<String, dynamic>;
   }
 
+  /// Same response shape as [verifyOtp]; [idToken] is a Firebase ID token.
+  Future<Map<String, dynamic>> googleSignIn(String idToken, {String? role}) async {
+    return await _api.post('/auth/google', {'idToken': idToken, 'role': ?role}) as Map<String, dynamic>;
+  }
+
+  /// Sends an OTP to attach [phone] to the signed-in account.
+  Future<Map<String, dynamic>> requestPhoneLink(String phone) async {
+    return await _api.post('/auth/phone/request', {'phone': phone}) as Map<String, dynamic>;
+  }
+
+  /// Returns the updated user once the number is verified.
+  Future<Map<String, dynamic>> verifyPhoneLink(String phone, String code) async {
+    return await _api.post('/auth/phone/verify', {'phone': phone, 'code': code}) as Map<String, dynamic>;
+  }
+
+  Future<void> deleteAccount() async {
+    await _api.delete('/auth/me');
+  }
+
   Future<Map<String, dynamic>> updateMe({required String name}) async {
     return await _api.patch('/auth/me', {'name': name}) as Map<String, dynamic>;
   }

@@ -407,11 +407,75 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get roleMismatchPatient =>
-      'هذا الرقم مسجّل كحساب معالج — اختر «أنا معالج» للدخول.';
+      'هذا الحساب مسجّل كمعالج — اختر «أنا معالج» للدخول.';
 
   @override
   String get roleMismatchTherapist =>
-      'هذا الرقم مسجّل كحساب مريض — اختر «أنا مريض» للدخول.';
+      'هذا الحساب مسجّل كمريض — اختر «أنا مريض» للدخول.';
+
+  @override
+  String get signInTitle => 'سجّل دخولك';
+
+  @override
+  String get signInSubtitlePatient =>
+      'ادخل بحساب Google بخطوة واحدة. رقم هاتفك نطلبه لاحقاً فقط قبل أول حجز.';
+
+  @override
+  String get signInSubtitleTherapist =>
+      'ادخل بحساب Google بخطوة واحدة. رقم هاتفك نطلبه لاحقاً فقط قبل إرسال طلب الانضمام.';
+
+  @override
+  String get continueWithGoogle => 'المتابعة باستخدام Google';
+
+  @override
+  String get continueWithPhone => 'المتابعة برقم الهاتف';
+
+  @override
+  String get orDivider => 'أو';
+
+  @override
+  String get googleSignInFailed =>
+      'تعذّر تسجيل الدخول بحساب Google، حاول مرة أخرى.';
+
+  @override
+  String get verifyPhoneTitle => 'تأكيد رقم هاتفك';
+
+  @override
+  String get verifyPhoneBodyBooking =>
+      'خطوة أخيرة قبل الحجز: يحتاج المعالج رقماً مؤكَّداً للتواصل معك يوم الزيارة.';
+
+  @override
+  String get verifyPhoneBodyApply =>
+      'خطوة أخيرة قبل الإرسال: يحتاج فريق خِطوة رقماً مؤكَّداً للتواصل معك بخصوص طلبك.';
+
+  @override
+  String get phoneTaken =>
+      'هذا الرقم مرتبط بحساب خِطوة آخر. سجّل الخروج وادخل برقم الهاتف بدلاً من ذلك.';
+
+  @override
+  String get phoneVerifiedToast => 'تم تأكيد رقم هاتفك';
+
+  @override
+  String get phoneNotAdded => 'لم يُضف رقم هاتف بعد';
+
+  @override
+  String get addPhone => 'إضافة رقم';
+
+  @override
+  String get deleteAccount => 'حذف الحساب';
+
+  @override
+  String get deleteAccountTitle => 'حذف حسابك نهائياً؟';
+
+  @override
+  String get deleteAccountBody =>
+      'سيُحذف اسمك ورقمك وبريدك وعناوينك وأفراد عائلتك ومحادثاتك وإشعاراتك وملفاتك نهائياً ولا يمكن استرجاعها. تبقى سجلات الجلسات السابقة مجهولة الهوية لأغراض محاسبية فقط.';
+
+  @override
+  String get deleteAccountConfirm => 'حذف نهائي';
+
+  @override
+  String get deleteAccountDone => 'تم حذف حسابك';
 
   @override
   String get providerBrand => 'خِطوة';

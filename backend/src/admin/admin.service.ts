@@ -430,7 +430,7 @@ export class AdminService {
         data: {
           deletedAt,
           bannedAt: target.bannedAt ?? deletedAt,
-          phone: `${target.phone}__deleted__${id}`,
+          phone: target.phone ? `${target.phone}__deleted__${id}` : null,
         },
       }),
       this.prisma.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } }),

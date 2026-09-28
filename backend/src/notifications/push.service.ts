@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { App } from 'firebase-admin/app';
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
+import { firebaseApp, firebaseConfigured } from '../firebase/firebase-admin';
 
 /**
  * Thin wrapper around the Firebase Admin SDK, mirroring WhatsappService's
@@ -14,22 +13,9 @@ import { getMessaging } from 'firebase-admin/messaging';
 @Injectable()
 export class PushService {
   private readonly logger = new Logger(PushService.name);
-  private app: App | null = null;
 
   get isRealProvider(): boolean {
-    return !!process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  }
-
-  private getApp(): App {
-    if (this.app) return this.app;
-    const existing = getApps();
-    if (existing.length) {
-      this.app = existing[0];
-      return this.app;
-    }
-    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON!);
-    this.app = initializeApp({ credential: cert(serviceAccount) });
-    return this.app;
+    return firebaseConfigured();
   }
 
   /**
@@ -44,7 +30,7 @@ export class PushService {
       return true;
     }
     try {
-      await getMessaging(this.getApp()).send({
+      await getMessaging(firebaseApp()).send({
         token,
         notification: { title, body },
         data,

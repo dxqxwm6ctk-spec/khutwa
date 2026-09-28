@@ -52,6 +52,7 @@ export class TherapistsService {
       // Only vetted therapists are bookable; NEW/REVIEW/REJECTED profiles
       // stay out of patient search until an admin approves them.
       verificationStage: VerificationStage.APPROVED,
+      user: { bannedAt: null, deletedAt: null },
       areaAr: { notIn: await this.settings.inactiveAreas() },
       ...(filters.category ? { category: filters.category } : {}),
       ...(filters.gender ? { gender: filters.gender } : {}),

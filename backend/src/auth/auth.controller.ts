@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Patch, Post, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { IsEnum, IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
+import { AccountDeletionService } from './account-deletion.service';
 import { AuthService } from './auth.service';
 import { CurrentUser, JwtAuthGuard, type AuthUser } from './jwt-auth.guard';
 
@@ -29,6 +30,32 @@ class VerifyOtpDto {
   role?: Role;
 }
 
+class GoogleSignInDto {
+  @IsString()
+  @IsNotEmpty()
+  idToken!: string;
+
+  @IsOptional()
+  @IsEnum(Role)
+  role?: Role;
+}
+
+class PhoneLinkRequestDto {
+  @IsString()
+  @IsNotEmpty()
+  phone!: string;
+}
+
+class PhoneLinkVerifyDto {
+  @IsString()
+  @IsNotEmpty()
+  phone!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  code!: string;
+}
+
 class RefreshDto {
   @IsString()
   @IsNotEmpty()
@@ -51,6 +78,7 @@ class UpdateMeDto {
 export class AuthController {
   constructor(
     private auth: AuthService,
+    private accountDeletion: AccountDeletionService,
     private prisma: PrismaService,
   ) {}
 
@@ -62,6 +90,23 @@ export class AuthController {
   @Post('otp/verify')
   verifyOtp(@Body() dto: VerifyOtpDto) {
     return this.auth.verifyOtp(dto.phone, dto.code, dto.name, dto.role);
+  }
+
+  @Post('google')
+  google(@Body() dto: GoogleSignInDto) {
+    return this.auth.googleSignIn(dto.idToken, dto.role);
+  }
+
+  @Post('phone/request')
+  @UseGuards(JwtAuthGuard)
+  requestPhoneLink(@CurrentUser() user: AuthUser, @Body() dto: PhoneLinkRequestDto) {
+    return this.auth.requestPhoneLink(user.id, dto.phone);
+  }
+
+  @Post('phone/verify')
+  @UseGuards(JwtAuthGuard)
+  verifyPhoneLink(@CurrentUser() user: AuthUser, @Body() dto: PhoneLinkVerifyDto) {
+    return this.auth.verifyPhoneLink(user.id, dto.phone, dto.code);
   }
 
   @Post('refresh')
@@ -85,6 +130,12 @@ export class AuthController {
       data: { name, avatarInitials: initials },
       select: { id: true, name: true, phone: true, role: true, avatarInitials: true },
     });
+  }
+
+  @Delete('me')
+  @UseGuards(JwtAuthGuard)
+  deleteMe(@CurrentUser() user: AuthUser) {
+    return this.accountDeletion.deleteAccount(user.id);
   }
 
   @Get('me')

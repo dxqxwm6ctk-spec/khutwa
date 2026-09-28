@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/links.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
+import '../../widgets/delete_account.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
 
@@ -187,6 +188,12 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.toastLoggedOut)));
                     context.go('/welcome');
                   },
+                ),
+                _Row(
+                  icon: TablerIcons.trash,
+                  label: t.deleteAccount,
+                  destructive: true,
+                  onTap: () => confirmAndDeleteAccount(context),
                 ),
               ],
             ),

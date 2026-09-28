@@ -73,9 +73,15 @@ enum NotificationKind {
 }
 
 model User {
-  id             String    @id @default(cuid())
-  phone          String    @unique
-  name           String
+  id              String    @id @default(cuid())
+  /// Null for an account created through Google until the user verifies a
+  /// number (required before booking or submitting a therapist application).
+  phone           String?   @unique
+  phoneVerifiedAt DateTime?
+  /// Firebase Auth uid of the linked Google account.
+  firebaseUid     String?   @unique
+  email           String?
+  name            String
   /// English spelling of [name]; set for dashboard team members.
   nameEn         String?
   role           Role      @default(PATIENT)

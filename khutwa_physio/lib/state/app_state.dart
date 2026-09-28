@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api_client.dart';
 import '../core/format.dart';
+import '../core/google_auth.dart';
 import '../core/location.dart';
 import '../core/push.dart';
 import '../core/realtime.dart';
@@ -173,12 +174,7 @@ class AppState extends ChangeNotifier {
     await api.loadTokens();
     if (api.isLoggedIn) {
       try {
-        final me = await _auth.me();
-        userId = me['id'] as String?;
-        userName = me['name'] as String?;
-        userPhone = me['phone'] as String?;
-        role = (me['role'] as String?) == 'THERAPIST' ? UserRole.therapist : UserRole.patient;
-        therapistStage = _stageOf(me);
+        _applyUser(await _auth.me());
         realtime.connect();
         if (_pendingPushToken != null) _registerPushToken(_pendingPushToken!);
       } catch (_) {
@@ -215,18 +211,62 @@ class AppState extends ChangeNotifier {
   /// chosen on the role-selection screen — only honored by the backend for a
   /// brand-new phone number; an existing account keeps its stored role.
   Future<void> verifyOtpAndLogin(String phone, String code, {required UserRole roleHint}) async {
-    final res = await _auth.verifyOtp(
-      phone,
-      code,
-      role: roleHint == UserRole.therapist ? 'THERAPIST' : 'PATIENT',
-    );
-    await api.saveTokens(res['accessToken'] as String, res['refreshToken'] as String);
-    final user = res['user'] as Map<String, dynamic>;
+    await _startSession(await _auth.verifyOtp(phone, code, role: _roleParam(roleHint)));
+  }
+
+  /// Signs in with Google. Returns false when the user dismissed the picker.
+  /// A new Google account has no phone yet — see [phoneVerified].
+  Future<bool> signInWithGoogle({required UserRole roleHint}) async {
+    final idToken = await GoogleAuth.signIn();
+    if (idToken == null) return false;
+    await _startSession(await _auth.googleSignIn(idToken, role: _roleParam(roleHint)));
+    return true;
+  }
+
+  /// Whether the account has a verified phone number, which booking and
+  /// submitting a therapist application require.
+  bool phoneVerified = false;
+
+  /// Sends an OTP to attach [phone] to the signed-in account. Returns the
+  /// dev-mode code when present, like [requestOtp].
+  Future<String?> requestPhoneLink(String phone) async {
+    final res = await _auth.requestPhoneLink(phone);
+    return res['devCode'] as String?;
+  }
+
+  Future<void> verifyPhoneLink(String phone, String code) async {
+    _applyUser(await _auth.verifyPhoneLink(phone, code));
+    notifyListeners();
+  }
+
+  /// Permanently deletes the account on the server, then signs out locally.
+  /// Returns false (after showing why) when the server refuses, e.g. while
+  /// a booking is still active.
+  Future<bool> deleteAccount() async {
+    try {
+      await _auth.deleteAccount();
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+    await logout();
+    return true;
+  }
+
+  static String _roleParam(UserRole r) => r == UserRole.therapist ? 'THERAPIST' : 'PATIENT';
+
+  void _applyUser(Map<String, dynamic> user) {
     userId = user['id'] as String?;
     userName = user['name'] as String?;
     userPhone = user['phone'] as String?;
+    phoneVerified = user['phoneVerifiedAt'] != null;
     role = (user['role'] as String?) == 'THERAPIST' ? UserRole.therapist : UserRole.patient;
     therapistStage = _stageOf(user);
+  }
+
+  Future<void> _startSession(Map<String, dynamic> res) async {
+    await api.saveTokens(res['accessToken'] as String, res['refreshToken'] as String);
+    _applyUser(res['user'] as Map<String, dynamic>);
     realtime.connect();
     if (_pendingPushToken != null) _registerPushToken(_pendingPushToken!);
     notifyListeners();
@@ -241,8 +281,11 @@ class AppState extends ChangeNotifier {
       _push.unregisterDevice(pushToken).catchError((_) {});
     }
     await api.clearTokens();
+    unawaited(GoogleAuth.signOut());
     userId = null;
     userName = null;
+    userPhone = null;
+    phoneVerified = false;
     role = null;
     therapistStage = null;
     application = null;

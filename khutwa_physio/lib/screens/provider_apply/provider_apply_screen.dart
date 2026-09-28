@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/links.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
+import '../../widgets/phone_verify_sheet.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
 
@@ -64,6 +65,7 @@ class _ProviderApplyScreenState extends State<ProviderApplyScreen> with WidgetsB
       ),
     );
     if (ok != true || !mounted) return;
+    if (!await ensurePhoneVerified(context, PhoneVerifyReason.application) || !mounted) return;
     setState(() => _submitting = true);
     final sent = await _app.submitApplication();
     if (!mounted) return;

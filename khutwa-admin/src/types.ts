@@ -223,7 +223,7 @@ export interface ApiUser {
   id: string;
   name: string;
   nameEn: string | null;
-  phone: string;
+  phone: string | null;
   role: ApiUserRole;
   createdAt: string;
   bannedAt: string | null;

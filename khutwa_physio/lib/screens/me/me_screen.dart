@@ -7,6 +7,8 @@ import '../../core/format.dart';
 import '../../core/links.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
+import '../../widgets/delete_account.dart';
+import '../../widgets/phone_verify_sheet.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/address_sheet.dart';
 import '../../widgets/k_ui.dart';
@@ -190,7 +192,19 @@ class _MeScreenState extends State<MeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(name, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: k.ink)),
-                      Text(app.userPhone ?? '', textDirection: TextDirection.ltr, style: TextStyle(fontSize: 15, color: k.ink2)),
+                      if (app.userPhone != null)
+                        Text(app.userPhone!, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 15, color: k.ink2))
+                      else
+                        GestureDetector(
+                          onTap: () => ensurePhoneVerified(context, PhoneVerifyReason.booking),
+                          child: Text.rich(TextSpan(
+                            style: TextStyle(fontSize: 14, color: k.ink2),
+                            children: [
+                              TextSpan(text: '${t.phoneNotAdded} · '),
+                              TextSpan(text: t.addPhone, style: TextStyle(color: k.accent, fontWeight: FontWeight.w600)),
+                            ],
+                          )),
+                        ),
                     ],
                   ),
                 ),
@@ -225,6 +239,12 @@ class _MeScreenState extends State<MeScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.toastLoggedOut)));
                     context.go('/welcome');
                   },
+                ),
+                _LinkRow(
+                  icon: TablerIcons.trash,
+                  label: t.deleteAccount,
+                  destructive: true,
+                  onTap: () => confirmAndDeleteAccount(context),
                 ),
               ],
             ),

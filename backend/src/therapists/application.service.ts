@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Gender, Role, VerificationStage } from '@prisma/client';
 import { AdminNotificationsService } from '../admin/admin-notifications.service';
+import { assertPhoneVerified } from '../auth/phone-gate';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
@@ -145,6 +146,7 @@ export class ApplicationService {
   /** Sends the application for review once the details and papers are in,
    * and lets the admins know (their copy goes out on WhatsApp). */
   async submit(userId: string) {
+    await assertPhoneVerified(this.prisma, userId);
     const s = await this.status(userId);
     if (!s.editable) throw new ConflictException('The application has already been sent');
     if (!s.profileComplete) throw new BadRequestException('Fill in your professional details first');

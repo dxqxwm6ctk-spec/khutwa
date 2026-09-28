@@ -6,6 +6,7 @@ import 'package:provider/provider.dart' as pv;
 import '../../core/format.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
+import '../../widgets/phone_verify_sheet.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
 
@@ -16,6 +17,8 @@ class PaymentScreen extends StatelessWidget {
   const PaymentScreen({super.key});
 
   Future<void> _confirm(BuildContext context, AppState app) async {
+    if (!await ensurePhoneVerified(context, PhoneVerifyReason.booking)) return;
+    if (!context.mounted) return;
     final ok = await app.confirmBooking();
     if (!context.mounted) return;
     if (ok) {
