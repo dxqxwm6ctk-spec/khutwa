@@ -21,13 +21,7 @@ import { useLang } from '../i18n/LangContext';
 
 /** The Khutwa mark: two steps and a clay dot. */
 export function Logo({ size = 28 }: { size?: number }) {
-  return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} aria-hidden>
-      <div className="absolute rounded-l-[2px] bg-accent" style={{ left: '10%', top: '56%', width: '38%', height: '34%' }} />
-      <div className="absolute rounded-r-[2px] bg-accent" style={{ left: '48%', top: '24%', width: '42%', height: '66%' }} />
-      <div className="absolute rounded-full bg-clay" style={{ left: '16%', top: '18%', width: '22%', height: '22%' }} />
-    </div>
-  );
+  return <img src="/khutwa-icon.png" alt="" aria-hidden width={size} height={size} className="shrink-0 object-contain" />;
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
