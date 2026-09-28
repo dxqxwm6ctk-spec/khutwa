@@ -30,7 +30,7 @@ class VerifyOtpDto {
   role?: Role;
 }
 
-class GoogleSignInDto {
+class SocialSignInDto {
   @IsString()
   @IsNotEmpty()
   idToken!: string;
@@ -92,9 +92,10 @@ export class AuthController {
     return this.auth.verifyOtp(dto.phone, dto.code, dto.name, dto.role);
   }
 
-  @Post('google')
-  google(@Body() dto: GoogleSignInDto) {
-    return this.auth.googleSignIn(dto.idToken, dto.role);
+  /** Google or Apple, via a Firebase ID token. */
+  @Post('social')
+  social(@Body() dto: SocialSignInDto) {
+    return this.auth.socialSignIn(dto.idToken, dto.role);
   }
 
   @Post('phone/request')

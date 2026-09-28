@@ -221,22 +221,22 @@ export class AuthService {
   }
 
   /**
-   * Signs in with a Firebase ID token from a Google sign-in on the app. The
-   * account is keyed on the Firebase uid; a new one starts without a phone
-   * number, which is verified later (see [requestPhoneLink]) before the
-   * first booking or therapist application.
+   * Signs in with a Firebase ID token from a Google or Apple sign-in on the
+   * app. The account is keyed on the Firebase uid; a new one starts without
+   * a phone number, which is verified later (see [requestPhoneLink]) before
+   * the first booking or therapist application.
    */
-  async googleSignIn(idToken: string, role?: Role) {
+  async socialSignIn(idToken: string, role?: Role) {
     if (!firebaseConfigured()) {
-      throw new ServiceUnavailableException('Google sign-in is not available right now');
+      throw new ServiceUnavailableException('This sign-in method is not available right now');
     }
     let decoded: DecodedIdToken;
     try {
       decoded = await getAuth(firebaseApp()).verifyIdToken(idToken);
     } catch {
-      throw new UnauthorizedException('Google sign-in failed — try again');
+      throw new UnauthorizedException('Sign-in failed — try again');
     }
-    if (decoded.firebase.sign_in_provider !== 'google.com') {
+    if (!['google.com', 'apple.com'].includes(decoded.firebase.sign_in_provider)) {
       throw new UnauthorizedException('Unsupported sign-in method');
     }
     let user = await this.prisma.user.findUnique({

@@ -92,5 +92,22 @@
 			</dict>
 		</dict>
 	</dict>
+	<key>GIDClientID</key>
+	<string>5688781305-sjavktbhidtbqapgq6dokaf1tenreka3.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.5688781305-sjavktbhidtbqapgq6dokaf1tenreka3</string>
+			</array>
+		</dict>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>

@@ -418,14 +418,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signInSubtitlePatient =>
-      'ادخل بحساب Google بخطوة واحدة. رقم هاتفك نطلبه لاحقاً فقط قبل أول حجز.';
+      'ادخل بخطوة واحدة. رقم هاتفك نطلبه لاحقاً فقط قبل أول حجز.';
 
   @override
   String get signInSubtitleTherapist =>
-      'ادخل بحساب Google بخطوة واحدة. رقم هاتفك نطلبه لاحقاً فقط قبل إرسال طلب الانضمام.';
+      'ادخل بخطوة واحدة. رقم هاتفك نطلبه لاحقاً فقط قبل إرسال طلب الانضمام.';
 
   @override
   String get continueWithGoogle => 'المتابعة باستخدام Google';
+
+  @override
+  String get continueWithApple => 'المتابعة باستخدام Apple';
+
+  @override
+  String get appleSignInFailed =>
+      'تعذّر تسجيل الدخول بحساب Apple، حاول مرة أخرى.';
 
   @override
   String get continueWithPhone => 'المتابعة برقم الهاتف';

@@ -881,13 +881,13 @@ abstract class AppLocalizations {
   /// No description provided for @signInSubtitlePatient.
   ///
   /// In en, this message translates to:
-  /// **'Continue with Google in one step. We\'ll only ask for your phone number later, before your first booking.'**
+  /// **'Sign in in one step. We\'ll only ask for your phone number later, before your first booking.'**
   String get signInSubtitlePatient;
 
   /// No description provided for @signInSubtitleTherapist.
   ///
   /// In en, this message translates to:
-  /// **'Continue with Google in one step. We\'ll only ask for your phone number later, before you send your application.'**
+  /// **'Sign in in one step. We\'ll only ask for your phone number later, before you send your application.'**
   String get signInSubtitleTherapist;
 
   /// No description provided for @continueWithGoogle.
@@ -895,6 +895,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue with Google'**
   String get continueWithGoogle;
+
+  /// No description provided for @continueWithApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get continueWithApple;
+
+  /// No description provided for @appleSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in with Apple. Please try again.'**
+  String get appleSignInFailed;
 
   /// No description provided for @continueWithPhone.
   ///

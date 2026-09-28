@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
 
 import '../../core/api_client.dart';
+import '../../core/social_auth.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
@@ -52,7 +53,8 @@ class _AuthScreenState extends State<AuthScreen> {
   bool phoneError = false;
   bool otpError = false;
   bool submitting = false;
-  bool googleLoading = false;
+  /// 'google' or 'apple' while that sign-in is in flight.
+  String? socialLoading;
   String? devCode;
   int resend = 59;
   Timer? _resendTimer;
@@ -153,18 +155,22 @@ class _AuthScreenState extends State<AuthScreen> {
     if (mounted) setState(() => submitting = false);
   }
 
-  Future<void> _google() async {
+  Future<void> _social(String provider) async {
     final app = pv.Provider.of<AppState>(context, listen: false);
-    if (googleLoading) return;
-    setState(() => googleLoading = true);
+    if (socialLoading != null) return;
+    setState(() => socialLoading = provider);
     try {
-      final signedIn = await app.signInWithGoogle(roleHint: widget.roleHint);
+      final signedIn = provider == 'apple'
+          ? await app.signInWithApple(roleHint: widget.roleHint)
+          : await app.signInWithGoogle(roleHint: widget.roleHint);
       if (!mounted || !signedIn) return;
       context.go(app.isTherapist ? '/provider/today' : '/home');
     } catch (e) {
-      _showError(e is ApiException ? e : AppLocalizations.of(context)!.googleSignInFailed);
+      if (!mounted) return;
+      final t = AppLocalizations.of(context)!;
+      _showError(e is ApiException ? e : (provider == 'apple' ? t.appleSignInFailed : t.googleSignInFailed));
     } finally {
-      if (mounted) setState(() => googleLoading = false);
+      if (mounted) setState(() => socialLoading = null);
     }
   }
 
@@ -195,11 +201,19 @@ class _AuthScreenState extends State<AuthScreen> {
                 style: text.bodyLarge?.copyWith(color: k.ink2),
               ),
               const SizedBox(height: 32),
+              if (SocialAuth.appleAvailable) ...[
+                _AppleButton(
+                  label: t.continueWithApple,
+                  loading: socialLoading == 'apple',
+                  onPressed: () => _social('apple'),
+                ),
+                const SizedBox(height: 12),
+              ],
               KPrimaryButton(
                 label: t.continueWithGoogle,
                 icon: TablerIcons.brand_google_filled,
-                loading: googleLoading,
-                onPressed: _google,
+                loading: socialLoading == 'google',
+                onPressed: () => _social('google'),
               ),
               const SizedBox(height: 20),
               Row(
@@ -214,7 +228,7 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 20),
               OutlinedButton.icon(
-                onPressed: googleLoading ? null : () => setState(() => step = _Step.phone),
+                onPressed: socialLoading != null ? null : () => setState(() => step = _Step.phone),
                 icon: const Icon(TablerIcons.phone, size: 20),
                 label: Text(t.continueWithPhone),
               ),
@@ -335,6 +349,32 @@ class _AuthScreenState extends State<AuthScreen> {
         Text('Dev code: $devCode', style: TextStyle(fontSize: 13, color: k.ink3)),
       ],
     ];
+  }
+}
+
+/// Apple's standard sign-in button: black on light, white on dark, with the
+/// Apple logo — as prominent as the other sign-in options, per Apple's rules.
+class _AppleButton extends StatelessWidget {
+  const _AppleButton({required this.label, required this.loading, required this.onPressed});
+
+  final String label;
+  final bool loading;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = dark ? Colors.black : Colors.white;
+    return FilledButton(
+      style: FilledButton.styleFrom(backgroundColor: dark ? Colors.white : Colors.black, foregroundColor: fg),
+      onPressed: loading ? () {} : onPressed,
+      child: loading
+          ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [const Icon(TablerIcons.brand_apple_filled, size: 20), const SizedBox(width: 8), Flexible(child: Text(label))],
+            ),
+    );
   }
 }
 

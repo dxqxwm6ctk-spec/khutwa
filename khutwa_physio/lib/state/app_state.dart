@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api_client.dart';
 import '../core/format.dart';
-import '../core/google_auth.dart';
+import '../core/social_auth.dart';
 import '../core/location.dart';
 import '../core/push.dart';
 import '../core/realtime.dart';
@@ -216,10 +216,17 @@ class AppState extends ChangeNotifier {
 
   /// Signs in with Google. Returns false when the user dismissed the picker.
   /// A new Google account has no phone yet — see [phoneVerified].
-  Future<bool> signInWithGoogle({required UserRole roleHint}) async {
-    final idToken = await GoogleAuth.signIn();
+  Future<bool> signInWithGoogle({required UserRole roleHint}) =>
+      _socialSignIn(SocialAuth.signInWithGoogle(), roleHint);
+
+  /// Sign in with Apple (iPhone). Returns false when the user cancelled.
+  Future<bool> signInWithApple({required UserRole roleHint}) =>
+      _socialSignIn(SocialAuth.signInWithApple(), roleHint);
+
+  Future<bool> _socialSignIn(Future<String?> idTokenFuture, UserRole roleHint) async {
+    final idToken = await idTokenFuture;
     if (idToken == null) return false;
-    await _startSession(await _auth.googleSignIn(idToken, role: _roleParam(roleHint)));
+    await _startSession(await _auth.socialSignIn(idToken, role: _roleParam(roleHint)));
     return true;
   }
 
@@ -245,6 +252,7 @@ class AppState extends ChangeNotifier {
   Future<bool> deleteAccount() async {
     try {
       await _auth.deleteAccount();
+      await SocialAuth.revokeAppleIfSignedIn();
     } catch (e) {
       showToast(describeError(e));
       return false;
@@ -281,7 +289,7 @@ class AppState extends ChangeNotifier {
       _push.unregisterDevice(pushToken).catchError((_) {});
     }
     await api.clearTokens();
-    unawaited(GoogleAuth.signOut());
+    unawaited(SocialAuth.signOut());
     userId = null;
     userName = null;
     userPhone = null;

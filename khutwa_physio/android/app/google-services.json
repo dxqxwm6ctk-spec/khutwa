@@ -12,7 +12,20 @@
           "package_name": "com.alhasan.khutwa"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "5688781305-bfsn09ke248ri41de7sf1mhm4fkp9ula.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.alhasan.khutwa",
+            "certificate_hash": "b2a8c0586c776e80bf944dee09b04ddf2089024f"
+          }
+        },
+        {
+          "client_id": "5688781305-3h33oajvq2agmo6mgipcrv21q66tgkd8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBWcPfjG8GtCq__NxAIW1M6uT0PXtkjXGY"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "5688781305-3h33oajvq2agmo6mgipcrv21q66tgkd8.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "5688781305-sjavktbhidtbqapgq6dokaf1tenreka3.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.alhasan.khutwa"
+              }
+            }
+          ]
         }
       }
     }

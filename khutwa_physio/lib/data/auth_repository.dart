@@ -26,9 +26,10 @@ class AuthRepository {
     return await _api.post('/auth/otp/verify', body) as Map<String, dynamic>;
   }
 
-  /// Same response shape as [verifyOtp]; [idToken] is a Firebase ID token.
-  Future<Map<String, dynamic>> googleSignIn(String idToken, {String? role}) async {
-    return await _api.post('/auth/google', {'idToken': idToken, 'role': ?role}) as Map<String, dynamic>;
+  /// Google or Apple. Same response shape as [verifyOtp]; [idToken] is a
+  /// Firebase ID token.
+  Future<Map<String, dynamic>> socialSignIn(String idToken, {String? role}) async {
+    return await _api.post('/auth/social', {'idToken': idToken, 'role': ?role}) as Map<String, dynamic>;
   }
 
   /// Sends an OTP to attach [phone] to the signed-in account.

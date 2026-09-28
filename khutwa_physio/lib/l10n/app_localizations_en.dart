@@ -420,14 +420,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInSubtitlePatient =>
-      'Continue with Google in one step. We\'ll only ask for your phone number later, before your first booking.';
+      'Sign in in one step. We\'ll only ask for your phone number later, before your first booking.';
 
   @override
   String get signInSubtitleTherapist =>
-      'Continue with Google in one step. We\'ll only ask for your phone number later, before you send your application.';
+      'Sign in in one step. We\'ll only ask for your phone number later, before you send your application.';
 
   @override
   String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get continueWithApple => 'Continue with Apple';
+
+  @override
+  String get appleSignInFailed =>
+      'Couldn\'t sign in with Apple. Please try again.';
 
   @override
   String get continueWithPhone => 'Continue with phone number';
