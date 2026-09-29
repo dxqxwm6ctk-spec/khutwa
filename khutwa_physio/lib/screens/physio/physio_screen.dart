@@ -78,7 +78,7 @@ class _PhysioScreenState extends State<PhysioScreen> {
     final reviews = app.selectedProviderReviews.cast<Review>();
     final shown = showAllReviews ? reviews : reviews.take(3).toList();
     final section = TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: k.ink);
-    final cupping = p.category == kCupping;
+    final licensed = p.mohLicensed;
 
     return Scaffold(
       appBar: topBar,
@@ -98,14 +98,12 @@ class _PhysioScreenState extends State<PhysioScreen> {
                         Flexible(
                           child: Text(p.name.pick(lang), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: k.ink, height: 1.4)),
                         ),
-                        if (!cupping) ...[
-                          const SizedBox(width: 6),
-                          Icon(TablerIcons.rosette_discount_check, size: 20, color: k.accent),
-                        ],
+                        const SizedBox(width: 8),
+                        _TrustBadge(verified: licensed),
                       ],
                     ),
                     Text(p.spec.pick(lang), style: TextStyle(fontSize: 15, color: k.ink2, height: 1.5)),
-                    if (!cupping) ...[
+                    if (licensed) ...[
                       const SizedBox(height: 2),
                       Text(t.licensedVerified, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: k.accentStrong)),
                     ],
@@ -114,7 +112,25 @@ class _PhysioScreenState extends State<PhysioScreen> {
               ),
             ],
           ),
-          if (cupping) ...[
+          if (p.categories.length > 1) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final c in p.categories)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: k.surfaceSunken, borderRadius: BorderRadius.circular(KRadius.pill)),
+                    child: Text(specialtyLabel(c).pick(lang), style: TextStyle(fontSize: 13, color: k.ink)),
+                  ),
+              ],
+            ),
+          ],
+          if (p.isStudent) ...[
+            const SizedBox(height: 16),
+            KStudentNotice(university: p.university),
+          ] else if (!licensed) ...[
             const SizedBox(height: 16),
             const KCuppingNotice(),
           ],
@@ -280,6 +296,36 @@ class _ProfileSkeleton extends StatelessWidget {
           KSkeleton(height: 14),
           SizedBox(height: 8),
           KSkeleton(width: 220, height: 14),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Verified" (licensed by the Ministry of Health, checked by Khutwa) or
+/// "Not verified", right next to the name.
+class _TrustBadge extends StatelessWidget {
+  const _TrustBadge({required this.verified});
+
+  final bool verified;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final color = verified ? k.accentStrong : k.warning;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(KRadius.pill)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(verified ? TablerIcons.rosette_discount_check : TablerIcons.alert_triangle, size: 15, color: color),
+          const SizedBox(width: 4),
+          Text(
+            verified ? (ar ? 'موثّق' : 'Verified') : (ar ? 'غير موثّق' : 'Not verified'),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color),
+          ),
         ],
       ),
     );

@@ -28,8 +28,14 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
   final _experience = TextEditingController();
   final _price = TextEditingController();
   final _license = TextEditingController();
+  final _university = TextEditingController();
   String? _gender;
-  String? _category;
+
+  /// Categories offered, in the order picked; the first is the main one.
+  List<String> _categories = [];
+
+  /// A physiotherapy student without a licence yet.
+  bool _student = false;
   String? _area;
   DateTime? _licenseUntil;
   bool _loaded = false;
@@ -57,7 +63,11 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
       _name.text = name == 'Khutwa User' ? '' : name;
       if (saved) {
         _gender = p!['gender'] as String?;
-        _category = p['category'] as String?;
+        final listed = [for (final c in (p['categories'] as List? ?? const [])) c as String];
+        final main = p['category'] as String?;
+        _categories = listed.isNotEmpty ? listed : [if (main != null && main.isNotEmpty) main];
+        _student = p['isStudent'] as bool? ?? false;
+        _university.text = p['university'] as String? ?? '';
         _specialty.text = p['specialtyAr'] as String? ?? '';
         _bio.text = p['bioAr'] as String? ?? '';
         _experience.text = '${p['experienceYears'] ?? ''}';
@@ -73,7 +83,7 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
 
   @override
   void dispose() {
-    for (final c in [_name, _specialty, _bio, _experience, _price, _license]) {
+    for (final c in [_name, _specialty, _bio, _experience, _price, _license, _university]) {
       c.dispose();
     }
     super.dispose();
@@ -84,7 +94,8 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
     final e = <String, String>{};
     if (_name.text.trim().length < 3) e['name'] = t.applyNameShort;
     if (_gender == null) e['gender'] = t.applyRequired;
-    if (_category == null) e['category'] = t.applyRequired;
+    if (_categories.isEmpty) e['category'] = t.applyRequired;
+    if (_physio && _student && _university.text.trim().length < 2) e['university'] = t.applyRequired;
     if (_specialty.text.trim().length < 3) e['specialty'] = t.applyRequired;
     if (_bio.text.trim().length < 20) e['bio'] = t.applyBioShort;
     final years = int.tryParse(_experience.text.trim());
@@ -92,7 +103,7 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
     final price = int.tryParse(_price.text.trim());
     if (price == null || price < 5 || price > 200) e['price'] = t.applyPriceRange;
     if (_area == null) e['area'] = t.applyRequired;
-    if (!_cupping) {
+    if (_needsLicense) {
       if (_license.text.trim().length < 3) e['license'] = t.applyRequired;
       if (_licenseUntil == null) {
         e['licenseUntil'] = t.applyRequired;
@@ -103,9 +114,26 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
     return e;
   }
 
-  /// Dry cupping practitioners have no Ministry of Health licence; the
-  /// team checks their training certificate instead (see the documents step).
-  bool get _cupping => _category == kCupping;
+  /// Anyone offering dry cupping also uploads their course certificate.
+  bool get _cupping => _categories.contains(kCupping);
+
+  /// Dry-cupping-only practitioners aren't physiotherapists, so the
+  /// licensed/student question doesn't apply to them.
+  bool get _physio => _categories.any((c) => c != kCupping);
+
+  /// A licence number is asked of licensed physiotherapists only (the same
+  /// rule as the backend's isMohLicensed).
+  bool get _needsLicense => _physio && !_student;
+
+  static const _maxCategories = 4;
+
+  void _toggleCategory(String id) => setState(() {
+        if (_categories.contains(id)) {
+          _categories = [..._categories]..remove(id);
+        } else if (_categories.length < _maxCategories) {
+          _categories = [..._categories, id];
+        }
+      });
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
@@ -129,13 +157,16 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
     final ok = await _app.saveApplication({
       'name': _name.text.trim(),
       'gender': _gender,
-      'category': _category,
+      'category': _categories.first,
+      'categories': _categories,
+      'isStudent': _physio && _student,
+      if (_physio && _student) 'university': _university.text.trim(),
       'specialtyAr': _specialty.text.trim(),
       'bioAr': _bio.text.trim(),
       'experienceYears': int.parse(_experience.text.trim()),
       'price': int.parse(_price.text.trim()),
       'area': _area,
-      if (!_cupping) ...{
+      if (_needsLicense) ...{
         'licenseNumber': _license.text.trim(),
         // End of that day in UTC, so the licence counts as valid through it.
         'licenseValidUntil': DateTime.utc(d!.year, d.month, d.day, 23, 59).toIso8601String(),
@@ -231,19 +262,40 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
                       ),
                       const SizedBox(height: 20),
                       label(t.applyCategory, errors['category']),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          ar
+                              ? 'اختر تخصصاً أو أكثر (حتى $_maxCategories). الأول هو تخصصك الرئيسي، وتظهر في البحث تحت كل ما تختاره.'
+                              : 'Pick one or more (up to $_maxCategories). The first is your main one; you appear in search under each.',
+                          style: TextStyle(fontSize: 13, color: k.ink2, height: 1.5),
+                        ),
+                      ),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: [
                           for (final (id, name, icon) in kSpecialties)
                             KChoiceChip(
-                              label: name.pick(ar ? 'ar' : 'en'),
+                              label: _categories.isNotEmpty && _categories.first == id
+                                  ? '${name.pick(ar ? 'ar' : 'en')} · ${ar ? 'رئيسي' : 'main'}'
+                                  : name.pick(ar ? 'ar' : 'en'),
                               icon: icon,
-                              selected: _category == id,
-                              onTap: editable ? () => setState(() => _category = id) : () {},
+                              selected: _categories.contains(id),
+                              onTap: editable ? () => _toggleCategory(id) : () {},
                             ),
                         ],
                       ),
+                      if (_physio) ...[
+                        const SizedBox(height: 20),
+                        label(ar ? 'صفتك المهنية' : 'Your status'),
+                        KSegmented<bool>(
+                          expand: true,
+                          segments: [(false, ar ? 'أخصائي مرخّص' : 'Licensed therapist'), (true, ar ? 'طالب علاج طبيعي' : 'Physio student')],
+                          selected: _student,
+                          onChanged: editable ? (v) => setState(() => _student = v) : (_) {},
+                        ),
+                      ],
                       const SizedBox(height: 20),
                       field('specialty', t.applySpecialty, _specialty, hint: t.applySpecialtyHint, maxLength: 60),
                       const SizedBox(height: 20),
@@ -275,6 +327,22 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
                           ],
                         ),
                       const SizedBox(height: 20),
+                      if (_physio && _student) ...[
+                        field('university', ar ? 'الجامعة' : 'University', _university,
+                            hint: ar ? 'مثلاً: الجامعة الأردنية' : 'e.g. University of Jordan', maxLength: 80),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(color: k.warning.withValues(alpha: .08), borderRadius: BorderRadius.circular(12)),
+                          child: Text(
+                            ar
+                                ? 'كطالب لا تحتاج رقم ترخيص. ارفع إثبات التسجيل الجامعي مع الهوية وشهادة عدم المحكومية في خطوة المستندات. يظهر ملفك للمرضى بعلامة «غير موثّق» مع توضيح أنك طالب غير مرخّص من وزارة الصحة، ويوافق المريض على إخلاء المسؤولية قبل الحجز. بتقديم الخدمة عبر خِطوة تتحمّل وحدك المسؤولية الكاملة عن عملك. عند حصولك على الترخيص حدّث صفتك لتظهر كموثّق.'
+                                : 'As a student you don\'t need a licence number. Upload your university enrolment letter, ID and criminal-record clearance in the documents step. Patients see your profile marked “Not verified” as a student not licensed by the Ministry of Health, and accept a disclaimer before booking. By offering your service through Khutwa you alone bear full responsibility for your work. Once you\'re licensed, update your status to show as verified.',
+                            style: TextStyle(fontSize: 13, height: 1.6, color: k.ink),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                      ],
                       if (_cupping)
                         Container(
                           padding: const EdgeInsets.all(14),
@@ -288,8 +356,9 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
                                 : "Dry cupping doesn't need a Ministry of Health licence number. Instead, upload your cupping course certificate with your ID and criminal-record clearance in the documents step. Patients will see that you're not licensed by the Ministry of Health. Dry cupping only — no cuts or drawing blood. By offering your service through Khutwa you alone bear full responsibility for your work; Khutwa isn't responsible for the service you provide.",
                             style: TextStyle(fontSize: 13, height: 1.6, color: k.ink),
                           ),
-                        )
-                      else ...[
+                        ),
+                      if (_cupping && _needsLicense) const SizedBox(height: 20),
+                      if (_needsLicense) ...[
                         field('license', t.applyLicenseNumber, _license, maxLength: 40),
                         const SizedBox(height: 20),
                         label(t.applyLicenseExpiry, errors['licenseUntil']),

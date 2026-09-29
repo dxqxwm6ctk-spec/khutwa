@@ -475,6 +475,7 @@ class KTherapistRow extends StatelessWidget {
     this.onTap,
     this.photoUrl,
     this.unlicensed = false,
+    this.student = false,
   });
 
   final String initials;
@@ -483,6 +484,9 @@ class KTherapistRow extends StatelessWidget {
   /// Dry cupping: not licensed by the Ministry of Health. Replaces the
   /// verified badge with a plain warning line.
   final bool unlicensed;
+
+  /// A physiotherapy student: the warning says so.
+  final bool student;
   final String name;
   final String specialty;
   final String rating;
@@ -528,6 +532,8 @@ class KTherapistRow extends StatelessWidget {
                       if (verified && !unlicensed) ...[
                         const SizedBox(width: 5),
                         Icon(TablerIcons.rosette_discount_check, size: 16, color: k.accent),
+                        const SizedBox(width: 2),
+                        Text(ar ? 'موثّق' : 'Verified', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: k.accentStrong)),
                       ],
                     ],
                   ),
@@ -540,7 +546,9 @@ class KTherapistRow extends StatelessWidget {
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
-                            ar ? 'غير مرخّص من وزارة الصحة' : 'Not licensed by the Ministry of Health',
+                            student
+                                ? (ar ? 'طالب · غير موثّق وغير مرخّص من وزارة الصحة' : 'Student · not verified or licensed by the Ministry of Health')
+                                : (ar ? 'غير مرخّص من وزارة الصحة' : 'Not licensed by the Ministry of Health'),
                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: k.warning, height: 1.4),
                           ),
                         ),
@@ -623,6 +631,58 @@ class KCuppingNotice extends StatelessWidget {
                   ar
                       ? 'كاسات شفط بدون جروح أو سحب دم. هذا الممارس ليس أخصائي علاج طبيعي مرخّصاً؛ تحقّق فريق خِطوة من هويته وشهادة تدريبه وخلوّ سجله من المحكومية. الحجامة ليست بديلاً عن العلاج الطبي — استشر طبيبك إن كانت لديك حالة صحية أو تتناول مميّعات الدم.'
                       : "Suction cups with no cuts or blood drawn. This practitioner isn't a licensed physiotherapist; the Khutwa team checked their ID, training certificate and clean criminal record. Cupping isn't a substitute for medical treatment — ask your doctor first if you have a health condition or take blood thinners.",
+                  style: TextStyle(fontSize: 13, color: k.ink2, height: 1.6),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  ar ? kUnlicensedDisclaimerAr : kUnlicensedDisclaimerEn,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: k.ink, height: 1.6),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown on a physiotherapy student's profile and before booking them.
+class KStudentNotice extends StatelessWidget {
+  const KStudentNotice({super.key, this.university});
+
+  final String? university;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final uni = university?.trim() ?? '';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: k.warning.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: k.warning.withValues(alpha: .35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(TablerIcons.school, size: 20, color: k.warning),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ar ? 'طالب علاج طبيعي — غير موثّق وغير معتمد من وزارة الصحة' : 'Physiotherapy student — not verified or licensed by the Ministry of Health',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: k.ink, height: 1.4),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  ar
+                      ? 'لم يحصل بعد على ترخيص مزاولة المهنة. تحقّق فريق خِطوة من هويته وتسجيله الجامعي${uni.isEmpty ? '' : ' ($uni)'} وخلوّ سجله من المحكومية فقط. إن كانت حالتك تحتاج أخصائياً مرخّصاً فاختر معالجاً موثّقاً.'
+                      : "They don't hold a practising licence yet. The Khutwa team only checked their ID, university enrolment${uni.isEmpty ? '' : ' ($uni)'} and clean criminal record. If your condition needs a licensed therapist, choose a verified one.",
                   style: TextStyle(fontSize: 13, color: k.ink2, height: 1.6),
                 ),
                 const SizedBox(height: 8),

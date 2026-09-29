@@ -74,6 +74,7 @@ class _ProviderDocumentsScreenState extends State<ProviderDocumentsScreen> {
     final labels = {
       'LICENSE': t.docLicense,
       'CERTIFICATE': t.docCertificate,
+      'STUDENT_ID': app.isArabic ? 'إثبات التسجيل الجامعي' : 'University enrolment letter',
       'ID': t.docId,
       'DEGREE': t.docDegree,
       'CLEARANCE': t.docClearance,

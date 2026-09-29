@@ -40,7 +40,36 @@ const cuppingChecklist: [string, string][] = [
   ['الحساب البنكي', 'Bank account'],
 ];
 
-const checklistFor = (category: string) => (category === CUPPING ? cuppingChecklist : physioChecklist);
+const studentChecklist: [string, string][] = [
+  ['إثبات تسجيل جامعي ساري (طالب علاج طبيعي)', 'Current enrolment letter (physiotherapy student)'],
+  ['الهوية مطابقة للاسم', 'ID matches the name'],
+  ['عدم المحكومية', 'Criminal-record clearance'],
+  ['مقابلة هاتفية: يعرف حدود ما يقدّمه كطالب', 'Phone interview: understands the limits of practising as a student'],
+  ['الحساب البنكي', 'Bank account'],
+];
+
+/** Category names, as the backend's THERAPIST_CATEGORIES. */
+const categoryNames: Record<string, [string, string]> = {
+  back: ['عظام ومفاصل', 'Bones & joints'],
+  neuro: ['أعصاب', 'Neuro'],
+  sports: ['رياضي', 'Sports'],
+  peds: ['أطفال', 'Children'],
+  postop: ['بعد الجراحة', 'Post-surgery'],
+  [CUPPING]: ['حجامة جافة', 'Dry cupping'],
+};
+
+const offered = (a: ApiVerificationQueueItem) => (a.categories?.length ? a.categories : [a.category]);
+
+/** The reviewer's checklist for what this person practises: licensed
+ * therapist, student, or dry cupping only — plus the cupping checks for
+ * anyone who also offers cupping. */
+function checklistFor(a: ApiVerificationQueueItem | null): [string, string][] {
+  if (!a) return physioChecklist;
+  const cupping = offered(a).includes(CUPPING);
+  if (!a.isStudent && !a.mohLicensed) return cuppingChecklist;
+  const base = a.isStudent ? studentChecklist : physioChecklist;
+  return cupping ? [...base.slice(0, -1), cuppingChecklist[0], cuppingChecklist[3], base[base.length - 1]] : base;
+}
 
 const stageOf = (a: ApiVerificationQueueItem) => a.verificationStage as Stage;
 
@@ -83,7 +112,7 @@ export function Verify() {
   const list = (queue ?? []).filter((a) => !filter || stageOf(a) === filter);
   const sel = (queue ?? []).find((a) => a.userId === selId) ?? list[0] ?? null;
   const ticked = sel ? checkedItems(checks, sel.userId) : [];
-  const checklist = checklistFor(sel?.category ?? '');
+  const checklist = checklistFor(sel);
   const complete = ticked.length >= checklist.length;
 
   const setStage = async (a: ApiVerificationQueueItem, stage: VerificationStage, toast?: string, reason?: string) => {
@@ -267,7 +296,19 @@ export function Verify() {
               </div>
             ) : null}
 
-            {sel.category === CUPPING ? (
+            {sel.isStudent ? (
+              <div className="flex items-start gap-3 rounded-control border border-warning-bar/40 bg-warning-soft px-3.5 py-3 text-sm text-warning-ink">
+                <IconAlertTriangle size={18} stroke={1.8} className="mt-0.5 shrink-0" />
+                <span>
+                  {pick([
+                    'طالب علاج طبيعي — غير مرخّص من وزارة الصحة بعد. يُراجَع على إثبات التسجيل الجامعي بدل الترخيص، ويظهر للمرضى كطالب غير موثّق مع إخلاء المسؤولية.',
+                    "Physiotherapy student — not licensed by the Ministry of Health yet. Reviewed on an enrolment letter instead of a licence, and shown to patients as an unverified student with the disclaimer.",
+                  ])}
+                </span>
+              </div>
+            ) : null}
+
+            {!sel.isStudent && !sel.mohLicensed ? (
               <div className="flex items-start gap-3 rounded-control border border-warning-bar/40 bg-warning-soft px-3.5 py-3 text-sm text-warning-ink">
                 <IconAlertTriangle size={18} stroke={1.8} className="mt-0.5 shrink-0" />
                 <span>
@@ -281,8 +322,10 @@ export function Verify() {
 
             <div className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-surface-sunken wide:grid-cols-3">
               {[
-                ...(sel.category === CUPPING
-                  ? [[pick(['الخدمة', 'Service']), pick(['حجامة جافة (غير مرخّصة)', 'Dry cupping (unlicensed)']), true] as const]
+                ...(sel.isStudent
+                  ? [[pick(['الجامعة', 'University']), sel.university ?? '—', false] as const]
+                  : !sel.mohLicensed
+                  ? [[pick(['الخدمة', 'Service']), pick(['حجامة جافة (غير مرخّصة)', 'Dry cupping (unlicensed)']), false] as const]
                   : [
                       [pick(['رقم الترخيص', 'Licence number']), sel.licenseNumber ?? '—', true] as const,
                       [
@@ -294,6 +337,7 @@ export function Verify() {
                 [pick(['الجنس', 'Gender']), sel.gender === 'FEMALE' ? pick(['أنثى', 'Female']) : pick(['ذكر', 'Male']), false],
                 [pick(['سنوات الخبرة', 'Experience']), pick([`${sel.experienceYears} سنوات`, `${sel.experienceYears} years`]), false],
                 [pick(['التخصص', 'Specialty']), isAr ? sel.specialtyAr : sel.specialtyEn, false],
+                [pick(['الفئات', 'Categories']), offered(sel).map((c) => pick(categoryNames[c] ?? [c, c])).join('، '), false],
                 [pick(['منطقة الخدمة', 'Service area']), isAr ? sel.areaAr : sel.areaEn, false],
                 [pick(['السعر المطلوب', 'Requested rate']), pick([`${sel.price} ${currency(true)} / جلسة`, `${sel.price} ${currency(false)} / session`]), false],
                 [pick(['الهاتف', 'Phone']), localPhone(sel.user.phone), true],
@@ -428,6 +472,7 @@ export function Verify() {
 const docKinds: Record<ApiTherapistDocument['kind'], [string, string]> = {
   LICENSE: ['رخصة مزاولة المهنة', 'Practising licence'],
   CERTIFICATE: ['شهادة دورة الحجامة', 'Cupping course certificate'],
+  STUDENT_ID: ['إثبات التسجيل الجامعي', 'University enrolment letter'],
   ID: ['الهوية الشخصية', 'National ID'],
   DEGREE: ['الشهادة الجامعية', 'Degree certificate'],
   CLEARANCE: ['شهادة عدم محكومية', 'Criminal-record clearance'],

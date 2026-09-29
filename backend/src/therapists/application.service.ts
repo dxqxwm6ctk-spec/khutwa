@@ -13,10 +13,34 @@ import { RealtimeGateway } from '../realtime/realtime.gateway';
  */
 export const CUPPING = 'cupping';
 
-/** Papers an application needs before it can be sent for review. */
-export function requiredDocuments(category: string): readonly string[] {
-  return category === CUPPING ? ['CERTIFICATE', 'ID', 'CLEARANCE'] : ['LICENSE', 'ID', 'DEGREE', 'CLEARANCE'];
+type Practice = { category: string; categories: string[]; isStudent: boolean };
+
+/** Every category a therapist offers (older rows only have [category]). */
+export function offeredCategories(p: Practice): string[] {
+  return p.categories.length ? p.categories : [p.category];
 }
+
+/** Whether the therapist practises under a Ministry of Health licence (the
+ * team checked it): not a student, and offering more than dry cupping.
+ * Patients are warned about, and must accept a disclaimer for, the rest. */
+export function isMohLicensed(p: Practice): boolean {
+  return !p.isStudent && offeredCategories(p).some((c) => c !== CUPPING);
+}
+
+/** Whether the application asks for a licence number and expiry. */
+const needsLicense = (p: Practice) => isMohLicensed(p);
+
+/** Papers an application needs before it can be sent for review: a licence
+ * and degree for licensed therapists, an enrolment letter for students, and
+ * a course certificate for anyone offering dry cupping. */
+export function requiredDocuments(p: Practice): readonly string[] {
+  const cupping = offeredCategories(p).includes(CUPPING);
+  const docs = p.isStudent ? ['STUDENT_ID', 'ID', 'CLEARANCE'] : needsLicense(p) ? ['LICENSE', 'ID', 'DEGREE', 'CLEARANCE'] : ['ID', 'CLEARANCE'];
+  return cupping ? [...docs, 'CERTIFICATE'] : docs;
+}
+
+/** How many categories one therapist may offer. */
+export const MAX_CATEGORIES = 4;
 
 /** The categories patients browse by (`TherapistProfile.category`). */
 export const THERAPIST_CATEGORIES: Record<string, [string, string]> = {
@@ -31,14 +55,20 @@ export const THERAPIST_CATEGORIES: Record<string, [string, string]> = {
 export interface ApplicationInput {
   name: string;
   gender: Gender;
-  category: string;
+  /** Main category; used when [categories] isn't sent (older app builds). */
+  category?: string;
+  /** Every category offered, the main one first. */
+  categories?: string[];
+  isStudent?: boolean;
+  /** Required for students. */
+  university?: string;
   specialtyAr: string;
   specialtyEn?: string;
   bioAr: string;
   experienceYears: number;
   price: number;
   area: string;
-  /** Required for every category except [CUPPING]. */
+  /** Required unless [isMohLicensed] is false (students, dry cupping only). */
   licenseNumber?: string;
   licenseValidUntil?: string;
 }
@@ -104,9 +134,10 @@ export class ApplicationService {
       reviewNote: p.reviewNote,
       editable: isEditable(p),
       profileComplete: ApplicationService.profileComplete(p),
-      licenseRequired: p.category !== CUPPING,
-      requiredDocuments: requiredDocuments(p.category),
-      missingDocuments: requiredDocuments(p.category).filter((k) => !kinds.has(k)),
+      licenseRequired: needsLicense(p),
+      requiredDocuments: requiredDocuments(p),
+      missingDocuments: requiredDocuments(p).filter((k) => !kinds.has(k)),
+      maxCategories: MAX_CATEGORIES,
       categories: Object.entries(THERAPIST_CATEGORIES).map(([id, [ar, en]]) => ({ id, nameAr: ar, nameEn: en })),
       zones: await this.prisma.serviceZone.findMany({
         where: { active: true },
@@ -123,13 +154,19 @@ export class ApplicationService {
     if (!isEditable(p)) {
       throw new ConflictException('The application is under review and cannot be edited now');
     }
-    const category = THERAPIST_CATEGORIES[input.category];
-    if (!category) throw new BadRequestException('Unknown category');
+    const categories = [...new Set(input.categories?.length ? input.categories : input.category ? [input.category] : [])];
+    if (!categories.length) throw new BadRequestException('Choose at least one category');
+    if (categories.length > MAX_CATEGORIES) throw new BadRequestException(`Choose up to ${MAX_CATEGORIES} categories`);
+    if (categories.some((c) => !THERAPIST_CATEGORIES[c])) throw new BadRequestException('Unknown category');
+    const category = THERAPIST_CATEGORIES[categories[0]];
+    const isStudent = !!input.isStudent;
+    const university = input.university?.trim() || null;
+    if (isStudent && !university) throw new BadRequestException('Enter your university');
     const zone = await this.prisma.serviceZone.findFirst({ where: { nameAr: input.area, active: true } });
     if (!zone) throw new BadRequestException('Choose one of the service areas');
-    const cupping = input.category === CUPPING;
+    const licensed = isMohLicensed({ category: categories[0], categories, isStudent });
     let validUntil: Date | null = null;
-    if (!cupping) {
+    if (licensed) {
       if (!input.licenseNumber?.trim() || !input.licenseValidUntil) {
         throw new BadRequestException('Enter your Ministry of Health licence number and expiry date');
       }
@@ -147,7 +184,10 @@ export class ApplicationService {
         where: { userId },
         data: {
           gender: input.gender,
-          category: input.category,
+          category: categories[0],
+          categories,
+          isStudent,
+          university: isStudent ? university : null,
           specialtyAr: input.specialtyAr.trim(),
           specialtyEn: input.specialtyEn?.trim() || category[1],
           bioAr: input.bioAr.trim(),
@@ -156,7 +196,7 @@ export class ApplicationService {
           price: input.price,
           areaAr: zone.nameAr,
           areaEn: zone.nameEn,
-          licenseNumber: cupping ? null : input.licenseNumber!.trim(),
+          licenseNumber: licensed ? input.licenseNumber!.trim() : null,
           licenseValidUntil: validUntil,
         },
       }),
@@ -237,6 +277,9 @@ export class ApplicationService {
   private static profileComplete(p: {
     user: { name: string };
     category: string;
+    categories: string[];
+    isStudent: boolean;
+    university: string | null;
     specialtyAr: string;
     areaAr: string;
     price: number;
@@ -250,7 +293,8 @@ export class ApplicationService {
       !!p.specialtyAr &&
       !!p.areaAr &&
       p.price > 0 &&
-      (p.category === CUPPING || (!!p.licenseNumber && !!p.licenseValidUntil))
+      (!p.isStudent || !!p.university) &&
+      (!needsLicense(p) || (!!p.licenseNumber && !!p.licenseValidUntil))
     );
   }
 }

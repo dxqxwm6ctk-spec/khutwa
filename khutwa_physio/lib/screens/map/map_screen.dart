@@ -12,7 +12,6 @@ import '../../models/bi.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
-import '../../widgets/specialties.dart';
 import '../../widgets/khutwa_map.dart';
 
 /// 06 Map: a full-bleed map with price pins, the search summary and a list
@@ -156,7 +155,8 @@ class _MapScreenState extends State<MapScreen> {
                           KTherapistRow(
                             initials: sel.initials.pick(lang),
                             photoUrl: sel.photoUrl,
-                            unlicensed: sel.category == kCupping,
+                            unlicensed: !sel.mohLicensed,
+                            student: sel.isStudent,
                             name: sel.name.pick(lang),
                             specialty: sel.spec.pick(lang),
                             rating: sel.rating.toStringAsFixed(1),

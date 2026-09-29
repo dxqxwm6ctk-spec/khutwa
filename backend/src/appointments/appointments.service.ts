@@ -17,7 +17,7 @@ import {
   VerificationStage,
 } from '@prisma/client';
 import { assertPhoneVerified } from '../auth/phone-gate';
-import { CUPPING } from '../therapists/application.service';
+import { isMohLicensed } from '../therapists/application.service';
 import { LATE_CANCEL_WINDOW_HOURS, SettingsService } from '../config/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { FILE_META_SELECT } from './files.service';
@@ -210,7 +210,7 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
     const candidates = await this.prisma.therapistProfile.findMany({
       where: {
         userId: { notIn: [...tried] },
-        category: original.therapist.category,
+        categories: { has: original.therapist.category },
         verificationStage: VerificationStage.APPROVED,
         isAvailable: true,
         suspendedAt: null,
@@ -278,7 +278,7 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
     // Dry cupping practitioners aren't licensed by the Ministry of Health:
     // the patient must accept that Khutwa isn't responsible for their
     // service, and when they did is kept on the booking.
-    const unlicensed = therapist.category === CUPPING;
+    const unlicensed = !isMohLicensed(therapist);
     if (unlicensed && input.acceptedUnlicensedDisclaimer !== true) {
       throw new BadRequestException({
         message: 'Accept the notice about practitioners not licensed by the Ministry of Health to book',

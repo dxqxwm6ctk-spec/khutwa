@@ -66,7 +66,17 @@ export interface ApiAppointment {
 
 export interface ApiVerificationQueueItem {
   userId: string;
+  /** The main category; [categories] has every one offered, it first. */
   category: string;
+  categories: string[];
+  /** A physiotherapy student: no licence, checked on an enrolment letter. */
+  isStudent: boolean;
+  university: string | null;
+  /** Practises under a checked Ministry of Health licence (not a student,
+   * not dry cupping only); patients are warned about the rest. */
+  mohLicensed: boolean;
+  /** Papers this application needs (depends on the above). */
+  requiredDocuments: ApiTherapistDocument['kind'][];
   specialtyAr: string;
   specialtyEn: string;
   areaAr: string;
@@ -90,7 +100,7 @@ export interface ApiVerificationQueueItem {
 
 export interface ApiTherapistDocument {
   id: string;
-  kind: 'LICENSE' | 'CERTIFICATE' | 'ID' | 'DEGREE' | 'CLEARANCE' | 'OTHER';
+  kind: 'LICENSE' | 'CERTIFICATE' | 'STUDENT_ID' | 'ID' | 'DEGREE' | 'CLEARANCE' | 'OTHER';
   name: string;
   mimeType: string;
   sizeBytes: number;

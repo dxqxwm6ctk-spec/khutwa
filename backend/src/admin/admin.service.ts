@@ -6,6 +6,7 @@ import { WhatsappService } from '../auth/whatsapp.service';
 import { SettingsService } from '../config/settings.service';
 import { DOCUMENT_META_SELECT } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { isMohLicensed, requiredDocuments } from '../therapists/application.service';
 
 const ADMIN_APPOINTMENT_INCLUDE = {
   patient: { select: { id: true, name: true, phone: true } },
@@ -77,8 +78,8 @@ export class AdminService {
     });
   }
 
-  verificationQueue() {
-    return this.prisma.therapistProfile.findMany({
+  async verificationQueue() {
+    const rows = await this.prisma.therapistProfile.findMany({
       where: {
         verificationStage: {
           in: [VerificationStage.NEW, VerificationStage.REVIEW, VerificationStage.DOCS_MISSING],
@@ -92,6 +93,9 @@ export class AdminService {
       },
       orderBy: { submittedAt: 'asc' },
     });
+    // The papers each one needs depend on what they practise (see
+    // ApplicationService), so the checklist comes from the same rule.
+    return rows.map((r) => ({ ...r, requiredDocuments: requiredDocuments(r), mohLicensed: isMohLicensed(r) }));
   }
 
   /**

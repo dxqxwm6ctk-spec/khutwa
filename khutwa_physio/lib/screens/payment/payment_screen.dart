@@ -9,7 +9,6 @@ import '../../state/app_state.dart';
 import '../../widgets/phone_verify_sheet.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/k_ui.dart';
-import '../../widgets/specialties.dart';
 
 /// 10 Review & confirm (step 2 of 2): a summary card, the price breakdown,
 /// cash shown as a fact rather than a choice, the cancellation policy with
@@ -40,7 +39,7 @@ class PaymentScreen extends StatelessWidget {
     final ar = app.isArabic;
     final p = app.selectedProviderDetail;
     final home = app.sessionType == SessionType.home;
-    final unlicensed = p?.category == kCupping;
+    final unlicensed = p != null && !p.mohLicensed;
     final unit = currency(ar);
 
     if (p == null || app.bookingSlot == null) {
@@ -63,7 +62,7 @@ class PaymentScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(KSpace.screen, 8, KSpace.screen, 24),
         children: [
           if (unlicensed) ...[
-            const KCuppingNotice(),
+            p.isStudent ? KStudentNotice(university: p.university) : const KCuppingNotice(),
             const SizedBox(height: 8),
             // Booking an unlicensed practitioner needs the patient's explicit
             // acceptance of the disclaimer; the backend refuses without it

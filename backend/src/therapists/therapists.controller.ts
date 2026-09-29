@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { Gender, Role } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsInt, IsISO8601, IsLatitude, IsLongitude, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsISO8601, IsLatitude, IsLongitude, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 import { CurrentUser, AuthUser, JwtAuthGuard, Roles } from '../auth/jwt-auth.guard';
 import { ApplicationService } from './application.service';
 import { TherapistsService } from './therapists.service';
@@ -18,7 +18,12 @@ class UpdateSelfDto {
 class ApplicationDto {
   @IsString() @Length(3, 60) name!: string;
   @IsEnum(Gender) gender!: Gender;
-  @IsString() category!: string;
+  /** Main category; older app builds send only this. */
+  @IsOptional() @IsString() category?: string;
+  /** Every category offered, the main one first. */
+  @IsOptional() @IsArray() @ArrayMaxSize(4) @IsString({ each: true }) categories?: string[];
+  @IsOptional() @IsBoolean() isStudent?: boolean;
+  @IsOptional() @IsString() @Length(2, 80) university?: string;
   /** Short title patients see under the name, e.g. "إصابات رياضية". */
   @IsString() @Length(3, 60) specialtyAr!: string;
   @IsOptional() @IsString() @Length(3, 60) specialtyEn?: string;
@@ -28,7 +33,7 @@ class ApplicationDto {
   @Type(() => Number) @IsInt() @Min(5) @Max(200) price!: number;
   /** A service zone's Arabic name. */
   @IsString() area!: string;
-  /** Not asked of dry cupping practitioners (see ApplicationService). */
+  /** Not asked of students or dry-cupping-only practitioners (see ApplicationService). */
   @IsOptional() @IsString() @Length(3, 40) licenseNumber?: string;
   @IsOptional() @IsISO8601() licenseValidUntil?: string;
 }

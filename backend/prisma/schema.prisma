@@ -111,6 +111,14 @@ model TherapistProfile {
   userId                String            @id
   user                  User              @relation(fields: [userId], references: [id])
   category              String
+  /// Every category the therapist offers, [category] (the main one) first.
+  /// Search matches any of them.
+  categories            String[]          @default([])
+  /// A physiotherapy student, not yet licensed by the Ministry of Health:
+  /// verified by an enrolment letter instead of a licence, and labelled as
+  /// such to patients.
+  isStudent             Boolean           @default(false)
+  university            String?
   gender                Gender
   bioAr                 String
   bioEn                 String

@@ -1,5 +1,6 @@
 import '../core/api_client.dart' show therapistPhotoUrl;
 import '../core/format.dart';
+import '../widgets/specialties.dart' show kCupping;
 import 'bi.dart';
 
 /// A physiotherapy provider (physio/therapist).
@@ -24,7 +25,25 @@ class Provider {
     this.lat,
     this.lng,
     this.photoUrl,
+    this.categories = const [],
+    this.isStudent = false,
+    this.mohLicensed = true,
+    this.university,
   });
+
+  /// Where a student studies (null for everyone else).
+  final String? university;
+
+  /// Every category offered, [category] (the main one) first.
+  final List<String> categories;
+
+  /// A physiotherapy student, not yet licensed by the Ministry of Health.
+  final bool isStudent;
+
+  /// Practises under a Ministry of Health licence the Khutwa team checked:
+  /// shown as "verified". False for students and dry-cupping-only
+  /// practitioners, who carry a warning and a disclaimer instead.
+  final bool mohLicensed;
 
   /// The approved profile photo; null when there is none.
   final String? photoUrl;
@@ -66,9 +85,19 @@ class Provider {
     final name = (user?['name'] as String?)?.trim() ?? '';
     final initials = initialsOf(name);
     final genderRaw = (json['gender'] as String?)?.toUpperCase();
+    final category = json['category'] as String? ?? '';
+    final listed = [for (final c in (json['categories'] as List? ?? const [])) c as String];
+    final categories = listed.isEmpty && category.isNotEmpty ? [category] : listed;
+    final isStudent = json['isStudent'] as bool? ?? false;
     return Provider(
       id: json['userId'] as String? ?? user?['id'] as String? ?? '',
-      category: json['category'] as String? ?? '',
+      category: category,
+      categories: categories,
+      isStudent: isStudent,
+      university: json['university'] as String?,
+      // The backend computes this for patient-facing lists; other shapes
+      // (bookings, bookmarks) fall back to the same rule.
+      mohLicensed: json['mohLicensed'] as bool? ?? (!isStudent && categories.any((c) => c != kCupping)),
       gender: genderRaw == 'FEMALE' ? 'f' : 'm',
       rating: (json['rating'] as num?)?.toDouble() ?? 5.0,
       reviewCount: (json['ratingCount'] as num?)?.toInt() ?? 0,

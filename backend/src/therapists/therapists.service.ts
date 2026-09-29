@@ -3,6 +3,7 @@ import { nextAvailableSlots, OCCUPYING_STATUSES } from '../appointments/slots';
 import { Gender, Prisma, VerificationStage } from '@prisma/client';
 import { SettingsService } from '../config/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { isMohLicensed } from './application.service';
 
 // Public (patient-facing) shapes never carry the therapist's phone number:
 // patients reach therapists through in-app chat, and the list/detail
@@ -37,7 +38,9 @@ export function toPublic<T extends Record<string, unknown>>(profile: T) {
     ...rest
   } = profile;
   const coarse = (v: unknown) => (typeof v === 'number' ? Math.round(v * 100) / 100 : null);
-  return { ...rest, lat: coarse(lat), lng: coarse(lng) };
+  const practice = rest as unknown as { category: string; categories: string[]; isStudent: boolean };
+  // What the app shows next to the name: "verified" or a warning.
+  return { ...rest, lat: coarse(lat), lng: coarse(lng), mohLicensed: isMohLicensed(practice) };
 }
 
 @Injectable()
@@ -55,7 +58,7 @@ export class TherapistsService {
       suspendedAt: null,
       user: { bannedAt: null, deletedAt: null },
       areaAr: { notIn: await this.settings.inactiveAreas() },
-      ...(filters.category ? { category: filters.category } : {}),
+      ...(filters.category ? { categories: { has: filters.category } } : {}),
       ...(filters.gender ? { gender: filters.gender } : {}),
       ...(filters.q
         ? {
