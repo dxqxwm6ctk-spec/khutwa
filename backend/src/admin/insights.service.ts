@@ -153,11 +153,11 @@ export class InsightsService {
       // Commission recorded for sessions completed in each period, at each
       // booking's own rate.
       this.prisma.commission.aggregate({
-        where: { createdAt: { gte: from, lt: to } },
+        where: { createdAt: { gte: from, lt: to }, status: { not: PayoutStatus.WAIVED } },
         _sum: { amount: true, baseAmount: true },
       }),
       this.prisma.commission.aggregate({
-        where: { createdAt: { gte: prevFrom, lt: from } },
+        where: { createdAt: { gte: prevFrom, lt: from }, status: { not: PayoutStatus.WAIVED } },
         _sum: { amount: true },
       }),
     ]);

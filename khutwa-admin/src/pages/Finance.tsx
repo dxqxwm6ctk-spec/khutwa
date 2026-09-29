@@ -130,7 +130,11 @@ export function Finance() {
             const overdue = t.overdue > 0;
             const daysLate = t.nextDueAt ? -dayOffset(t.nextDueAt) : 0;
             return (
-              <div key={t.therapistId} className="flex items-center gap-2.5 border-b border-surface-sunken py-[9px] text-sm last:border-0">
+              <Link
+                key={t.therapistId}
+                to={`/therapists/${t.therapistId}`}
+                className="-mx-2 flex items-center gap-2.5 rounded-control border-b border-surface-sunken px-2 py-[9px] text-sm last:border-0 hover:bg-surface-alt"
+              >
                 <span className="min-w-0 flex-1 truncate">{t.name}</span>
                 <span className={`whitespace-nowrap text-xs ${overdue ? 'text-error' : 'text-ink-3'}`}>
                   {t.owed === 0
@@ -142,7 +146,7 @@ export function Finance() {
                         : pick([`${t.owedCount} جلسة`, `${t.owedCount} sessions`])}
                 </span>
                 <span className="w-16 text-end font-semibold">{amount(t.owed)}</span>
-              </div>
+              </Link>
             );
           })}
         </Card>
@@ -166,10 +170,13 @@ export function Finance() {
           {finance && ledger.length === 0 ? <EmptyState icon={IconReceipt} title={pick(['لا جلسات مكتملة في هذا الشهر', 'No completed sessions this month'])} /> : null}
           {ledger.slice(0, shown).map((c) => {
             const received = c.status === 'SETTLED';
+            const waived = c.status === 'WAIVED';
             return (
               <div key={c.id} className={`grid ${cols} items-center gap-2.5 border-b border-surface-sunken px-[18px] py-[9px] text-sm`}>
                 <span className="text-ink-2">{dayMonth(c.appointment.scheduledAt, isAr)}</span>
-                <span className="truncate">{c.therapist.user.name}</span>
+                <Link to={`/therapists/${c.therapist.userId}`} className="truncate hover:text-accent">
+                  {c.therapist.user.name}
+                </Link>
                 <span className="hidden truncate wide:block">{c.appointment.patient.name}</span>
                 <span className="hidden wide:block">{amount(c.baseAmount)}</span>
                 <span className="font-semibold" title={`${c.pct}%`}>
@@ -177,9 +184,11 @@ export function Finance() {
                 </span>
                 <span className="hidden text-xs text-ink-2 wide:block">{c.lateFees ? amount(c.lateFees) : '—'}</span>
                 <span>
-                  <Pill tone={received ? 'accent' : 'warning'}>{received ? pick(['مستلمة', 'Received']) : pick(['مستحقة', 'Owed'])}</Pill>
+                  <Pill tone={received ? 'accent' : waived ? 'neutral' : 'warning'}>
+                    {received ? pick(['مستلمة', 'Received']) : waived ? pick(['معفاة', 'Waived']) : pick(['مستحقة', 'Owed'])}
+                  </Pill>
                 </span>
-                {received ? (
+                {received || waived ? (
                   <span />
                 ) : (
                   <Button size={32} disabled={settling === c.id} onClick={() => void settle(c.id, c.amount)}>

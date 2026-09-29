@@ -7,6 +7,7 @@ class EarningRecord {
     required this.commission,
     required this.pct,
     required this.settled,
+    this.waived = false,
     this.date,
   });
 
@@ -19,9 +20,12 @@ class EarningRecord {
 
   /// Whether Khutwa has recorded the commission as received.
   final bool settled;
+
+  /// Whether an admin let the therapist off this commission.
+  final bool waived;
   final DateTime? date;
 
-  int get net => collected - commission;
+  int get net => collected - (waived ? 0 : commission);
 
   /// From `GET /api/earnings`: `{ amount, pct, status, createdAt,
   /// appointment: { scheduledAt, fee, transportFee, patient: { name } } }`.
@@ -34,6 +38,7 @@ class EarningRecord {
       commission: n(json['amount']),
       pct: n(json['pct']),
       settled: json['status'] == 'SETTLED',
+      waived: json['status'] == 'WAIVED',
       date: DateTime.tryParse(appt['scheduledAt'] as String? ?? json['createdAt'] as String? ?? '')?.toLocal(),
     );
   }

@@ -52,6 +52,8 @@ enum PaymentCollection {
 enum PayoutStatus {
   PENDING
   SETTLED
+  /// Commission an admin let the therapist off (see Commission.note).
+  WAIVED
 }
 
 enum VerificationStage {
@@ -83,13 +85,13 @@ model User {
   email           String?
   name            String
   /// English spelling of [name]; set for dashboard team members.
-  nameEn         String?
-  role           Role      @default(PATIENT)
-  avatarInitials String?
-  createdAt      DateTime  @default(now())
-  bannedAt       DateTime?
-  banReason      String?
-  deletedAt      DateTime?
+  nameEn          String?
+  role            Role      @default(PATIENT)
+  avatarInitials  String?
+  createdAt       DateTime  @default(now())
+  bannedAt        DateTime?
+  banReason       String?
+  deletedAt       DateTime?
 
   therapistProfile    TherapistProfile?
   addresses           Address[]
@@ -106,48 +108,56 @@ model User {
 }
 
 model TherapistProfile {
-  userId              String            @id
-  user                User              @relation(fields: [userId], references: [id])
-  category            String
-  gender              Gender
-  bioAr               String
-  bioEn               String
-  specialtyAr         String
-  specialtyEn         String
-  price               Int
-  experienceYears     Int
-  areaAr              String
-  areaEn              String
-  lat                 Float?
-  lng                 Float?
-  serviceRadiusKm     Float             @default(8)
-  licenseNumber       String?
-  licenseValidUntil   DateTime?
-  rating              Float             @default(5)
-  ratingCount         Int               @default(0)
-  sessionsCount       Int               @default(0)
-  isAvailable         Boolean           @default(true)
-  autoAcceptRequests  Boolean           @default(false)
-  availabilityHoursAr String            @default("")
-  availabilityHoursEn String            @default("")
-  verificationStage   VerificationStage @default(NEW)
+  userId                String            @id
+  user                  User              @relation(fields: [userId], references: [id])
+  category              String
+  gender                Gender
+  bioAr                 String
+  bioEn                 String
+  specialtyAr           String
+  specialtyEn           String
+  price                 Int
+  experienceYears       Int
+  areaAr                String
+  areaEn                String
+  lat                   Float?
+  lng                   Float?
+  serviceRadiusKm       Float             @default(8)
+  licenseNumber         String?
+  licenseValidUntil     DateTime?
+  rating                Float             @default(5)
+  ratingCount           Int               @default(0)
+  sessionsCount         Int               @default(0)
+  isAvailable           Boolean           @default(true)
+  autoAcceptRequests    Boolean           @default(false)
+  availabilityHoursAr   String            @default("")
+  availabilityHoursEn   String            @default("")
+  verificationStage     VerificationStage @default(NEW)
   /// When the therapist sent the application for review (null while they
   /// are still filling it in).
-  submittedAt         DateTime?
+  submittedAt           DateTime?
   /// The reviewer's last decision: when, and the reason shown to the
   /// therapist for "documents missing" or "rejected".
-  reviewedAt          DateTime?
-  reviewNote          String?
-  bankAccountLast4    String?
-  bankName            String?
+  reviewedAt            DateTime?
+  reviewNote            String?
+  bankAccountLast4      String?
+  bankName              String?
+  /// Set while an admin has suspended the therapist: they can still sign in,
+  /// finish booked sessions and settle what they owe, but they're hidden
+  /// from patients and can't take new bookings.
+  suspendedAt           DateTime?
+  suspendReason         String?
+  /// Commission rate for this therapist's new bookings, in place of the
+  /// platform-wide home/online rate. Null uses the platform rate.
+  commissionPctOverride Int?
 
-  appointments Appointment[]       @relation("TherapistAppointments")
-  reviews      Review[]
-  payouts      Payout[]
-  commissions  Commission[]
-  blocks       TherapistBlock[]
-  documents    TherapistDocument[]
-  photo        TherapistPhoto?
+  appointments   Appointment[]       @relation("TherapistAppointments")
+  reviews        Review[]
+  payouts        Payout[]
+  commissions    Commission[]
+  blocks         TherapistBlock[]
+  documents      TherapistDocument[]
+  photo          TherapistPhoto?
   /// When the currently published profile photo was approved; null while
   /// there is none. Doubles as the cache-busting version in its URL.
   photoUpdatedAt DateTime?
@@ -203,32 +213,32 @@ model FamilyMember {
 }
 
 model Appointment {
-  id                String             @id @default(cuid())
-  patientId         String
-  patient           User               @relation("PatientAppointments", fields: [patientId], references: [id])
-  therapistId       String
-  therapist         TherapistProfile   @relation("TherapistAppointments", fields: [therapistId], references: [userId])
-  familyMemberId    String?
-  addressId         String?
-  address           Address?           @relation(fields: [addressId], references: [id], onDelete: SetNull)
-  mode              SessionMode        @default(HOME)
-  scheduledAt       DateTime
-  durationMinutes   Int                @default(60)
-  status            AppointmentStatus  @default(PENDING)
-  fee               Int
-  transportFee      Int                @default(3)
-  promoDiscount     Int                @default(0)
-  conditionAr       String
-  conditionEn       String
-  patientNoteAr     String?
-  patientNoteEn     String?
+  id                             String             @id @default(cuid())
+  patientId                      String
+  patient                        User               @relation("PatientAppointments", fields: [patientId], references: [id])
+  therapistId                    String
+  therapist                      TherapistProfile   @relation("TherapistAppointments", fields: [therapistId], references: [userId])
+  familyMemberId                 String?
+  addressId                      String?
+  address                        Address?           @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  mode                           SessionMode        @default(HOME)
+  scheduledAt                    DateTime
+  durationMinutes                Int                @default(60)
+  status                         AppointmentStatus  @default(PENDING)
+  fee                            Int
+  transportFee                   Int                @default(3)
+  promoDiscount                  Int                @default(0)
+  conditionAr                    String
+  conditionEn                    String
+  patientNoteAr                  String?
+  patientNoteEn                  String?
   /// When the patient accepted that Khutwa isn't responsible for a
   /// practitioner not licensed by the Ministry of Health (dry cupping);
   /// required for those bookings, null for all others.
   unlicensedDisclaimerAcceptedAt DateTime?
-  paymentMethod     PaymentMethodType  @default(CASH)
-  paymentCollection PaymentCollection?
-  paidAt            DateTime?
+  paymentMethod                  PaymentMethodType  @default(CASH)
+  paymentCollection              PaymentCollection?
+  paidAt                         DateTime?
 
   // Therapist's last reported position while EN_ROUTE; cleared on arrival
   // so it isn't kept once the patient no longer needs it.
@@ -546,6 +556,8 @@ model Commission {
   status        PayoutStatus     @default(PENDING)
   createdAt     DateTime         @default(now())
   settledAt     DateTime?
+  /// Why an admin waived it, or a note left when recording it received.
+  note          String?
 
   @@index([therapistId, status])
 }
@@ -637,15 +649,15 @@ enum AdminNotificationKind {
 /// separate from [Notification], which drives the app-facing WhatsApp/push
 /// outbox. Rows here are never picked up by those outbox pollers.
 model AdminNotification {
-  id        String                 @id @default(cuid())
+  id        String                @id @default(cuid())
   kind      AdminNotificationKind
   titleAr   String
   titleEn   String
   bodyAr    String
   bodyEn    String
   link      String?
-  isRead    Boolean                @default(false)
-  createdAt DateTime               @default(now())
+  isRead    Boolean               @default(false)
+  createdAt DateTime              @default(now())
 
   @@index([isRead, createdAt])
 }

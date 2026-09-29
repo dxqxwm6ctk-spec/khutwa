@@ -193,8 +193,8 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                             children: [
                               Text(money(p.collected), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: k.ink)),
                               Text(
-                                p.settled ? t.statusPaid : t.statusDue,
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: p.settled ? k.accentStrong : k.warning),
+                                p.waived ? (ar ? 'معفاة' : 'Waived') : (p.settled ? t.statusPaid : t.statusDue),
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: p.settled || p.waived ? k.accentStrong : k.warning),
                               ),
                             ],
                           ),

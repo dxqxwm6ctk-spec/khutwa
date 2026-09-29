@@ -22,7 +22,7 @@ export class EarningsService {
   private sessions(therapistId: string, since: Date, until?: Date) {
     return this.prisma.commission.findMany({
       where: { therapistId, createdAt: { gte: since, ...(until ? { lt: until } : {}) } },
-      select: { amount: true, lateFees: true, createdAt: true, appointment: { select: { fee: true, transportFee: true } } },
+      select: { amount: true, lateFees: true, status: true, createdAt: true, appointment: { select: { fee: true, transportFee: true } } },
     });
   }
 
@@ -57,13 +57,15 @@ export class EarningsService {
     // collected on the visit (those are passed on to Khutwa in full).
     const collected = (rows: typeof monthRows) =>
       rows.reduce((s, r) => s + r.appointment.fee + r.appointment.transportFee + r.lateFees, 0);
-    const commission = (rows: typeof monthRows) => rows.reduce((s, r) => s + r.amount, 0);
+    // Commission an admin waived stays with the therapist.
+    const owes = (r: (typeof monthRows)[number]) => (r.status === PayoutStatus.WAIVED ? 0 : r.amount);
+    const commission = (rows: typeof monthRows) => rows.reduce((s, r) => s + owes(r), 0);
 
     // Six rolling 7-day buckets of net earnings, oldest first.
     const weekly = Array.from({ length: WEEKLY_BUCKETS }, () => 0);
     for (const r of recent) {
       const age = Math.min(WEEKLY_BUCKETS - 1, Math.max(0, Math.floor((now - r.createdAt.getTime()) / WEEK_MS)));
-      weekly[WEEKLY_BUCKETS - 1 - age] += r.appointment.fee + r.appointment.transportFee + r.lateFees - r.amount;
+      weekly[WEEKLY_BUCKETS - 1 - age] += r.appointment.fee + r.appointment.transportFee + r.lateFees - owes(r);
     }
 
     const net = collected(monthRows) - commission(monthRows);
@@ -98,6 +100,7 @@ export class EarningsService {
         pct: true,
         lateFees: true,
         status: true,
+        note: true,
         createdAt: true,
         settledAt: true,
         appointment: {

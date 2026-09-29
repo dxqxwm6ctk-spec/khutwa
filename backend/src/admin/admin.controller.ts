@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AppointmentStatus, Role, VerificationStage } from '@prisma/client';
-import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, Length, Max, Min, ValidateIf } from 'class-validator';
 import { CurrentUser, JwtAuthGuard, Roles, type AuthUser } from '../auth/jwt-auth.guard';
 import { ApplicationService } from '../therapists/application.service';
 import { AdminService } from './admin.service';
@@ -30,6 +30,20 @@ class UpdateVerificationStageDto {
 
 class BanUserDto {
   @IsOptional() @IsString() @Length(0, 300) reason?: string;
+}
+
+class SuspendTherapistDto {
+  /** Shown to the therapist. */
+  @IsOptional() @IsString() @Length(0, 300) reason?: string;
+}
+
+class WaiveCommissionDto {
+  @IsString() @Length(2, 300) note!: string;
+}
+
+class TherapistCommissionDto {
+  /** Null goes back to the platform-wide rate. */
+  @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(100) pct!: number | null;
 }
 
 class UpdateUserDto {
@@ -67,6 +81,36 @@ export class AdminController {
   @Post('commissions/entry/:id/settle')
   settleCommission(@Param('id') id: string) {
     return this.admin.settleCommission(id);
+  }
+
+  @Post('commissions/entry/:id/waive')
+  waiveCommission(@Param('id') id: string, @Body() dto: WaiveCommissionDto) {
+    return this.admin.waiveCommission(id, dto.note);
+  }
+
+  @Post('commissions/entry/:id/reopen')
+  reopenCommission(@Param('id') id: string) {
+    return this.admin.reopenCommission(id);
+  }
+
+  @Get('therapists/:id')
+  therapist(@Param('id') id: string) {
+    return this.admin.therapistDetail(id);
+  }
+
+  @Post('therapists/:id/suspend')
+  suspendTherapist(@Param('id') id: string, @Body() dto: SuspendTherapistDto) {
+    return this.admin.suspendTherapist(id, dto.reason);
+  }
+
+  @Post('therapists/:id/unsuspend')
+  unsuspendTherapist(@Param('id') id: string) {
+    return this.admin.unsuspendTherapist(id);
+  }
+
+  @Patch('therapists/:id/commission')
+  setTherapistCommission(@Param('id') id: string, @Body() dto: TherapistCommissionDto) {
+    return this.admin.setTherapistCommission(id, dto.pct);
   }
 
   @Get('appointments')

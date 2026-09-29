@@ -97,6 +97,47 @@ export interface ApiTherapistDocument {
   createdAt: string;
 }
 
+/** WAIVED: an admin let the therapist off it (see note). */
+export type CommissionStatus = 'PENDING' | 'SETTLED' | 'WAIVED';
+
+/** GET /api/admin/therapists/:id — one therapist to manage. */
+export interface ApiTherapistDetail {
+  userId: string;
+  category: string;
+  specialtyAr: string;
+  specialtyEn: string;
+  areaAr: string;
+  areaEn: string;
+  price: number;
+  rating: number;
+  ratingCount: number;
+  sessionsCount: number;
+  isAvailable: boolean;
+  verificationStage: 'NEW' | 'REVIEW' | 'DOCS_MISSING' | 'APPROVED' | 'REJECTED';
+  suspendedAt: string | null;
+  suspendReason: string | null;
+  /** Null: the platform-wide rates in [rates] apply. */
+  commissionPctOverride: number | null;
+  photoUpdatedAt: string | null;
+  user: { name: string; nameEn: string | null; phone: string | null; email: string | null; createdAt: string; bannedAt: string | null; deletedAt: string | null };
+  /** Bookings not yet finished (pending through in session). */
+  activeBookings: number;
+  rates: { home: number; online: number };
+  balance: { owed: number; owedCount: number; overdue: number; nextDueAt: string | null; received: number; waived: number; dueDays: number };
+  ledger: {
+    id: string;
+    amount: number;
+    pct: number;
+    baseAmount: number;
+    lateFees: number;
+    status: CommissionStatus;
+    note: string | null;
+    createdAt: string;
+    settledAt: string | null;
+    appointment: { scheduledAt: string; mode: 'HOME' | 'ONLINE'; patient: { name: string } };
+  }[];
+}
+
 /** GET /api/admin/finance — the commission ledger. */
 export interface ApiFinance {
   therapists: {
@@ -121,7 +162,8 @@ export interface ApiFinance {
     baseAmount: number;
     /** Late-cancellation fees collected on this visit, included in amount. */
     lateFees: number;
-    status: 'PENDING' | 'SETTLED';
+    status: CommissionStatus;
+    note: string | null;
     createdAt: string;
     settledAt: string | null;
     therapist: { userId: string; user: { name: string } };
@@ -232,6 +274,7 @@ export interface ApiUser {
   therapistProfile: {
     verificationStage: 'NEW' | 'REVIEW' | 'DOCS_MISSING' | 'APPROVED' | 'REJECTED';
     isAvailable: boolean;
+    suspendedAt: string | null;
     rating: number;
     sessionsCount: number;
   } | null;

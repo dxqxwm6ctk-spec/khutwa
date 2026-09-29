@@ -125,6 +125,7 @@ export class AdminService {
           baseAmount: true,
           lateFees: true,
           status: true,
+          note: true,
           createdAt: true,
           settledAt: true,
           therapist: { select: { userId: true, user: { select: { name: true } } } },
@@ -193,7 +194,7 @@ export class AdminService {
         row.owedCount += g._count.id;
         row.oldestOwedAt = g._min.createdAt;
         row.nextDueAt = g._min.createdAt && new Date(g._min.createdAt.getTime() + dueDays * 24 * 60 * 60 * 1000);
-      } else {
+      } else if (g.status === PayoutStatus.SETTLED) {
         row.received += g._sum.amount ?? 0;
       }
       therapists.set(g.therapistId, row);
@@ -222,17 +223,17 @@ export class AdminService {
     const [rows, received] = await Promise.all([
       this.prisma.commission.findMany({
         where: { createdAt: { gte: range.from, lt: range.to } },
-        select: { amount: true, lateFees: true, appointment: { select: { fee: true, transportFee: true } } },
+        select: { amount: true, lateFees: true, status: true, appointment: { select: { fee: true, transportFee: true } } },
       }),
       this.prisma.commission.aggregate({
-        where: { settledAt: { gte: range.from, lt: range.to } },
+        where: { status: PayoutStatus.SETTLED, settledAt: { gte: range.from, lt: range.to } },
         _sum: { amount: true },
       }),
     ]);
     return {
       sessions: rows.length,
       collected: rows.reduce((s, r) => s + r.appointment.fee + r.appointment.transportFee + r.lateFees, 0),
-      commission: rows.reduce((s, r) => s + r.amount, 0),
+      commission: rows.reduce((s, r) => s + (r.status === PayoutStatus.WAIVED ? 0 : r.amount), 0),
       received: received._sum.amount ?? 0,
     };
   }
@@ -282,6 +283,188 @@ export class AdminService {
       },
     });
     return settled;
+  }
+
+  /** Lets the therapist off one session's commission; [note] says why. */
+  async waiveCommission(id: string, note: string) {
+    const row = await this.prisma.commission.findUnique({ where: { id } });
+    if (!row) throw new NotFoundException('Commission not found');
+    if (row.status !== PayoutStatus.PENDING) throw new BadRequestException('Only an unpaid commission can be waived');
+    const waived = await this.prisma.commission.update({
+      where: { id },
+      data: { status: PayoutStatus.WAIVED, note: note.trim() },
+    });
+    await this.prisma.notification.create({
+      data: {
+        userId: row.therapistId,
+        kind: 'PAYOUT',
+        titleAr: 'أُعفيت من عمولة',
+        titleEn: 'Commission waived',
+        bodyAr: `أعفتك خطوة من عمولة ${row.amount} د.أ`,
+        bodyEn: `Khutwa waived a ${row.amount} JOD commission`,
+      },
+    });
+    return waived;
+  }
+
+  /** Puts a commission marked received or waived by mistake back to owed. */
+  async reopenCommission(id: string) {
+    const row = await this.prisma.commission.findUnique({ where: { id } });
+    if (!row) throw new NotFoundException('Commission not found');
+    if (row.status === PayoutStatus.PENDING) return row;
+    return this.prisma.commission.update({
+      where: { id },
+      data: { status: PayoutStatus.PENDING, settledAt: null, note: null },
+    });
+  }
+
+  // ----- therapist management -----
+
+  /** Everything the dashboard needs to manage one therapist: profile and
+   * status, their balance with Khutwa, and their full commission ledger. */
+  async therapistDetail(id: string) {
+    const profile = await this.prisma.therapistProfile.findUnique({
+      where: { userId: id },
+      select: {
+        userId: true,
+        category: true,
+        specialtyAr: true,
+        specialtyEn: true,
+        areaAr: true,
+        areaEn: true,
+        price: true,
+        rating: true,
+        ratingCount: true,
+        sessionsCount: true,
+        isAvailable: true,
+        verificationStage: true,
+        suspendedAt: true,
+        suspendReason: true,
+        commissionPctOverride: true,
+        photoUpdatedAt: true,
+        user: { select: { name: true, nameEn: true, phone: true, email: true, createdAt: true, bannedAt: true, deletedAt: true } },
+      },
+    });
+    if (!profile) throw new NotFoundException('Therapist not found');
+
+    const dueDays = await this.settings.commissionDueDays();
+    const overdueBefore = new Date(Date.now() - dueDays * 24 * 60 * 60 * 1000);
+    const [byStatus, overdue, oldest, ledger, upcoming, homePct, onlinePct] = await Promise.all([
+      this.prisma.commission.groupBy({
+        by: ['status'],
+        where: { therapistId: id },
+        _sum: { amount: true },
+        _count: { id: true },
+      }),
+      this.prisma.commission.aggregate({
+        where: { therapistId: id, status: PayoutStatus.PENDING, createdAt: { lt: overdueBefore } },
+        _sum: { amount: true },
+      }),
+      this.prisma.commission.findFirst({
+        where: { therapistId: id, status: PayoutStatus.PENDING },
+        orderBy: { createdAt: 'asc' },
+        select: { createdAt: true },
+      }),
+      this.prisma.commission.findMany({
+        where: { therapistId: id },
+        orderBy: { createdAt: 'desc' },
+        take: 500,
+        select: {
+          id: true,
+          amount: true,
+          pct: true,
+          baseAmount: true,
+          lateFees: true,
+          status: true,
+          note: true,
+          createdAt: true,
+          settledAt: true,
+          appointment: { select: { scheduledAt: true, mode: true, patient: { select: { name: true } } } },
+        },
+      }),
+      this.prisma.appointment.count({
+        where: {
+          therapistId: id,
+          status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED, AppointmentStatus.EN_ROUTE, AppointmentStatus.ARRIVED, AppointmentStatus.IN_SESSION] },
+        },
+      }),
+      this.settings.commissionPct('HOME'),
+      this.settings.commissionPct('ONLINE'),
+    ]);
+    const sum = (status: PayoutStatus) => byStatus.find((g) => g.status === status);
+    return {
+      ...profile,
+      activeBookings: upcoming,
+      rates: { home: homePct, online: onlinePct },
+      balance: {
+        owed: sum(PayoutStatus.PENDING)?._sum.amount ?? 0,
+        owedCount: sum(PayoutStatus.PENDING)?._count.id ?? 0,
+        overdue: overdue._sum.amount ?? 0,
+        nextDueAt: oldest && new Date(oldest.createdAt.getTime() + dueDays * 24 * 60 * 60 * 1000),
+        received: sum(PayoutStatus.SETTLED)?._sum.amount ?? 0,
+        waived: sum(PayoutStatus.WAIVED)?._sum.amount ?? 0,
+        dueDays,
+      },
+      ledger,
+    };
+  }
+
+  /** Takes a therapist off the platform for patients (search, profile, new
+   * bookings) without locking them out: they can still finish booked
+   * sessions and settle what they owe. */
+  async suspendTherapist(id: string, reason?: string) {
+    const profile = await this.prisma.therapistProfile.findUnique({ where: { userId: id } });
+    if (!profile) throw new NotFoundException('Therapist not found');
+    const note = reason?.trim() || null;
+    await this.prisma.therapistProfile.update({
+      where: { userId: id },
+      data: { suspendedAt: new Date(), suspendReason: note },
+    });
+    await this.prisma.notification.create({
+      data: {
+        userId: id,
+        kind: 'LICENSE',
+        titleAr: 'تم إيقاف حسابك مؤقتاً',
+        titleEn: 'Your account is suspended',
+        bodyAr: note
+          ? `لن يظهر ملفك للمرضى ولن تصلك طلبات جديدة. السبب: ${note}`
+          : 'لن يظهر ملفك للمرضى ولن تصلك طلبات جديدة. تواصل مع الدعم للتفاصيل.',
+        bodyEn: note
+          ? `Patients won't see your profile and you won't get new requests. Reason: ${note}`
+          : "Patients won't see your profile and you won't get new requests. Contact support for details.",
+      },
+    });
+    return { ok: true };
+  }
+
+  async unsuspendTherapist(id: string) {
+    const profile = await this.prisma.therapistProfile.findUnique({ where: { userId: id } });
+    if (!profile) throw new NotFoundException('Therapist not found');
+    if (!profile.suspendedAt) return { ok: true };
+    await this.prisma.therapistProfile.update({
+      where: { userId: id },
+      data: { suspendedAt: null, suspendReason: null },
+    });
+    await this.prisma.notification.create({
+      data: {
+        userId: id,
+        kind: 'LICENSE',
+        titleAr: 'أُعيد تفعيل حسابك',
+        titleEn: 'Your account is active again',
+        bodyAr: 'ملفك ظاهر للمرضى من جديد ويمكنك استقبال الطلبات',
+        bodyEn: 'Patients can see your profile again and you can take requests',
+      },
+    });
+    return { ok: true };
+  }
+
+  /** Sets (or with null clears) this therapist's own commission rate. It
+   * applies to bookings made from now on; existing ones keep their rate. */
+  async setTherapistCommission(id: string, pct: number | null) {
+    const profile = await this.prisma.therapistProfile.findUnique({ where: { userId: id } });
+    if (!profile) throw new NotFoundException('Therapist not found');
+    await this.prisma.therapistProfile.update({ where: { userId: id }, data: { commissionPctOverride: pct } });
+    return { ok: true, commissionPctOverride: pct };
   }
 
   // ----- service zones -----
@@ -355,7 +538,7 @@ export class AdminService {
           banReason: true,
           deletedAt: true,
           therapistProfile: {
-            select: { verificationStage: true, isAvailable: true, rating: true, sessionsCount: true },
+            select: { verificationStage: true, isAvailable: true, suspendedAt: true, rating: true, sessionsCount: true },
           },
           _count: { select: { patientAppointments: true } },
         },

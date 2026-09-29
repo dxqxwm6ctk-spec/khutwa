@@ -93,6 +93,10 @@ class _ProviderTodayScreenState extends State<ProviderTodayScreen> {
                 ],
               ),
               const SizedBox(height: 16),
+              if (app.suspendedAt != null) ...[
+                _SuspendedNotice(reason: app.suspendReason),
+                const SizedBox(height: 16),
+              ],
               _AvailabilityCard(app: app),
               const SizedBox(height: 16),
               Container(
@@ -161,6 +165,60 @@ class _ProviderTodayScreenState extends State<ProviderTodayScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Shown while an admin has suspended the therapist's account.
+class _SuspendedNotice extends StatelessWidget {
+  const _SuspendedNotice({this.reason});
+
+  final String? reason;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final why = reason?.trim() ?? '';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: k.error.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: k.error.withValues(alpha: .35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(TablerIcons.lock, size: 20, color: k.error),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ar ? 'حسابك موقوف مؤقتاً' : 'Your account is suspended',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: k.ink),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  ar
+                      ? 'ملفك مخفي عن المرضى ولن تصلك طلبات جديدة. يمكنك إكمال زياراتك المحجوزة وتسوية مستحقاتك. تواصل مع الدعم للتفاصيل.'
+                      : "Your profile is hidden from patients and you won't get new requests. You can still finish booked visits and settle what you owe. Contact support for details.",
+                  style: TextStyle(fontSize: 13, color: k.ink2, height: 1.6),
+                ),
+                if (why.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    ar ? 'السبب: $why' : 'Reason: $why',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: k.ink, height: 1.5),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

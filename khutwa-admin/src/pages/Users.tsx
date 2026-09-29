@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconBan, IconDots, IconEdit, IconSearch, IconSearchOff, IconStar, IconTrash, IconUsers } from '@tabler/icons-react';
+import { IconBan, IconDots, IconEdit, IconReportMoney, IconSearch, IconSearchOff, IconStar, IconTrash, IconUsers } from '@tabler/icons-react';
+import { Link } from 'react-router-dom';
 import { useLang } from '../i18n/LangContext';
 import { useToast } from '../components/ToastContext';
 import { useApi } from '../lib/useApi';
@@ -236,6 +237,7 @@ function UserRow({
           <span className="flex items-center gap-1.5 truncate font-medium">
             {displayName}
             {u.bannedAt ? <Pill tone="error">{pick(['محظور', 'Banned'])}</Pill> : null}
+            {u.therapistProfile?.suspendedAt ? <Pill tone="warning">{pick(['موقوف', 'Suspended'])}</Pill> : null}
           </span>
           <span className="truncate text-xs text-ink-3 wide:hidden" dir="ltr">
             {localPhone(u.phone)}
@@ -288,6 +290,12 @@ function UserRow({
             </button>
             {menuOpen ? (
               <div className="absolute end-0 top-9 z-10 flex w-[190px] flex-col overflow-hidden rounded-card border border-line bg-surface py-1 text-sm shadow-[0_8px_24px_rgba(0,0,0,.12)]">
+                {u.role === 'THERAPIST' && u.therapistProfile ? (
+                  <Link to={`/therapists/${u.id}`} onClick={onCloseMenu} className="flex items-center gap-2 px-3 py-2 text-start hover:bg-surface-alt">
+                    <IconReportMoney size={16} stroke={1.8} />
+                    {pick(['الإيقاف والمستحقات', 'Suspension & dues'])}
+                  </Link>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => {

@@ -52,6 +52,7 @@ export class TherapistsService {
       // Only vetted therapists are bookable; NEW/REVIEW/REJECTED profiles
       // stay out of patient search until an admin approves them.
       verificationStage: VerificationStage.APPROVED,
+      suspendedAt: null,
       user: { bannedAt: null, deletedAt: null },
       areaAr: { notIn: await this.settings.inactiveAreas() },
       ...(filters.category ? { category: filters.category } : {}),
@@ -90,6 +91,7 @@ export class TherapistsService {
     if (
       !therapist ||
       therapist.verificationStage !== VerificationStage.APPROVED ||
+      therapist.suspendedAt ||
       (await this.settings.inactiveAreas()).includes(therapist.areaAr)
     ) {
       throw new NotFoundException('Therapist not found');

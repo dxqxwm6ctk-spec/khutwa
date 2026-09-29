@@ -213,6 +213,7 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
         category: original.therapist.category,
         verificationStage: VerificationStage.APPROVED,
         isAvailable: true,
+        suspendedAt: null,
         price: { lte: original.fee },
       },
       include: { user: { select: { name: true } } },
@@ -268,7 +269,7 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
     if (!therapist || therapist.verificationStage !== VerificationStage.APPROVED) {
       throw new NotFoundException('Therapist not found');
     }
-    if (!therapist.isAvailable) {
+    if (!therapist.isAvailable || therapist.suspendedAt) {
       throw new BadRequestException('This therapist is not currently accepting requests');
     }
     if ((await this.settings.inactiveAreas()).includes(therapist.areaAr)) {
@@ -301,7 +302,8 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
       if (!member) throw new NotFoundException('Family member not found');
     }
     const transportFee = mode === 'HOME' ? Math.round(await this.settings.number('travel_allowance_jod')) : 0;
-    const commissionPct = await this.settings.commissionPct(mode);
+    // A per-therapist rate set by an admin takes precedence.
+    const commissionPct = therapist.commissionPctOverride ?? (await this.settings.commissionPct(mode));
     // Unpaid late-cancellation fees ride on this booking (reserved below,
     // inside the transaction, so no other booking can carry them too).
     const carried = await this.prisma.appointment.aggregate({

@@ -17,6 +17,7 @@ import { Users } from './pages/Users';
 import { Support } from './pages/Support';
 import { Notifications } from './pages/Notifications';
 import { Photos } from './pages/Photos';
+import { TherapistDetail } from './pages/TherapistDetail';
 import { Settings } from './pages/Settings';
 
 function DirSync() {
@@ -62,6 +63,7 @@ function AppShell() {
           <Route path="/finance" element={<Finance />} />
           <Route path="/quality" element={<Quality />} />
           <Route path="/users" element={<Users />} />
+          <Route path="/therapists/:id" element={<TherapistDetail />} />
           <Route path="/support" element={<Support />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/photos" element={<Photos />} />

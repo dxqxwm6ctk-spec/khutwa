@@ -9,6 +9,7 @@ import type {
   ApiSettings,
   ApiSupportMessage,
   ApiSupportThread,
+  ApiTherapistDetail,
   ApiTeamMember,
   ApiUser,
   ApiUserRole,
@@ -66,6 +67,35 @@ export function settleCommissions(therapistId: string) {
 /** Records one session's commission as received. */
 export function settleCommission(commissionId: string) {
   return api.post<unknown>(`/api/admin/commissions/entry/${commissionId}/settle`, {});
+}
+
+/** Lets the therapist off one session's commission; [note] says why. */
+export function waiveCommission(commissionId: string, note: string) {
+  return api.post<unknown>(`/api/admin/commissions/entry/${commissionId}/waive`, { note });
+}
+
+/** Puts a commission marked received or waived by mistake back to owed. */
+export function reopenCommission(commissionId: string) {
+  return api.post<unknown>(`/api/admin/commissions/entry/${commissionId}/reopen`, {});
+}
+
+// ----- therapist management -----
+
+export function fetchTherapist(id: string) {
+  return api.get<ApiTherapistDetail>(`/api/admin/therapists/${id}`);
+}
+
+export function suspendTherapist(id: string, reason?: string) {
+  return api.post<{ ok: boolean }>(`/api/admin/therapists/${id}/suspend`, { reason: reason || undefined });
+}
+
+export function unsuspendTherapist(id: string) {
+  return api.post<{ ok: boolean }>(`/api/admin/therapists/${id}/unsuspend`, {});
+}
+
+/** [pct] null goes back to the platform-wide rates. */
+export function setTherapistCommission(id: string, pct: number | null) {
+  return api.patch<{ ok: boolean }>(`/api/admin/therapists/${id}/commission`, { pct });
 }
 
 export function fetchWhatsapp() {

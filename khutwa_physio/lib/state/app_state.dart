@@ -323,6 +323,8 @@ class AppState extends ChangeNotifier {
     weekBlocks = {};
     myProfile = null;
     myProfileRaw = null;
+    suspendedAt = null;
+    suspendReason = null;
     myVerified = false;
     myDocuments = const [];
     earningsSummary = null;
@@ -1428,6 +1430,11 @@ class AppState extends ChangeNotifier {
   bool avail = true;
   bool autoAccept = false;
 
+  /// Set while an admin has suspended this therapist: hidden from patients
+  /// and no new requests, though booked visits and earnings still work.
+  DateTime? suspendedAt;
+  String? suspendReason;
+
   /// The signed-in therapist's own public profile (name, specialty, rating,
   /// session count) for the header and "me" tab.
   model.Provider? myProfile;
@@ -1465,6 +1472,8 @@ class AppState extends ChangeNotifier {
       myProfileRaw = json;
       avail = json['isAvailable'] as bool? ?? avail;
       autoAccept = json['autoAcceptRequests'] as bool? ?? autoAccept;
+      suspendedAt = DateTime.tryParse(json['suspendedAt'] as String? ?? '');
+      suspendReason = json['suspendReason'] as String?;
       myVerified = json['verificationStage'] == 'APPROVED';
       therapistStage = json['verificationStage'] as String? ?? therapistStage;
       notifyListeners();
