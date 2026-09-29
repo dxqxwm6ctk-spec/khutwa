@@ -17,6 +17,7 @@ import {
   VerificationStage,
 } from '@prisma/client';
 import { assertPhoneVerified } from '../auth/phone-gate';
+import { CUPPING } from '../therapists/application.service';
 import { LATE_CANCEL_WINDOW_HOURS, SettingsService } from '../config/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { FILE_META_SELECT } from './files.service';
@@ -79,6 +80,7 @@ export interface CreateAppointmentInput {
   patientNoteAr?: string;
   patientNoteEn?: string;
   paymentMethod?: 'CASH' | 'CARD' | 'CLIQ' | 'WALLET';
+  acceptedUnlicensedDisclaimer?: boolean;
 }
 
 export interface SessionUpdateInput {
@@ -272,6 +274,16 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
     if ((await this.settings.inactiveAreas()).includes(therapist.areaAr)) {
       throw new BadRequestException('Khutwa is not serving this area at the moment');
     }
+    // Dry cupping practitioners aren't licensed by the Ministry of Health:
+    // the patient must accept that Khutwa isn't responsible for their
+    // service, and when they did is kept on the booking.
+    const unlicensed = therapist.category === CUPPING;
+    if (unlicensed && input.acceptedUnlicensedDisclaimer !== true) {
+      throw new BadRequestException({
+        message: 'Accept the notice about practitioners not licensed by the Ministry of Health to book',
+        code: 'DISCLAIMER_REQUIRED',
+      });
+    }
     const scheduledAt = new Date(input.scheduledAt);
     if (scheduledAt.getTime() < Date.now() - BOOKING_GRACE_MS) {
       throw new BadRequestException('That time has already passed');
@@ -330,6 +342,7 @@ export class AppointmentsService implements OnModuleInit, OnModuleDestroy {
           patientNoteAr: input.patientNoteAr,
           patientNoteEn: input.patientNoteEn,
           paymentMethod: input.paymentMethod ?? 'CASH',
+          unlicensedDisclaimerAcceptedAt: unlicensed ? new Date() : null,
           status: initialStatus,
           requestExpiresAt: therapist.autoAcceptRequests ? null : new Date(Date.now() + REQUEST_TTL_MS),
           statusHistory: {

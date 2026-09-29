@@ -284,8 +284,8 @@ class _ProviderApplyDetailsScreenState extends State<ProviderApplyDetailsScreen>
                           ),
                           child: Text(
                             ar
-                                ? 'الحجامة الجافة لا تحتاج رقم ترخيص من وزارة الصحة. بدلاً منه ارفع شهادة دورة الحجامة مع الهوية وشهادة عدم المحكومية في خطوة المستندات. يظهر ملفك للمرضى مع توضيح أنك غير مرخّص من وزارة الصحة. المسموح: الحجامة الجافة فقط، بدون أي تشريط أو سحب دم.'
-                                : "Dry cupping doesn't need a Ministry of Health licence number. Instead, upload your cupping course certificate with your ID and criminal-record clearance in the documents step. Patients will see that you're not licensed by the Ministry of Health. Dry cupping only — no cuts or drawing blood.",
+                                ? 'الحجامة الجافة لا تحتاج رقم ترخيص من وزارة الصحة. بدلاً منه ارفع شهادة دورة الحجامة مع الهوية وشهادة عدم المحكومية في خطوة المستندات. يظهر ملفك للمرضى مع توضيح أنك غير مرخّص من وزارة الصحة. المسموح: الحجامة الجافة فقط، بدون أي تشريط أو سحب دم. بتقديم الخدمة عبر خِطوة تتحمّل وحدك المسؤولية الكاملة عن عملك، وخِطوة غير مسؤولة عن الخدمة التي تقدّمها.'
+                                : "Dry cupping doesn't need a Ministry of Health licence number. Instead, upload your cupping course certificate with your ID and criminal-record clearance in the documents step. Patients will see that you're not licensed by the Ministry of Health. Dry cupping only — no cuts or drawing blood. By offering your service through Khutwa you alone bear full responsibility for your work; Khutwa isn't responsible for the service you provide.",
                             style: TextStyle(fontSize: 13, height: 1.6, color: k.ink),
                           ),
                         )

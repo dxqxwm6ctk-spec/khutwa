@@ -21,6 +21,7 @@ class AppointmentsRepository {
     String? patientNoteAr,
     String? patientNoteEn,
     String? paymentMethod,
+    bool? acceptedUnlicensedDisclaimer,
   }) async {
     final body = <String, dynamic>{
       'therapistId': therapistId,
@@ -34,6 +35,7 @@ class AppointmentsRepository {
       'patientNoteAr': ?patientNoteAr,
       'patientNoteEn': ?patientNoteEn,
       'paymentMethod': ?paymentMethod,
+      'acceptedUnlicensedDisclaimer': ?acceptedUnlicensedDisclaimer,
     };
     return await _api.post('/appointments', body) as Map<String, dynamic>;
   }

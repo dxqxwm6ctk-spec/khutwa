@@ -370,6 +370,7 @@ class AppState extends ChangeNotifier {
   bool selectedProviderLoading = false;
 
   void selectProvider(String id) {
+    if (id != selectedProviderId) unlicensedDisclaimerAccepted = false;
     selectedProviderId = id;
     notifyListeners();
   }
@@ -680,6 +681,16 @@ class AppState extends ChangeNotifier {
         _ => 'CASH',
       };
 
+  /// The patient ticked "Khutwa isn't responsible for this practitioner"
+  /// on the review screen — required to book a practitioner not licensed by
+  /// the Ministry of Health (dry cupping). Reset for every new booking.
+  bool unlicensedDisclaimerAccepted = false;
+
+  void setUnlicensedDisclaimerAccepted(bool v) {
+    unlicensedDisclaimerAccepted = v;
+    notifyListeners();
+  }
+
   /// Turns the booking draft into a real `POST /appointments` call.
   Future<bool> confirmBooking() async {
     if (selectedProviderId.isEmpty || bookingBlocker != null) return false;
@@ -700,7 +711,9 @@ class AppState extends ChangeNotifier {
         patientNoteAr: bookingNotes.isEmpty ? null : bookingNotes,
         patientNoteEn: bookingNotes.isEmpty ? null : bookingNotes,
         paymentMethod: _backendPaymentMethod,
+        acceptedUnlicensedDisclaimer: unlicensedDisclaimerAccepted ? true : null,
       );
+      unlicensedDisclaimerAccepted = false;
       lastCreatedAppointment = result;
       return true;
     } catch (e) {

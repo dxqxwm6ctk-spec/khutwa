@@ -222,6 +222,10 @@ model Appointment {
   conditionEn       String
   patientNoteAr     String?
   patientNoteEn     String?
+  /// When the patient accepted that Khutwa isn't responsible for a
+  /// practitioner not licensed by the Ministry of Health (dry cupping);
+  /// required for those bookings, null for all others.
+  unlicensedDisclaimerAcceptedAt DateTime?
   paymentMethod     PaymentMethodType  @default(CASH)
   paymentCollection PaymentCollection?
   paidAt            DateTime?

@@ -625,6 +625,11 @@ class KCuppingNotice extends StatelessWidget {
                       : "Suction cups with no cuts or blood drawn. This practitioner isn't a licensed physiotherapist; the Khutwa team checked their ID, training certificate and clean criminal record. Cupping isn't a substitute for medical treatment — ask your doctor first if you have a health condition or take blood thinners.",
                   style: TextStyle(fontSize: 13, color: k.ink2, height: 1.6),
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  ar ? kUnlicensedDisclaimerAr : kUnlicensedDisclaimerEn,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: k.ink, height: 1.6),
+                ),
               ],
             ),
           ),
@@ -633,6 +638,14 @@ class KCuppingNotice extends StatelessWidget {
     );
   }
 }
+
+/// Khutwa's disclaimer for practitioners not licensed by the Ministry of
+/// Health — shown on their profile and accepted by the patient before
+/// booking (the backend records when).
+const kUnlicensedDisclaimerAr =
+    'إخلاء مسؤولية: خِطوة منصة وسيطة فقط، وغير مسؤولة عن الخدمات التي يقدّمها ممارسون غير مرخّصين من وزارة الصحة، ولا عن أي ضرر أو مضاعفات تنتج عنها. يتحمّل الممارس المسؤولية الكاملة عن عمله.';
+const kUnlicensedDisclaimerEn =
+    "Disclaimer: Khutwa is only an intermediary platform and is not responsible for services provided by practitioners who aren't licensed by the Ministry of Health, or for any harm or complications resulting from them. The practitioner bears full responsibility for their work.";
 
 // ---------------------------------------------------------------------------
 // States

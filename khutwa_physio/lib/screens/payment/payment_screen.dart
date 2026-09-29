@@ -40,6 +40,7 @@ class PaymentScreen extends StatelessWidget {
     final ar = app.isArabic;
     final p = app.selectedProviderDetail;
     final home = app.sessionType == SessionType.home;
+    final unlicensed = p?.category == kCupping;
     final unit = currency(ar);
 
     if (p == null || app.bookingSlot == null) {
@@ -61,9 +62,25 @@ class PaymentScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(KSpace.screen, 8, KSpace.screen, 24),
         children: [
-          if (p.category == kCupping) ...[
+          if (unlicensed) ...[
             const KCuppingNotice(),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            // Booking an unlicensed practitioner needs the patient's explicit
+            // acceptance of the disclaimer; the backend refuses without it
+            // and records when it was given.
+            CheckboxListTile(
+              value: app.unlicensedDisclaimerAccepted,
+              onChanged: (v) => app.setUnlicensedDisclaimerAccepted(v ?? false),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                ar
+                    ? 'قرأت إخلاء المسؤولية أعلاه وأوافق على أن خِطوة غير مسؤولة عن خدمة هذا الممارس غير المرخّص من وزارة الصحة.'
+                    : "I've read the disclaimer above and agree that Khutwa isn't responsible for the service of this practitioner, who isn't licensed by the Ministry of Health.",
+                style: TextStyle(fontSize: 13, height: 1.5, color: k.ink),
+              ),
+            ),
+            const SizedBox(height: 12),
           ],
           KCard(
             child: Column(
@@ -158,7 +175,7 @@ class PaymentScreen extends StatelessWidget {
         action: KPrimaryButton(
           label: t.confirmBooking,
           loading: app.bookingSubmitting,
-          onPressed: () => _confirm(context, app),
+          onPressed: unlicensed && !app.unlicensedDisclaimerAccepted ? null : () => _confirm(context, app),
         ),
       ),
     );

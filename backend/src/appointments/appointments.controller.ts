@@ -53,6 +53,9 @@ class CreateAppointmentDto {
   @IsOptional()
   @IsIn(ACCEPTED_PAYMENT_METHODS, { message: 'Only cash payment is available for now' })
   paymentMethod?: PaymentMethodType;
+  /** Required (true) when booking a practitioner not licensed by the
+   * Ministry of Health — see AppointmentsService.create. */
+  @IsOptional() @IsBoolean() acceptedUnlicensedDisclaimer?: boolean;
 }
 
 class ExerciseCheckDto {
