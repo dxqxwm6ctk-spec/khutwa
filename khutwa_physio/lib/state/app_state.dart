@@ -1844,6 +1844,18 @@ class AppState extends ChangeNotifier {
     if (loc.point != null) _startSharing(v.appointmentId, loc.point!);
   }
 
+  /// Sets the therapist's session fee (JOD) for bookings made from now on.
+  Future<bool> setMyPrice(int price) async {
+    try {
+      await _therapists.updateSelf(price: price);
+      await loadMyProfile();
+      return true;
+    } catch (e) {
+      showToast(describeError(e));
+      return false;
+    }
+  }
+
   /// Saves the therapist's current position as their service base.
   Future<bool> setServiceLocationHere() async {
     final loc = await currentLocation();

@@ -98,12 +98,13 @@ class TherapistsRepository {
 
   /// `PATCH /api/therapists/me` — the current therapist updates their own
   /// availability/auto-accept. THERAPIST-only on the backend.
-  Future<Map<String, dynamic>> updateSelf({bool? isAvailable, bool? autoAcceptRequests, double? lat, double? lng}) async {
+  Future<Map<String, dynamic>> updateSelf({bool? isAvailable, bool? autoAcceptRequests, double? lat, double? lng, int? price}) async {
     final body = <String, dynamic>{
       'isAvailable': ?isAvailable,
       'autoAcceptRequests': ?autoAcceptRequests,
       'lat': ?lat,
       'lng': ?lng,
+      'price': ?price,
     };
     return await _api.patch('/therapists/me', body) as Map<String, dynamic>;
   }

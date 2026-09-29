@@ -203,7 +203,7 @@ export class TherapistsService {
 
   updateSelf(
     userId: string,
-    data: { isAvailable?: boolean; autoAcceptRequests?: boolean; lat?: number; lng?: number },
+    data: { isAvailable?: boolean; autoAcceptRequests?: boolean; lat?: number; lng?: number; price?: number },
   ) {
     return this.prisma.therapistProfile.update({
       where: { userId },

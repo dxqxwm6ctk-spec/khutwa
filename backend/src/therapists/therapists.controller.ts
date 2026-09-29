@@ -13,6 +13,9 @@ class UpdateSelfDto {
   // patients, used for distance and the nearby map).
   @IsOptional() @Type(() => Number) @IsLatitude() lat?: number;
   @IsOptional() @Type(() => Number) @IsLongitude() lng?: number;
+  /** Session fee in JOD, for bookings made from now on (existing ones keep
+   * the fee they were booked at). Same range as the application. */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(5) @Max(200) price?: number;
 }
 
 class ApplicationDto {

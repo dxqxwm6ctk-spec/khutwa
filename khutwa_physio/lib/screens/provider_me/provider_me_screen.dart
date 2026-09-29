@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as pv;
@@ -31,6 +32,57 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
       final app = pv.Provider.of<AppState>(context, listen: false);
       if (app.myProfile == null) app.loadMyProfile();
     });
+  }
+
+  /// Lets the therapist set their session fee; bookings already made keep
+  /// the fee they were made at.
+  Future<void> _editPrice(AppState app, int current) async {
+    final ar = app.isArabic;
+    final controller = TextEditingController(text: current > 0 ? '$current' : '');
+    final price = await showDialog<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          final value = int.tryParse(controller.text.trim());
+          final valid = value != null && value >= 5 && value <= 200;
+          return AlertDialog(
+            title: Text(ar ? 'سعر الجلسة' : 'Session price'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+                  onChanged: (_) => setLocal(() {}),
+                  decoration: InputDecoration(
+                    suffixText: currency(ar),
+                    helperText: ar ? 'بين 5 و200 ${currency(ar)}' : 'Between 5 and 200 ${currency(ar)}',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  ar
+                      ? 'يُطبَّق على الحجوزات الجديدة فقط؛ الحجوزات الحالية تبقى بسعرها. تُضاف رسوم التنقل للزيارات المنزلية تلقائياً.'
+                      : 'Applies to new bookings only; existing bookings keep their price. Travel fees for home visits are added automatically.',
+                  style: const TextStyle(fontSize: 13, height: 1.5),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(ar ? 'إلغاء' : 'Cancel')),
+              TextButton(onPressed: valid ? () => Navigator.of(ctx).pop(value) : null, child: Text(ar ? 'حفظ' : 'Save')),
+            ],
+          );
+        },
+      ),
+    );
+    if (price == null || price == current || !mounted) return;
+    if (await app.setMyPrice(price) && mounted) {
+      showKToast(context, ar ? 'تم تحديث سعر الجلسة' : 'Session price updated');
+    }
   }
 
   Future<void> _updateBase(AppState app) async {
@@ -150,6 +202,12 @@ class _ProviderMeScreenState extends State<ProviderMeScreen> {
               children: [
                 _Row(icon: TablerIcons.clock, label: t.rowHours, meta: _meta(raw, 'hours', ar)),
                 _Row(icon: TablerIcons.stethoscope, label: t.rowSpecs, meta: _meta(raw, 'spec', ar)),
+                _Row(
+                  icon: TablerIcons.cash,
+                  label: ar ? 'سعر الجلسة' : 'Session price',
+                  meta: (raw?['price'] as num?) == null ? '' : '${(raw!['price'] as num).round()} ${currency(ar)}',
+                  onTap: raw == null ? null : () => _editPrice(app, (raw['price'] as num?)?.round() ?? 0),
+                ),
                 _Row(icon: TablerIcons.map_pin, label: t.rowZone, meta: _meta(raw, 'zone', ar), onTap: () => _updateBase(app)),
                 _Row(
                   icon: TablerIcons.certificate,
