@@ -1,0 +1,68 @@
+name: iOS → TestFlight
+
+# Builds khutwa_physio, signs it with Xcode cloud signing and uploads it to
+# TestFlight. Needs four repository secrets: APPLE_TEAM_ID, ASC_KEY_ID,
+# ASC_ISSUER_ID and ASC_KEY_P8 (an App Store Connect API key, Admin role).
+#
+# Push a tag to ship any branch: git tag ios-v1.0.0-1 && git push origin ios-v1.0.0-1
+# (The manual button only appears once this file is on the default branch.)
+on:
+  workflow_dispatch:
+  push:
+    tags: ['ios-v*']
+
+permissions:
+  contents: read
+
+env:
+  BUNDLE_ID: com.alhasan.khutwa
+  APP_NAME: Khutwa
+
+jobs:
+  preflight:
+    name: Check App Store Connect
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "pyjwt[crypto]" requests
+      - name: Verify the bundle ID and app record
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python ci/asc_preflight.py
+
+  upload:
+    name: Build, sign and upload
+    needs: preflight
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: khutwa_physio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: subosito/flutter-action@v2
+        with:
+          # Same as ci.yml: the oldest release that satisfies `sdk: ^3.11.4`.
+          flutter-version: 3.41.6
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Compiles Dart, writes the build number and runs pod install. The run
+      # number always increases, so uploads never collide.
+      - run: flutter build ios --release --no-codesign --build-number ${{ github.run_number }}
+      - name: Archive, sign and upload
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bash ../ci/archive_upload.sh ios/Runner.xcworkspace Runner
