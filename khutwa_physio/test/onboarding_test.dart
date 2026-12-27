@@ -20,6 +20,13 @@ Widget _host(Widget child, {Locale locale = const Locale('en')}) => pv.ChangeNot
       ),
     );
 
+/// The sign-in choice (Apple, Google or phone) comes first; pick phone.
+Future<void> _openPhoneStep(WidgetTester tester) async {
+  await tester.pumpWidget(_host(const AuthScreen(roleHint: UserRole.patient)));
+  await tester.tap(find.text('Continue with phone number'));
+  await tester.pump();
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -27,14 +34,14 @@ void main() {
   });
 
   testWidgets('phone field drops the leading zero and groups the digits', (tester) async {
-    await tester.pumpWidget(_host(const AuthScreen(roleHint: UserRole.patient)));
+    await _openPhoneStep(tester);
     await tester.enterText(find.byType(TextField), '0795550142');
     await tester.pump();
     expect(find.text('79 555 0142'), findsOneWidget);
   });
 
   testWidgets('a number that does not start with 7 is rejected inline', (tester) async {
-    await tester.pumpWidget(_host(const AuthScreen(roleHint: UserRole.patient)));
+    await _openPhoneStep(tester);
     await tester.enterText(find.byType(TextField), '612345678');
     await tester.tap(find.text('Send code'));
     await tester.pump();
