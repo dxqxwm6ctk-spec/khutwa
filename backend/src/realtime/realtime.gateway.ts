@@ -7,6 +7,7 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Namespace, Socket } from 'socket.io';
+import { PrismaService } from '../prisma/prisma.service';
 
 // Mobile apps aren't subject to CORS; this only matters for browser clients
 // (Flutter web). Same rule as the HTTP API: explicit list in production.
@@ -26,7 +27,10 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
   @WebSocketServer() server!: Namespace;
 
-  constructor(private jwt: JwtService) {}
+  constructor(
+    private jwt: JwtService,
+    private prisma: PrismaService,
+  ) {}
 
   async handleConnection(client: Socket) {
     const token = (client.handshake.auth as { token?: string } | undefined)?.token;
@@ -35,10 +39,16 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       const payload = await this.jwt.verifyAsync(token ?? '');
       if (!payload.sub || payload.typ) throw new Error('not a session token');
       userId = payload.sub as string;
+      // As on the HTTP side: the token outlives a ban or a revoked admin role.
+      const current = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true, bannedAt: true, deletedAt: true },
+      });
+      if (!current || current.bannedAt || current.deletedAt) throw new Error('no access');
       client.data.userId = userId;
       // Admin dashboard sessions also join a shared room so support pushes
       // (new pending threads, messages) reach every admin, not one assignee.
-      if (payload.role === 'ADMIN') await client.join('role:ADMIN');
+      if (current.role === 'ADMIN') await client.join('role:ADMIN');
     } catch {
       client.emit('auth_error', { message: 'Invalid or expired session' });
       client.disconnect(true);

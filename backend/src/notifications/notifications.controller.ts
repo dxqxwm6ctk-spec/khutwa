@@ -1,11 +1,11 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { DevicePlatform } from '@prisma/client';
-import { IsEnum, IsNotEmpty, IsString } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { CurrentUser, JwtAuthGuard, type AuthUser } from '../auth/jwt-auth.guard';
 import { NotificationsService } from './notifications.service';
 
 class RegisterDeviceDto {
-  @IsString() @IsNotEmpty() token!: string;
+  @IsString() @MaxLength(4096) @IsNotEmpty() token!: string;
   @IsEnum(DevicePlatform) platform!: DevicePlatform;
 }
 

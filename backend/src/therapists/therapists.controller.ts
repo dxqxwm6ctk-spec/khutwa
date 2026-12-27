@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { Gender, Role } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsISO8601, IsLatitude, IsLongitude, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsISO8601, IsLatitude, IsLongitude, IsOptional, IsString, Length, Max, Min, MaxLength } from 'class-validator';
 import { CurrentUser, AuthUser, JwtAuthGuard, Roles } from '../auth/jwt-auth.guard';
 import { ApplicationService } from './application.service';
 import { TherapistsService } from './therapists.service';
@@ -22,7 +22,7 @@ class ApplicationDto {
   @IsString() @Length(3, 60) name!: string;
   @IsEnum(Gender) gender!: Gender;
   /** Main category; older app builds send only this. */
-  @IsOptional() @IsString() category?: string;
+  @IsOptional() @IsString() @MaxLength(100) category?: string;
   /** Every category offered, the main one first. */
   @IsOptional() @IsArray() @ArrayMaxSize(4) @IsString({ each: true }) categories?: string[];
   @IsOptional() @IsBoolean() isStudent?: boolean;
@@ -35,7 +35,7 @@ class ApplicationDto {
   /** Session fee in JOD. */
   @Type(() => Number) @IsInt() @Min(5) @Max(200) price!: number;
   /** A service zone's Arabic name. */
-  @IsString() area!: string;
+  @IsString() @MaxLength(100) area!: string;
   /** Not asked of students or dry-cupping-only practitioners (see ApplicationService). */
   @IsOptional() @IsString() @Length(3, 40) licenseNumber?: string;
   @IsOptional() @IsISO8601() licenseValidUntil?: string;

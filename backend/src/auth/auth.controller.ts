@@ -1,74 +1,89 @@
 import { Body, Controller, Delete, Get, Patch, Post, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
-import { IsEnum, IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsIn, IsNotEmpty, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccountDeletionService } from './account-deletion.service';
 import { AuthService } from './auth.service';
 import { CurrentUser, JwtAuthGuard, type AuthUser } from './jwt-auth.guard';
 
+/** Roles someone can pick for themselves. Admins are only added from the dashboard. */
+const SIGN_UP_ROLES = [Role.PATIENT, Role.THERAPIST];
+
 class RequestOtpDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(30)
   phone!: string;
 }
 
 class VerifyOtpDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(30)
   phone!: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(10)
   code!: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(60)
   name?: string;
 
   @IsOptional()
-  @IsEnum(Role)
+  @IsIn(SIGN_UP_ROLES)
   role?: Role;
 }
 
 class SocialSignInDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(5000)
   idToken!: string;
 
   @IsOptional()
-  @IsEnum(Role)
+  @IsIn(SIGN_UP_ROLES)
   role?: Role;
 }
 
 class PhoneLinkRequestDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(30)
   phone!: string;
 }
 
 class PhoneLinkVerifyDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(30)
   phone!: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(10)
   code!: string;
 }
 
 class RefreshDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   refreshToken!: string;
 }
 
 class LogoutDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   refreshToken!: string;
 }
 
 class UpdateMeDto {
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @Length(2, 60)
   name!: string;

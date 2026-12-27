@@ -11,6 +11,7 @@ import {
 import { PaymentCollection, PaymentMethodType, Role, SessionMode } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -23,6 +24,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -40,16 +42,16 @@ const ACCEPTED_PAYMENT_METHODS: PaymentMethodType[] = [PaymentMethodType.CASH];
 const ACCEPTED_COLLECTIONS: PaymentCollection[] = [PaymentCollection.CASH];
 
 class CreateAppointmentDto {
-  @IsString() @IsNotEmpty() therapistId!: string;
-  @IsOptional() @IsString() familyMemberId?: string;
-  @IsOptional() @IsString() addressId?: string;
+  @IsString() @MaxLength(100) @IsNotEmpty() therapistId!: string;
+  @IsOptional() @IsString() @MaxLength(100) familyMemberId?: string;
+  @IsOptional() @IsString() @MaxLength(100) addressId?: string;
   @IsOptional() @IsEnum(SessionMode) mode?: SessionMode;
   @IsISO8601() scheduledAt!: string;
   @IsOptional() @IsInt() @Min(15) @Max(180) @Type(() => Number) durationMinutes?: number;
-  @IsString() @IsNotEmpty() conditionAr!: string;
-  @IsString() @IsNotEmpty() conditionEn!: string;
-  @IsOptional() @IsString() patientNoteAr?: string;
-  @IsOptional() @IsString() patientNoteEn?: string;
+  @IsString() @MaxLength(1000) @IsNotEmpty() conditionAr!: string;
+  @IsString() @MaxLength(1000) @IsNotEmpty() conditionEn!: string;
+  @IsOptional() @IsString() @MaxLength(2000) patientNoteAr?: string;
+  @IsOptional() @IsString() @MaxLength(2000) patientNoteEn?: string;
   @IsOptional()
   @IsIn(ACCEPTED_PAYMENT_METHODS, { message: 'Only cash payment is available for now' })
   paymentMethod?: PaymentMethodType;
@@ -59,26 +61,27 @@ class CreateAppointmentDto {
 }
 
 class ExerciseCheckDto {
-  @IsString() @IsNotEmpty() exerciseId!: string;
+  @IsString() @MaxLength(100) @IsNotEmpty() exerciseId!: string;
   @IsBoolean() done!: boolean;
 }
 
 class SessionUpdateDto {
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(100)
   @ValidateNested({ each: true })
   @Type(() => ExerciseCheckDto)
   exerciseChecks?: ExerciseCheckDto[];
 
   @IsOptional() @IsInt() @Min(0) @Max(10) @Type(() => Number) painScore?: number;
-  @IsOptional() @IsString() sessionNoteAr?: string;
-  @IsOptional() @IsString() sessionNoteEn?: string;
-  @IsOptional() @IsInt() @Min(0) @Type(() => Number) elapsedSeconds?: number;
+  @IsOptional() @IsString() @MaxLength(5000) sessionNoteAr?: string;
+  @IsOptional() @IsString() @MaxLength(5000) sessionNoteEn?: string;
+  @IsOptional() @IsInt() @Min(0) @Max(86400) @Type(() => Number) elapsedSeconds?: number;
 }
 
 /** The therapist's dose for one home-plan exercise. */
 class HomePlanDoseDto {
-  @IsString() @IsNotEmpty() exerciseId!: string;
+  @IsString() @MaxLength(100) @IsNotEmpty() exerciseId!: string;
   @IsOptional() @IsInt() @Min(1) @Max(10) sets?: number;
   @IsOptional() @IsInt() @Min(1) @Max(50) reps?: number;
   @IsOptional() @IsInt() @Min(5) @Max(600) holdSeconds?: number;
@@ -88,12 +91,15 @@ class HomePlanDoseDto {
 class WrapUpDto {
   // May be empty: a therapist can close a visit without assigning homework.
   @IsArray()
+  @ArrayMaxSize(100)
   @IsString({ each: true })
+  @MaxLength(100, { each: true })
   homePlanSelected!: string[];
 
   /** Optional per-exercise doses; exercises without one keep the library default. */
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(100)
   @ValidateNested({ each: true })
   @Type(() => HomePlanDoseDto)
   homePlanDoses?: HomePlanDoseDto[];
@@ -113,8 +119,8 @@ class LocationDto {
 
 class ReviewDto {
   @IsInt() @Min(1) @Max(5) @Type(() => Number) stars!: number;
-  @IsString() @IsNotEmpty() textAr!: string;
-  @IsString() @IsNotEmpty() textEn!: string;
+  @IsString() @MaxLength(2000) @IsNotEmpty() textAr!: string;
+  @IsString() @MaxLength(2000) @IsNotEmpty() textEn!: string;
 }
 
 @Controller('appointments')

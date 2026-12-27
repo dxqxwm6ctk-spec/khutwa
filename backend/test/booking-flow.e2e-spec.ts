@@ -205,8 +205,8 @@ describe('Booking lifecycle (e2e)', () => {
     const other = await prisma.therapistProfile.findFirstOrThrow({
       where: { userId: { not: therapist.userId }, verificationStage: 'APPROVED' },
     });
-    const saved = { category: other.category, price: other.price };
-    await prisma.therapistProfile.update({ where: { userId: other.userId }, data: { category: mine.category, price: mine.price } });
+    const saved = { category: other.category, categories: other.categories, price: other.price };
+    await prisma.therapistProfile.update({ where: { userId: other.userId }, data: { category: mine.category, categories: [mine.category], price: mine.price } });
     try {
       // Off: a decline just ends the request.
       const first = await book(at(13, 9)).expect(201);

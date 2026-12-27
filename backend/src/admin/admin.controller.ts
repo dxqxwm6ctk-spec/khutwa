@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AppointmentStatus, Role, VerificationStage } from '@prisma/client';
-import { IsBoolean, IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, Length, Max, Min, ValidateIf } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, Length, Max, Min, ValidateIf, MaxLength } from 'class-validator';
 import { CurrentUser, JwtAuthGuard, Roles, type AuthUser } from '../auth/jwt-auth.guard';
 import { ApplicationService } from '../therapists/application.service';
 import { AdminService } from './admin.service';
@@ -16,7 +16,7 @@ class ZoneActiveDto {
 }
 
 class InviteDto {
-  @IsString() @IsNotEmpty() phone!: string;
+  @IsString() @MaxLength(30) @IsNotEmpty() phone!: string;
   /** Arabic name. */
   @IsString() @Length(2, 60) name!: string;
   @IsOptional() @IsString() @Length(2, 60) nameEn?: string;
@@ -49,7 +49,7 @@ class TherapistCommissionDto {
 class UpdateUserDto {
   @IsOptional() @IsString() @Length(2, 60) name?: string;
   @IsOptional() @IsString() @Length(0, 60) nameEn?: string;
-  @IsOptional() @IsString() @IsNotEmpty() phone?: string;
+  @IsOptional() @IsString() @MaxLength(30) @IsNotEmpty() phone?: string;
 }
 
 @Controller('admin')

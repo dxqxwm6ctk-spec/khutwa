@@ -222,6 +222,7 @@ async function main() {
         therapistProfile: {
           create: {
             category: t.category,
+            categories: [t.category],
             gender: t.gender,
             bioAr: t.bioAr,
             bioEn: t.bioEn,

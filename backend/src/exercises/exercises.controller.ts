@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Patch, Query, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
-import { IsBoolean, IsNotEmpty, IsString } from 'class-validator';
+import { IsBoolean, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import {
   AuthUser,
   CurrentUser,
@@ -10,7 +10,7 @@ import {
 import { ExercisesService } from './exercises.service';
 
 class ToggleLogDto {
-  @IsString() @IsNotEmpty() exerciseId!: string;
+  @IsString() @MaxLength(100) @IsNotEmpty() exerciseId!: string;
   @IsBoolean() done!: boolean;
 }
 

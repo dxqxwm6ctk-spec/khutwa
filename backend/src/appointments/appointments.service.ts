@@ -57,8 +57,27 @@ const ACTIVE_STATUSES: AppointmentStatus[] = [
 
 const APPOINTMENT_INCLUDE = {
   patient: { select: { id: true, name: true, phone: true, avatarInitials: true } },
+  // Listed field by field: the patient sees this, so no licence, bank or
+  // commission details.
   therapist: {
-    include: { user: { select: { id: true, name: true, phone: true, avatarInitials: true } } },
+    select: {
+      userId: true,
+      category: true,
+      categories: true,
+      isStudent: true,
+      university: true,
+      gender: true,
+      specialtyAr: true,
+      specialtyEn: true,
+      areaAr: true,
+      areaEn: true,
+      price: true,
+      experienceYears: true,
+      rating: true,
+      ratingCount: true,
+      photoUpdatedAt: true,
+      user: { select: { id: true, name: true, phone: true, avatarInitials: true } },
+    },
   },
   address: true,
   statusHistory: { orderBy: { createdAt: 'asc' as const } },

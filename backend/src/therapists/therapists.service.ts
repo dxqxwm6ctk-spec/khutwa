@@ -19,7 +19,8 @@ const THERAPIST_DETAIL_INCLUDE = {
   reviews: {
     orderBy: { createdAt: 'desc' as const },
     take: 20,
-    include: { author: { select: { id: true, name: true, avatarInitials: true } } },
+    // No author or booking ids: this is public.
+    select: { id: true, stars: true, textAr: true, textEn: true, createdAt: true, author: { select: { name: true, avatarInitials: true } } },
   },
 } satisfies Prisma.TherapistProfileInclude;
 
@@ -33,6 +34,12 @@ export function toPublic<T extends Record<string, unknown>>(profile: T) {
     bankAccountLast4: _bankAccountLast4,
     bankName: _bankName,
     autoAcceptRequests: _autoAcceptRequests,
+    commissionPctOverride: _commissionPctOverride,
+    submittedAt: _submittedAt,
+    reviewedAt: _reviewedAt,
+    reviewNote: _reviewNote,
+    suspendedAt: _suspendedAt,
+    suspendReason: _suspendReason,
     lat,
     lng,
     ...rest

@@ -3,7 +3,7 @@ import { AppointmentStatus, PayoutStatus, Prisma, Role, VerificationStage } from
 import { normalizeJordanPhone } from '../auth/auth.service';
 import { monthRange } from '../config/month';
 import { WhatsappService } from '../auth/whatsapp.service';
-import { SettingsService } from '../config/settings.service';
+import { assertValidSettings, SettingsService } from '../config/settings.service';
 import { DOCUMENT_META_SELECT } from '../documents/documents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { isMohLicensed, requiredDocuments } from '../therapists/application.service';
@@ -681,6 +681,7 @@ export class AdminService {
   }
 
   async updateSettings(patch: Record<string, string>) {
+    assertValidSettings(patch);
     await this.prisma.$transaction(
       Object.entries(patch).map(([key, value]) =>
         this.prisma.platformSetting.upsert({

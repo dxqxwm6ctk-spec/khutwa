@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsInt,
   IsLatitude,
   IsLongitude,
@@ -17,6 +18,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { Role } from '@prisma/client';
@@ -29,45 +31,45 @@ import {
 import { PatientsService } from './patients.service';
 
 class CreateAddressDto {
-  @IsString() @IsNotEmpty() titleAr!: string;
-  @IsString() @IsNotEmpty() titleEn!: string;
-  @IsString() @IsNotEmpty() detailAr!: string;
-  @IsString() @IsNotEmpty() detailEn!: string;
+  @IsString() @MaxLength(100) @IsNotEmpty() titleAr!: string;
+  @IsString() @MaxLength(100) @IsNotEmpty() titleEn!: string;
+  @IsString() @MaxLength(500) @IsNotEmpty() detailAr!: string;
+  @IsString() @MaxLength(500) @IsNotEmpty() detailEn!: string;
   @IsOptional() @Type(() => Number) @IsLatitude() lat?: number;
   @IsOptional() @Type(() => Number) @IsLongitude() lng?: number;
-  @IsOptional() isDefault?: boolean;
+  @IsOptional() @IsBoolean() isDefault?: boolean;
 }
 
 class UpdateAddressDto {
-  @IsOptional() @IsString() titleAr?: string;
-  @IsOptional() @IsString() titleEn?: string;
-  @IsOptional() @IsString() detailAr?: string;
-  @IsOptional() @IsString() detailEn?: string;
+  @IsOptional() @IsString() @MaxLength(100) titleAr?: string;
+  @IsOptional() @IsString() @MaxLength(100) titleEn?: string;
+  @IsOptional() @IsString() @MaxLength(500) detailAr?: string;
+  @IsOptional() @IsString() @MaxLength(500) detailEn?: string;
   @IsOptional() @Type(() => Number) @IsLatitude() lat?: number;
   @IsOptional() @Type(() => Number) @IsLongitude() lng?: number;
-  @IsOptional() isDefault?: boolean;
+  @IsOptional() @IsBoolean() isDefault?: boolean;
 }
 
 class CreateFamilyMemberDto {
-  @IsString() @IsNotEmpty() nameAr!: string;
-  @IsString() @IsNotEmpty() nameEn!: string;
-  @IsString() @IsNotEmpty() relationAr!: string;
-  @IsString() @IsNotEmpty() relationEn!: string;
+  @IsString() @MaxLength(100) @IsNotEmpty() nameAr!: string;
+  @IsString() @MaxLength(100) @IsNotEmpty() nameEn!: string;
+  @IsString() @MaxLength(100) @IsNotEmpty() relationAr!: string;
+  @IsString() @MaxLength(100) @IsNotEmpty() relationEn!: string;
   @IsInt() @Min(0) @Max(120) @Type(() => Number) age!: number;
-  @IsString() @IsNotEmpty() initials!: string;
+  @IsString() @MaxLength(10) @IsNotEmpty() initials!: string;
 }
 
 class UpdateFamilyMemberDto {
-  @IsOptional() @IsString() nameAr?: string;
-  @IsOptional() @IsString() nameEn?: string;
-  @IsOptional() @IsString() relationAr?: string;
-  @IsOptional() @IsString() relationEn?: string;
+  @IsOptional() @IsString() @MaxLength(100) nameAr?: string;
+  @IsOptional() @IsString() @MaxLength(100) nameEn?: string;
+  @IsOptional() @IsString() @MaxLength(100) relationAr?: string;
+  @IsOptional() @IsString() @MaxLength(100) relationEn?: string;
   @IsOptional() @IsInt() @Min(0) @Max(120) @Type(() => Number) age?: number;
-  @IsOptional() @IsString() initials?: string;
+  @IsOptional() @IsString() @MaxLength(10) initials?: string;
 }
 
 class CreateBookmarkDto {
-  @IsString() @IsNotEmpty() therapistId!: string;
+  @IsString() @MaxLength(100) @IsNotEmpty() therapistId!: string;
 }
 
 @Controller('patients')

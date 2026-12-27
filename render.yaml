@@ -64,6 +64,16 @@ services:
         value: https://khutwa-api-u6j4.onrender.com
       - key: NODE_VERSION
         value: "22"
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Content-Security-Policy
+        value: frame-ancestors 'none'; object-src 'none'; base-uri 'self'
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
     routes:
       - type: rewrite
         source: /*
@@ -80,6 +90,16 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Content-Security-Policy
+        value: frame-ancestors 'none'; object-src 'none'; base-uri 'self'
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
     routes:
       - type: rewrite
         source: /*

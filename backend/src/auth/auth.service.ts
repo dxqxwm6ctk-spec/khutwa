@@ -172,7 +172,9 @@ export class AuthService {
     // code path leaves the stored OTP untouched so a real code can still be
     // used afterward.
     if (otp && otp.code === code) {
-      await this.prisma.otpCode.update({ where: { id: otp.id }, data: { used: true } });
+      // Conditional, so a code can't be spent twice by simultaneous requests.
+      const { count } = await this.prisma.otpCode.updateMany({ where: { id: otp.id, used: false }, data: { used: true } });
+      if (count === 0) throw new UnauthorizedException('Verification code is incorrect or expired');
     }
   }
 
@@ -290,6 +292,10 @@ export class AuthService {
     data: { phone?: string; phoneVerifiedAt?: Date; firebaseUid?: string; email?: string | null; name: string },
     requestedRole: Role,
   ) {
+    // Second line of defence behind the DTO: signing up never makes an admin.
+    if (requestedRole === Role.ADMIN) {
+      throw new ForbiddenException('This role cannot be chosen at sign-up');
+    }
     const parts = data.name.split(/\s+/).filter(Boolean);
     const initials = data.name === 'Khutwa User' ? null : (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : data.name.slice(0, 2)).toUpperCase();
     const user = await this.prisma.$transaction(async (tx) => {
@@ -351,10 +357,12 @@ export class AuthService {
     // Rotation: the presented token is dead the moment it's used, whether or
     // not the new pair below succeeds — a leaked, already-used token cannot
     // be replayed.
-    await this.prisma.refreshToken.update({
-      where: { id: stored.id },
+    // Conditional, so of several simultaneous uses only one gets a new pair.
+    const { count } = await this.prisma.refreshToken.updateMany({
+      where: { id: stored.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    if (count === 0) throw new UnauthorizedException('Refresh token is invalid or expired');
     return this.issueTokenPair(stored.user);
   }
 

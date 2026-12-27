@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { SLOT_TIMES } from '../appointments/slots';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -31,6 +31,24 @@ const DEFAULTS = {
 export const LATE_CANCEL_WINDOW_HOURS = 3;
 
 type SettingKey = keyof typeof DEFAULTS;
+
+/** Refuses unknown keys and values of the wrong shape: an amount or a
+ * percentage must be a number, a switch true or false. */
+export function assertValidSettings(patch: unknown): asserts patch is Partial<Record<SettingKey, string>> {
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new BadRequestException('Invalid settings');
+  for (const [key, value] of Object.entries(patch)) {
+    if (!Object.keys(DEFAULTS).includes(key)) throw new BadRequestException(`Unknown setting: ${key.slice(0, 40)}`);
+    const fallback = DEFAULTS[key as SettingKey];
+    const ok =
+      typeof value === 'string' &&
+      (fallback === 'true' || fallback === 'false'
+        ? value === 'true' || value === 'false'
+        : key === 'support_whatsapp'
+          ? /^[+\d\s-]{8,20}$/.test(value)
+          : /^\d{1,4}(\.\d{1,2})?$/.test(value) && (!key.endsWith('_pct') || Number(value) <= 100));
+    if (!ok) throw new BadRequestException(`Invalid value for ${key}`);
+  }
+}
 
 @Injectable()
 export class SettingsService {

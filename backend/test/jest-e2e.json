@@ -3,6 +3,13 @@
   "rootDir": ".",
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
-  "transform": { "^.+\\.ts$": "ts-jest" },
+  "transform": {
+    "^.+\\.ts$": "ts-jest",
+    "node_modules[\\\\/]jose[\\\\/].+\\.js$": [
+      "ts-jest",
+      { "diagnostics": false, "tsconfig": { "allowJs": true, "module": "commonjs", "target": "es2022", "isolatedModules": true } }
+    ]
+  },
+  "transformIgnorePatterns": ["node_modules[\\\\/](?!jose[\\\\/])"],
   "testTimeout": 30000
 }
