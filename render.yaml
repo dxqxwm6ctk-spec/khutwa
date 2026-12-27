@@ -61,7 +61,7 @@ services:
     autoDeploy: true
     envVars:
       - key: VITE_API_URL
-        value: https://khutwa-api.onrender.com
+        value: https://khutwa-api-u6j4.onrender.com
       - key: NODE_VERSION
         value: "22"
     routes:
