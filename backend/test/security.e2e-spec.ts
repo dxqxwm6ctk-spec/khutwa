@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
+import { currentDay } from '../src/config/month';
 import { at, assertTestDatabase, createApp, login, PHONES, resetBookings } from './helpers';
 
 describe('Security and validation (e2e)', () => {
@@ -28,6 +29,16 @@ describe('Security and validation (e2e)', () => {
     expect(await prisma.user.findUnique({ where: { phone } })).toBeNull();
   });
 
+  it('checks Google and Apple tokens with just the Firebase project ID', async () => {
+    const saved = process.env.FIREBASE_PROJECT_ID;
+    delete process.env.FIREBASE_PROJECT_ID;
+    await http().post('/api/auth/social').send({ idToken: 'x' }).expect(503);
+    process.env.FIREBASE_PROJECT_ID = 'khutwa-application';
+    await http().post('/api/auth/social').send({ idToken: 'x' }).expect(401);
+    if (saved === undefined) delete process.env.FIREBASE_PROJECT_ID;
+    else process.env.FIREBASE_PROJECT_ID = saved;
+  });
+
   it('gives a new pair to only one of several simultaneous refreshes', async () => {
     const res = await http()
       .post('/api/auth/otp/verify')
@@ -52,6 +63,11 @@ describe('Security and validation (e2e)', () => {
     const address = { titleAr: 'a', titleEn: 'a', detailAr: 'a', detailEn: 'a' };
     await http().post('/api/patients/addresses').set(patient.auth).send({ ...address, isDefault: 'yes' }).expect(400);
     await http().post('/api/patients/addresses').set(patient.auth).send({ ...address, titleAr: 'a'.repeat(101) }).expect(400);
+  });
+
+  it('counts exercises on the Amman day, also just after midnight', () => {
+    expect(currentDay(new Date('2026-12-27T21:30:00Z'))).toBe('2026-12-28');
+    expect(currentDay(new Date('2026-12-28T20:59:00Z'))).toBe('2026-12-28');
   });
 
   it('accepts only known settings with sensible values', async () => {

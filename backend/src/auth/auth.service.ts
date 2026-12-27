@@ -12,7 +12,7 @@ import { Gender, Role, VerificationStage } from '@prisma/client';
 import * as crypto from 'crypto';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import { AdminNotificationsService } from '../admin/admin-notifications.service';
-import { firebaseApp, firebaseConfigured } from '../firebase/firebase-admin';
+import { firebaseSignInApp, firebaseSignInConfigured } from '../firebase/firebase-admin';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from './sms.service';
 import { WhatsappService } from './whatsapp.service';
@@ -229,13 +229,14 @@ export class AuthService {
    * the first booking or therapist application.
    */
   async socialSignIn(idToken: string, role?: Role) {
-    if (!firebaseConfigured()) {
+    if (!firebaseSignInConfigured()) {
       throw new ServiceUnavailableException('This sign-in method is not available right now');
     }
     let decoded: DecodedIdToken;
     try {
-      decoded = await getAuth(firebaseApp()).verifyIdToken(idToken);
-    } catch {
+      decoded = await getAuth(firebaseSignInApp()).verifyIdToken(idToken);
+    } catch (e) {
+      this.logger.warn(`Sign-in token rejected: ${(e as { code?: string }).code ?? 'unknown'}`);
       throw new UnauthorizedException('Sign-in failed — try again');
     }
     if (!['google.com', 'apple.com'].includes(decoded.firebase.sign_in_provider)) {

@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import { currentDay } from '../config/month';
 import { PrismaService } from '../prisma/prisma.service';
 
-/// Normalises a date (or "today" when absent) to midnight UTC, matching the
-/// `@db.Date` column so the unique [patientId, exerciseId, date] constraint
-/// collapses every toggle within a day onto one row.
+/// Normalises a date (or "today" in Amman when absent) to midnight UTC,
+/// matching the `@db.Date` column so the unique [patientId, exerciseId, date]
+/// constraint collapses every toggle within a day onto one row.
 function dayOf(date?: string): Date {
-  const d = date ? new Date(date) : new Date();
+  const d = new Date(date || currentDay());
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
 

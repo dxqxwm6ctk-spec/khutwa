@@ -11,6 +11,7 @@ import 'router/app_router.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 import 'widgets/khutwa_splash.dart';
+import 'widgets/large_screen_scale.dart';
 
 void main() {
   // The fonts ship in assets/google_fonts/; don't fetch from Google at runtime.
@@ -116,6 +117,7 @@ class _KhutwaAppState extends State<KhutwaApp> with WidgetsBindingObserver {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: _router,
+      builder: (context, child) => LargeScreenScale(child: child!),
     );
   }
 }

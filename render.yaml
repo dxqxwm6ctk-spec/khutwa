@@ -50,6 +50,19 @@ services:
         sync: false
       - key: FIREBASE_SERVICE_ACCOUNT_JSON
         sync: false
+      # Google and Apple sign-in need only the (public) Firebase project ID.
+      - key: FIREBASE_PROJECT_ID
+        value: khutwa-application
+      # Login codes over WhatsApp: fill these in once an OpenWA gateway is
+      # running (docs/DEPLOYMENT.md). Until then codes go to the logs.
+      - key: WHATSAPP_PROVIDER
+        sync: false
+      - key: WHATSAPP_API_URL
+        sync: false
+      - key: WHATSAPP_SESSION_ID
+        sync: false
+      - key: WHATSAPP_API_KEY
+        sync: false
 
   # Admin dashboard: static build, the API URL is baked in at build time.
   - type: web
