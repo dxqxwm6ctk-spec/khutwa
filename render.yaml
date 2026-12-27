@@ -35,6 +35,10 @@ services:
         generateValue: true
       - key: CORS_ORIGINS
         value: https://khutwa-admin.onrender.com,https://khutwa-site.onrender.com
+      # Jordanian mobile of the first dashboard admin. The production seed
+      # creates no admin (so nobody can sign in) until this is set.
+      - key: ADMIN_PHONE
+        sync: false
       # Optional, filled in later in the dashboard (left empty on purpose):
       # SMS_PROVIDER / SMS_API_URL / SMS_API_KEY for real OTP delivery —
       # until then each code is written to this service's logs.
