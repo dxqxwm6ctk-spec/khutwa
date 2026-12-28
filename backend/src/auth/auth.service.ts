@@ -131,6 +131,7 @@ export class AuthService {
     // everyone out of logging in.
     let delivered = false;
     if (this.whatsapp.isRealProvider) {
+      this.whatsapp.cancelRetry(phone); // an older code is no longer valid
       try {
         await this.whatsapp.send(phone, text);
         delivered = true;
@@ -138,6 +139,11 @@ export class AuthService {
         this.logger.warn(
           `WhatsApp delivery failed for ${phone}; falling back to SMS.`,
         );
+        // Without a real SMS provider WhatsApp is the only way to reach the
+        // user: keep trying while the code still has a useful life left.
+        if (!this.sms.isRealProvider) {
+          this.whatsapp.retryInBackground(phone, text, Date.now() + OTP_TTL_MS - 60_000);
+        }
       }
     }
     if (!delivered) await this.sms.send(phone, text);

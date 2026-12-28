@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { createServer, type Server } from 'http';
 import { AddressInfo } from 'net';
 import request from 'supertest';
+import { WhatsappService } from '../src/auth/whatsapp.service';
 import { WhatsappOutboxService } from '../src/notifications/whatsapp-outbox.service';
 import { assertTestDatabase, createApp, login, PHONES, resetBookings } from './helpers';
 
@@ -26,6 +27,10 @@ describe('WhatsApp notifications via OpenWA (e2e)', () => {
       req.on('end', () => {
         if (req.method === 'GET' && req.url === '/api/sessions/sess-1') {
           res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ status: 'ready', phone: '962790009999' }));
+          return;
+        }
+        if (req.method === 'GET' && req.url === '/api/sessions') {
+          res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify([{ id: 'other', name: 'other' }, { id: 'sess-1', name: 'khutwa' }]));
           return;
         }
         if (req.method === 'POST' && req.url === '/api/sessions/sess-1/messages/send-text') {
@@ -103,5 +108,32 @@ describe('WhatsApp notifications via OpenWA (e2e)', () => {
     const status = await request(app.getHttpServer()).get('/api/admin/whatsapp').set(admin.auth).expect(200);
     expect(status.body).toMatchObject({ configured: true, enabled: true, session: { status: 'ready', phone: '962790009999' }, sentLastDay: 2 });
     await request(app.getHttpServer()).get('/api/admin/whatsapp').set(patient.auth).expect(403);
+  });
+
+  it('finds the session by name, and retries a code while the gateway wakes up', async () => {
+    useGateway();
+    delete process.env.WHATSAPP_SESSION_ID;
+    process.env.WHATSAPP_SESSION_NAME = 'khutwa';
+    const whatsapp = app.get(WhatsappService);
+    expect(whatsapp.isRealProvider).toBe(true);
+    expect(await whatsapp.sessionStatus()).toMatchObject({ status: 'ready' });
+
+    sent.length = 0;
+    failNext = 1;
+    whatsapp.retryInBackground('+962790000077', 'old code', Date.now() + 5000, 50);
+    whatsapp.retryInBackground('+962790000077', 'new code', Date.now() + 5000, 50);
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(sent.map((m) => m.body.text)).toEqual(['new code']); // retried once, and only the newest
+
+    // Asking for a code while the gateway is down still answers normally.
+    failNext = 1;
+    await request(app.getHttpServer()).post('/api/auth/otp/request').send({ phone: '+962790000078' }).expect((r) => {
+      if (r.status >= 300) throw new Error(`status ${r.status}`);
+    });
+
+    process.env.WHATSAPP_SESSION_NAME = 'missing';
+    expect(await whatsapp.sessionStatus()).toEqual({ status: 'not_found', phone: null });
+    await expect(whatsapp.send('+962790000077', 'x')).rejects.toThrow('WHATSAPP_SEND_FAILED');
+    delete process.env.WHATSAPP_SESSION_NAME;
   });
 });

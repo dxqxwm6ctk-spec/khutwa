@@ -64,6 +64,34 @@ services:
       - key: WHATSAPP_API_KEY
         sync: false
 
+  # WhatsApp gateway (OpenWA) for login codes. The free plan has no disk, so
+  # its data — the linked device included — is kept, encrypted, in Postgres.
+  # Its dashboard asks for API_MASTER_KEY, shown in this service's Environment.
+  - type: web
+    name: khutwa-openwa
+    runtime: docker
+    rootDir: whatsapp-gateway
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: API_MASTER_KEY
+        generateValue: true
+      - key: STATE_DATABASE_URL
+        fromDatabase:
+          name: khutwa-db
+          property: connectionString
+      - key: ENGINE_TYPE
+        value: baileys
+      - key: AUTO_START_SESSIONS
+        value: "true"
+      - key: BAILEYS_BROWSER_NAME
+        value: Khutwa
+      - key: BAILEYS_MARK_ONLINE_ON_CONNECT
+        value: "false"
+
   # Admin dashboard: static build, the API URL is baked in at build time.
   - type: web
     name: khutwa-admin
