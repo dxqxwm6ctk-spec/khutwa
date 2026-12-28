@@ -53,16 +53,19 @@ services:
       # Google and Apple sign-in need only the (public) Firebase project ID.
       - key: FIREBASE_PROJECT_ID
         value: khutwa-application
-      # Login codes over WhatsApp: fill these in once an OpenWA gateway is
-      # running (docs/DEPLOYMENT.md). Until then codes go to the logs.
+      # Login codes over WhatsApp, through the khutwa-openwa service below. The
+      # session with this name must be linked to a phone in its dashboard.
       - key: WHATSAPP_PROVIDER
-        sync: false
+        value: openwa
       - key: WHATSAPP_API_URL
-        sync: false
-      - key: WHATSAPP_SESSION_ID
-        sync: false
+        value: https://khutwa-openwa.onrender.com
+      - key: WHATSAPP_SESSION_NAME
+        value: khutwa
       - key: WHATSAPP_API_KEY
-        sync: false
+        fromService:
+          name: khutwa-openwa
+          type: web
+          envVarKey: API_MASTER_KEY
 
   # WhatsApp gateway (OpenWA) for login codes. The free plan has no disk, so
   # its data — the linked device included — is kept, encrypted, in Postgres.

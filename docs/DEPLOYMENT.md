@@ -57,6 +57,8 @@
 3. **Generate Domain**، ثم ضع هذا الرابط في `CORS_ORIGINS` للسيرفر.
 
 ### 4. بوابة واتساب (OpenWA)
+> **على Render:** البوابة معرّفة جاهزة في `render.yaml` باسم `khutwa-openwa`، وربط الجهاز محفوظ مشفّراً في قاعدة البيانات. المطلوب فقط: افتح رابطها، ادخل بـ `API_MASTER_KEY` (من Environment في الخدمة نفسها)، أنشئ جلسة اسمها `khutwa` بالضبط، وامسح رمز QR. الخطوات التالية لـ Railway.
+
 1. **New → GitHub Repo →** `dxqxwm6ctk-spec/OpenWA` (يُبنى بـ `Dockerfile` الخاص به).
 2. **Settings → Volumes → Add Volume** مع Mount path = `/app/data`. هنا تُحفظ جلسة واتساب وقاعدة بيانات OpenWA.
 3. **Variables:**
