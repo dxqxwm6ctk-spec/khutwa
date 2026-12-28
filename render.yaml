@@ -60,7 +60,7 @@ services:
       - key: WHATSAPP_API_URL
         value: https://khutwa-openwa.onrender.com
       - key: WHATSAPP_SESSION_NAME
-        value: khutwa
+        value: whatsapp
       - key: WHATSAPP_API_KEY
         fromService:
           name: khutwa-openwa
