@@ -1,0 +1,23 @@
+# Starts the WhatsApp gateway for real, restarts it on an empty disk, and
+# checks that its sessions came back from Postgres.
+name: WhatsApp gateway
+on:
+  push:
+    paths: ['whatsapp-gateway/**', '.github/workflows/whatsapp-gateway.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: test }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t gateway whatsapp-gateway
+      - run: bash whatsapp-gateway/test-restart.sh
